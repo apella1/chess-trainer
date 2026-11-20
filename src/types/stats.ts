@@ -1,8 +1,16 @@
+export interface SeverityBreakdown {
+  blunders: number;
+  mistakes: number;
+  inaccuracies: number;
+}
+
 export interface WeaknessEntry {
   type: string;
   count: number;
   ratePerHundred: number;
+  frequencyPct: number;
   phases: Record<string, number>;
+  severity: SeverityBreakdown;
 }
 
 export interface WeaknessesResponse {

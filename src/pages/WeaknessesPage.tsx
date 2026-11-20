@@ -22,7 +22,7 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 const TYPE_DESCRIPTIONS: Record<string, string> = {
-  hanging_piece: "You left a piece undefended after your move",
+  hanging_piece: "You left a piece undefended or underdefended after your move",
   missed_mate: "The best move delivered checkmate",
   missed_check: "The best move gave a decisive check",
   missed_capture: "The best move won material; you played a non-capture",
@@ -36,6 +36,13 @@ const TYPE_DESCRIPTIONS: Record<string, string> = {
   other: "Tactical mistake without a specific pattern",
 };
 
+const PHASES = [
+  { id: "all", label: "All Phases" },
+  { id: "opening", label: "Opening" },
+  { id: "middlegame", label: "Middlegame" },
+  { id: "endgame", label: "Endgame" },
+];
+
 /** Bar representing rate relative to the worst type */
 function RateBar({ rate, maxRate }: { rate: number; maxRate: number }) {
   const pct = maxRate > 0 ? Math.round((rate / maxRate) * 100) : 0;
@@ -48,39 +55,72 @@ function RateBar({ rate, maxRate }: { rate: number; maxRate: number }) {
   );
 }
 
-function WeaknessCard({ entry, maxRate, onTrainClick }: {
+function WeaknessCard({
+  entry,
+  maxRate,
+  onTrainClick,
+}: {
   entry: WeaknessEntry;
   maxRate: number;
   onTrainClick: (type: string) => void;
 }) {
   const label = TYPE_LABELS[entry.type] ?? entry.type.replace(/_/g, " ");
   const desc = TYPE_DESCRIPTIONS[entry.type] ?? "";
+  const severity = entry.severity ?? { blunders: 0, mistakes: 0, inaccuracies: 0 };
 
   return (
     <div className="rounded-lg border p-4 transition hover:shadow-sm">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold capitalize">{label}</span>
             <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
               {entry.ratePerHundred} / 100 moves
             </span>
+            {entry.frequencyPct > 0 && (
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                {entry.frequencyPct}% of mistakes
+              </span>
+            )}
           </div>
           {desc && <p className="mt-0.5 text-xs text-muted-foreground">{desc}</p>}
           <RateBar rate={entry.ratePerHundred} maxRate={maxRate} />
-          <div className="mt-2 flex gap-3 text-xs text-muted-foreground">
-            <span>{entry.count} occurrence{entry.count !== 1 ? "s" : ""}</span>
-            {Object.entries(entry.phases).map(([phase, cnt]) => (
-              <span key={phase} className="capitalize">{phase}: {cnt}</span>
-            ))}
+
+          {/* Severity Breakdown & Phase distribution */}
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-muted-foreground">{entry.count} occurrence{entry.count !== 1 ? "s" : ""}</span>
+              <span className="text-muted-foreground">•</span>
+              <span className="inline-flex items-center gap-1 font-medium text-red-600">
+                <span className="inline-block h-2 w-2 rounded-full bg-red-600" />
+                {severity.blunders} blunder{severity.blunders !== 1 ? "s" : ""}
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-amber-600">
+                <span className="inline-block h-2 w-2 rounded-full bg-amber-600" />
+                {severity.mistakes} mistake{severity.mistakes !== 1 ? "s" : ""}
+              </span>
+              <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+                <span className="inline-block h-2 w-2 rounded-full bg-slate-400" />
+                {severity.inaccuracies} inaccurac{severity.inaccuracies !== 1 ? "ies" : "y"}
+              </span>
+            </div>
+
+            <div className="flex gap-2 text-xs text-muted-foreground">
+              {Object.entries(entry.phases || {}).map(([phase, cnt]) => (
+                <span key={phase} className="capitalize">
+                  {phase}: {cnt}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
+
         {entry.type !== "other" && (
           <button
             onClick={() => onTrainClick(entry.type)}
-            className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-muted"
+            className="shrink-0 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium transition hover:bg-muted shadow-sm"
           >
-            🎯 Train
+            🎯 Train Weakness
           </button>
         )}
       </div>
@@ -92,12 +132,13 @@ export default function WeaknessesPage() {
   const navigate = useNavigate();
   const storedUsername = localStorage.getItem(STORAGE_KEYS.username) ?? "";
   const [username, setUsername] = useState(storedUsername);
+  const [phaseFilter, setPhaseFilter] = useState("all");
 
   const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
 
   const weaknessQuery = useQuery({
-    queryKey: ["weaknesses", username],
-    queryFn: () => fetchWeaknesses(username),
+    queryKey: ["weaknesses", username, phaseFilter],
+    queryFn: () => fetchWeaknesses(username, phaseFilter),
     enabled: username.length > 0,
   });
 
@@ -106,24 +147,56 @@ export default function WeaknessesPage() {
 
   return (
     <div className="mx-auto max-w-2xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Weaknesses</h1>
+      <div className="mb-6 flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Weaknesses</h1>
+        <button
+          onClick={() => navigate("/train")}
+          className="text-xs font-medium text-primary hover:underline"
+        >
+          Go to Practice →
+        </button>
+      </div>
 
       {/* Account picker */}
       {(usersQuery.data?.length ?? 0) > 0 && (
         <div className="mb-6 flex flex-wrap items-center gap-2">
           <span className="text-xs text-muted-foreground">Account:</span>
           {usersQuery.data!.map((u) => (
-            <button key={u.username} onClick={() => setUsername(u.username)}
+            <button
+              key={u.username}
+              onClick={() => {
+                setUsername(u.username);
+                localStorage.setItem(STORAGE_KEYS.username, u.username);
+              }}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                 u.username === username
                   ? "border-primary bg-primary text-primary-foreground"
                   : "hover:bg-muted"
-              }`}>
+              }`}
+            >
               {u.username}
             </button>
           ))}
         </div>
       )}
+
+      {/* Phase Filters */}
+      <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b pb-3">
+        <span className="mr-2 text-xs font-medium text-muted-foreground">Filter by Phase:</span>
+        {PHASES.map((p) => (
+          <button
+            key={p.id}
+            onClick={() => setPhaseFilter(p.id)}
+            className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+              phaseFilter === p.id
+                ? "bg-secondary text-secondary-foreground shadow-sm"
+                : "text-muted-foreground hover:bg-muted"
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </div>
 
       {weaknessQuery.isLoading && (
         <p className="animate-pulse text-sm text-muted-foreground">Calculating weaknesses…</p>
@@ -151,7 +224,7 @@ export default function WeaknessesPage() {
 
           {data.weaknesses.length === 0 ? (
             <p className="text-sm text-muted-foreground">
-              No classified mistakes yet. Sync and analyze more games to see your weakness profile.
+              No classified mistakes found for this phase filter. Sync and analyze more games to see your weakness profile.
             </p>
           ) : (
             <div className="space-y-3">
