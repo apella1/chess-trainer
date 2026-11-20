@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { Chess } from "chess.js";
 import { fetchNextPuzzle, fetchPuzzleSolution, fetchPuzzleThemes, submitAttempt } from "@/api/puzzles";
@@ -313,9 +313,14 @@ export default function TrainPage() {
             {theme ? "Try a different theme, or " : ""}Games need to be synced and analyzed first.
           </p>
           {theme && (
-            <button onClick={() => handleSelectTheme(undefined)} className="mt-3 text-sm text-primary underline-offset-2 hover:underline">
-              Show all themes
-            </button>
+            <div className="mt-3 flex justify-center gap-4 text-sm">
+              <button onClick={() => handleSelectTheme(undefined)} className="text-primary underline-offset-2 hover:underline">
+                Show all themes
+              </button>
+              <Link to="/weaknesses" className="text-muted-foreground underline-offset-2 hover:underline">
+                Back to Weaknesses
+              </Link>
+            </div>
           )}
         </div>
       </div>
@@ -327,7 +332,14 @@ export default function TrainPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-4 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Train</h1>
+        <div className="flex items-center gap-3">
+          <h1 className="text-2xl font-bold">Train</h1>
+          {theme && (
+            <Link to="/weaknesses" className="text-xs text-muted-foreground hover:text-foreground">
+              ← Back to Weaknesses
+            </Link>
+          )}
+        </div>
         <span className="text-xs text-muted-foreground">{username}</span>
       </div>
 
