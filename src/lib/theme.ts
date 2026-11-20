@@ -47,7 +47,9 @@ export function loadTheme(): ThemeSettings {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) return JSON.parse(raw);
-  } catch {}
+  } catch {
+    // ignore JSON parse errors
+  }
   return { boardThemeId: "forest", pieceStyleId: "classic" };
 }
 

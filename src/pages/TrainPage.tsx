@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
-import { Chess } from "chess.js";
+import { Chess, type Square } from "chess.js";
 import { fetchNextPuzzle, fetchPuzzleSolution, fetchPuzzleThemes, submitAttempt } from "@/api/puzzles";
 import { fetchUsers } from "@/api/users";
 import { useTheme } from "@/hooks/useTheme";
@@ -156,7 +156,7 @@ export default function TrainPage() {
     }
 
     // Select the clicked square if it has a piece of the right colour
-    const boardPiece = chess.get(square as any);
+    const boardPiece = chess.get(square as Square);
     if (!boardPiece) {
       setSelectedSquare(null);
       setValidMoves([]);
@@ -172,9 +172,9 @@ export default function TrainPage() {
     }
 
     // Highlight valid moves for this piece
-    const moves = chess.moves({ square: square as any, verbose: true });
+    const moves = chess.moves({ square: square as Square, verbose: true });
     setSelectedSquare(square);
-    setValidMoves(moves.map((m: any) => m.to));
+    setValidMoves(moves.map((m) => (m as { to: string }).to));
   }, [status, selectedSquare, validMoves, applyMove]);
 
   /** Restart the current puzzle (reset board to initial FEN) */

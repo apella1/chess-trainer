@@ -7,6 +7,7 @@ import { startSync, fetchSyncProgress } from "@/api/sync";
 import { POLLING } from "@/lib/polling";
 import { STORAGE_KEYS } from "@/lib/brand";
 import JobProgress from "@/components/JobProgress";
+import Pagination from "@/components/Pagination";
 import type { GameSummary, PagedGames } from "@/types/games";
 import type { SyncProgress } from "@/types/sync";
 
@@ -107,6 +108,7 @@ export default function GamesPage() {
   const [username, setUsername] = useState(() => localStorage.getItem(STORAGE_KEYS.username) ?? "");
   const [syncId, setSyncId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ result: "", color: "", timeClass: "" });
+  const [page, setPage] = useState(0);
 
   useEffect(() => {
     if (username.trim()) {
@@ -115,12 +117,12 @@ export default function GamesPage() {
   }, [username]);
 
   const gamesQuery = useQuery({
-    queryKey: ["games", username, filters],
+    queryKey: ["games", username, filters, page],
     queryFn: () => fetchGames(username, {
       result: filters.result || undefined,
       color: filters.color || undefined,
       timeClass: filters.timeClass || undefined,
-      page: 0,
+      page,
       size: 20,
     }),
     enabled: username.length > 0,
@@ -209,7 +211,7 @@ export default function GamesPage() {
           ].map((r) => (
             <button
               key={r.value}
-              onClick={() => setFilters({ ...filters, result: r.value })}
+              onClick={() => { setFilters({ ...filters, result: r.value }); setPage(0); }}
               className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                 filters.result === r.value
                   ? "bg-primary text-primary-foreground"
@@ -222,7 +224,7 @@ export default function GamesPage() {
           <span className="w-px bg-border" />
           <select
             value={filters.color}
-            onChange={(e) => setFilters({ ...filters, color: e.target.value })}
+            onChange={(e) => { setFilters({ ...filters, color: e.target.value }); setPage(0); }}
             className="rounded-full border bg-background px-3 py-1 text-xs"
           >
             <option value="">All colors</option>
@@ -231,7 +233,7 @@ export default function GamesPage() {
           </select>
           <select
             value={filters.timeClass}
-            onChange={(e) => setFilters({ ...filters, timeClass: e.target.value })}
+            onChange={(e) => { setFilters({ ...filters, timeClass: e.target.value }); setPage(0); }}
             className="rounded-full border bg-background px-3 py-1 text-xs"
           >
             <option value="">All types</option>
@@ -291,6 +293,17 @@ export default function GamesPage() {
             </tbody>
           </table>
         </div>
+      )}
+
+      {/* Pagination */}
+      {games && games.totalPages > 1 && (
+        <Pagination
+          page={games.page}
+          totalPages={games.totalPages}
+          totalElements={games.totalElements}
+          pageSize={20}
+          onPage={setPage}
+        />
       )}
     </div>
   );

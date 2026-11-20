@@ -146,7 +146,7 @@ export default function WeaknessesPage() {
   const maxRate = data?.weaknesses?.[0]?.ratePerHundred ?? 1;
 
   return (
-    <div className="mx-auto max-w-2xl px-4 py-8">
+    <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Weaknesses</h1>
         <button
@@ -227,7 +227,7 @@ export default function WeaknessesPage() {
               No classified mistakes found for this phase filter. Sync and analyze more games to see your weakness profile.
             </p>
           ) : (
-            <div className="space-y-3">
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
               {data.weaknesses.map((entry) => (
                 <WeaknessCard
                   key={entry.type}

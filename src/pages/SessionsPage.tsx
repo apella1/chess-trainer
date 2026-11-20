@@ -95,8 +95,19 @@ export default function SessionsPage() {
   ].filter((t) => t !== "other");
 
   return (
-    <div className="mx-auto max-w-3xl px-4 py-8">
-      <h1 className="mb-6 text-2xl font-bold">Sessions</h1>
+    <div className="mx-auto max-w-4xl px-4 py-8">
+      <div className="mb-6 flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Sessions</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Your practice history and weakness trends</p>
+        </div>
+        <button
+          onClick={() => navigate("/train")}
+          className="rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted"
+        >
+          → Practice Now
+        </button>
+      </div>
 
       {/* Account picker */}
       {(usersQuery.data?.length ?? 0) > 0 && (
