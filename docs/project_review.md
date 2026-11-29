@@ -128,6 +128,45 @@ host has JDK 17 and no Gradle toolchain resolver. Stockfish is not installed on 
 - That breaks plan decision 7 ("everything derived is versioned"). It also means future
   trend analysis (Phase 11) cannot tell old heuristics from new ones.
 
+### Critical and high, found during S3 (correctness bugs in built phases)
+
+**F14. Opponent errors are treated as the user's mistakes.** (`analysis.py`, `puzzles.py`, `facts.py`)
+- `analysis.py` writes a `mistakes` row for inaccuracies and worse by **both** colours, always
+  with `kind = 'mistake'`. No `missed_opportunity` row is ever produced.
+- **Weakness and trend stats are not affected**, because their SQL filters
+  `moves.color = games.user_color`.
+- **Review facts are affected.** The top 5 mistakes can include the opponent's moves, so the LLM
+  may present the opponent's blunder as the user's key moment.
+- **Puzzles are affected.** Opponent errors become puzzles in which the user plays the opponent's
+  side.
+- This breaks plan decision 11 and undermines Phases 3 and 4.
+
+**F15. Game list paging totals ignore filters.** `GamesController` uses
+`countGames(username)`, so `totalElements` and `totalPages` are wrong whenever `result`, `color`,
+or `timeClass` is set.
+
+**F16. Repeat puzzle attempts are rejected.**
+- `PuzzleService.recordAttempt` throws "Puzzle already attempted" (an `IllegalStateException`,
+  which surfaces as HTTP 500) on any second attempt.
+- The Leitner schedule therefore never moves past the first update.
+- Every due re-review fails when it is recorded, so spaced repetition (Phase 6a) cannot work.
+
+**F17. `back_rank` is unreachable.** The rule requires the best move to give check, and
+`missed_check` is tested earlier with that same condition, so it always matches first.
+
+**F18. Retry backoff is ineffective.** The claim query never checks `created_at <= now()`, so a job
+delayed for retry can be claimed again before its delay has passed.
+
+**F19. Conflicts return 500.** `GlobalExceptionHandler` has no mapping for
+`IllegalStateException`. "Puzzle already attempted" and "game not analyzed yet" should return 409.
+
+**F20. Analysis status and history.**
+- `games.analysis_status` is never set to `failed`, so a failed analysis stays `running`.
+- `clear_game_analysis` deletes the previous analysis instead of adding a new run, which conflicts
+  with plan decision 7. This is related to F9.
+- Two smaller gaps: `LC0_PATH` and `MAIA_WEIGHTS_PATH` are not passed through Compose, and the
+  Redux store is configured but never provided.
+
 ### Medium (toolchain and operations)
 
 **F10. Makefile.**
@@ -198,8 +237,8 @@ host has JDK 17 and no Gradle toolchain resolver. Stockfish is not installed on 
 ## 4. Stabilization plan (do before finishing Phase 6)
 
 There are six independent workstreams. Each one has its own acceptance checks, and each one should
-be its own commit or small series of commits. The suggested order is S1 → S2 → S3, then S4, S5,
-and S6 in any order.
+be its own commit or small series of commits. Order: S1 → S2 → S3 (done), then S4 (quick ADRs). After that, S5 and S6 go together: write the
+failing test (S5) and then fix the bug (S6), starting with F14 and F16, which block Phase 6a.
 
 ### S1. Repository integrity — DONE (2026-11-29, merge `210f498`)
 
@@ -254,7 +293,23 @@ Original scope:
 **Accept when:** a clean machine with only Docker and Make can run `make test` and `make lint`, and
 both pass.
 
-### S3. Single sources of truth for the docs
+### S3. Single sources of truth for the docs — DONE (2026-11-29, commits `5938d8a`..`dd09fae`)
+
+Done:
+- `data_model.md` is rebuilt from V1–V11 and `api_design.md` from the controllers.
+- `plan.md` v3 owns scope, decisions, the BOM, the layout, and phase status (§8). All other
+  content links to its owning doc. §15 is removed; the agent rules live only in AGENTS.md.
+- The phase files are renamed for ADR 0007 and rewritten in the template with honest status and
+  open checkboxes. Phase 6 is split into 6a and 6b, and Phase 12 into 12a–f.
+- The topic docs match the code: `chess_analysis`, `worker`, `job_queue`, `frontend`,
+  `architecture_overview`, and `llm_reviews`.
+- The stale phase references in `SecurityConfig.kt` and `application.yaml` are fixed.
+- The visible brand is renamed to Chess Trainer.
+- Verified: `make lint-api` passes, and the web lint, type check, and tests pass after the rename.
+
+While reading the code against the docs, S3 found F14–F20 (above). S6 now covers them.
+
+Original scope:
 - `plan.md`: scope, problem, decisions, BOM, and the phase index **only**.
   - Delete §15 and replace it with a link to `AGENTS.md`.
   - Fix §6 to show the real layout.
@@ -295,18 +350,35 @@ by an ADR.
 **Accept when:** the acceptance checks for Phases 2–4 pass as written.
 
 ### S6. Correctness fixes in built code
-- Bring LLM validation up to the spec in F7, or change the spec deliberately, and remove the nested
-  retry.
-- Pass best SAN, not UCI, in the facts package.
-- Make `REVIEW_PROMPT_VERSION` come from a single source (F8).
-- Add a classifier version to mistakes, either through an additive migration or by recording it on
-  `analysis_runs`, so that reclassification can be traced (F9).
 
-**Accept when:** each fix has a test that fails before the fix and passes after it.
+In priority order. Fixes that touch live data use additive migrations and take a backup first
+(AGENTS rule 11).
+
+1. **F14: only the user's moves are mistakes.**
+   - Write `kind = 'mistake'` only for the user's colour.
+   - Write `missed_opportunity` for the user's move after an opponent error that the user failed
+     to punish.
+   - Filter facts and puzzles by user colour.
+   - Existing rows: deactivate the wrong puzzles (`active = false`) instead of deleting them,
+     and re-derive mistakes through versioned re-analysis.
+2. **F16 and F19: allow repeat attempts and map conflicts to 409.** Unblocks Phase 6a.
+3. **F9 and F20: version derived data.**
+   - Add a classifier version (additive migration).
+   - Re-analysis adds a run instead of deleting.
+   - Set `analysis_status = failed` on final failure.
+4. **F7: LLM validation to spec.** Remove the nested retry, and pass best SAN instead of UCI in the
+   facts.
+5. **F8:** take `REVIEW_PROMPT_VERSION` from a single source. **F18:** add the `created_at <= now()`
+   check to the claim.
+6. **F15:** filtered paging totals. **F17:** check `back_rank` before `missed_check`. Pass the LC0
+   and MAIA variables through Compose.
+
+**Accept when:** each fix has a test that fails before the fix and passes after it, and the live
+database survives every migration intact (backup taken, row counts checked).
 
 ---
 
-## 5. Proposed roadmap (Phases 6–12)
+## 5. Roadmap (Phases 6–12): applied in S3; see `plan.md` §8
 
 | # | Phase | Change from the current plan |
 |---|---|---|
