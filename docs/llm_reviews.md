@@ -31,8 +31,9 @@ The worker builds a structured facts package from Stockfish output and passes it
 The LLM receives only:
 - Game result, player colors, ratings, opening name, time control
 - Per-phase mistake counts
-- The top 3–5 mistakes, each with: ply, SAN played, best SAN, FEN before, mistake type,
-  win-percentage loss, and clock remaining
+- The user's top mistakes (up to 5, all of them sent to the model), each with: ply, SAN played,
+  best SAN (computed from the engine's best UCI move with python-chess), FEN before, mistake
+  type, win-percentage loss, and clock remaining
 
 The LLM writes prose. It does not compute evaluations, find best moves, or invent chess
 variations. Its output is validated against the facts it received.
@@ -80,29 +81,28 @@ The LLM is asked to return structured JSON:
 
 After receiving the LLM response:
 
+Implemented in `validate_review()` in `worker/src/worker/llm.py`. The limits are named constants
+there; change them and this list together. Tests: `worker/tests/test_llm_validation.py`.
+
 1. Every `ply` in `key_moments` must exist in the facts package.
-2. Every `san` and `better_move` in `key_moments` must match the facts package values
-   for that ply.
-3. Text length limits: `summary` ≤ 600 chars; each `key_moments[].lesson` and
-   `key_moments[].what_happened` ≤ 400 chars. These values match `validate_review()` in
-   `worker/src/worker/llm.py`; change both together.
-4. No engine evaluation numbers (centipawns or percentages) may appear in the text that are
-   not present in the facts package. This prevents hallucinated evaluations.
-5. `key_moments` must have between 1 and 5 entries.
+2. Each key moment's `san` must equal the move played at **that** ply, and `better_move` must
+   equal that ply's `best_san`. Check, mate, and annotation marks (`+ # ! ?`) are ignored when
+   comparing, so `Nf4+` matches `Nf4`.
+3. Text length limits: `summary` ≤ 600 chars (`MAX_SUMMARY_CHARS`); each
+   `key_moments[].lesson` and `key_moments[].what_happened` ≤ 400 chars
+   (`MAX_KEY_MOMENT_TEXT_CHARS`).
+4. No engine evaluation numbers that are not in the facts, in any prose field (summary,
+   explanation, strengths, habit, suggestion, key moment text). Flagged:
+   - signed scores such as `+1.5` or `-2`,
+   - any centipawn figure (`250 centipawns`, `180 cp`), since centipawns are never sent,
+   - percentages that are not within 0.5 of a facts `win_pct_loss` (`PERCENT_TOLERANCE`).
+   Plain numbers such as ratings and move numbers are allowed.
+5. `key_moments` must have between 1 and 5 entries (`MAX_KEY_MOMENTS`). Exception: a game with
+   no user mistakes has nothing to discuss, so 0 key moments is valid there.
 
-On validation failure: retry up to 2 times. After 3 total failures, store the review with
-`validation_status = flagged` and the raw output in `review_json`. Do not block the pipeline.
-
-## Implementation Status (2026-11-29)
-
-The rules above are the spec. `llm.py` currently falls short of it in these ways, all fixed in S6:
-- Rule 4 (no invented evaluation numbers) is not implemented.
-- `better_move` is not validated, and `san` is checked against the set of all mistake SANs rather
-  than the SAN for that ply.
-- There is no minimum of one key moment.
-- The prompt and facts send the engine's best move as UCI (`best_uci`), not SAN.
-- Tenacity's three network retries sit inside the three validation attempts, so one review can
-  call Ollama up to nine times.
+On failure, try again, up to `MAX_REVIEW_ATTEMPTS` (3) Ollama calls in total. Network errors and
+invalid output count toward the same limit, with no hidden inner retry. After the third failure,
+store the last output received with `validation_status = flagged`. The pipeline is never blocked.
 
 ## Prompt Versioning
 

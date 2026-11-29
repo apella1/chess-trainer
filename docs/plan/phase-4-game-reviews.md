@@ -24,8 +24,10 @@ facts.
   `llm.REVIEW_PROMPT_VERSION` (F8).
 
 ## Tests
-- Planned in S5: `test_llm.py` with recorded valid output and deliberately corrupted outputs
-  (wrong ply, wrong SAN, invented evaluation numbers, too many key moments, over-long text).
+- `worker/tests/test_llm_validation.py`: a valid review, and corrupted ones (wrong ply, SAN from
+  another ply, wrong better move, invented evaluation numbers, 0 or 6 key moments, over-long
+  text), plus the 3-call limit and best SAN in the facts.
+- `worker/tests/test_prompt_version.py`: reviews are stored under `llm.REVIEW_PROMPT_VERSION`.
 
 ## Demo
 1. Open any analyzed game and read its review.
@@ -35,8 +37,8 @@ facts.
 - [ ] Every analyzed game has a stored review. Not verified at scale; failures are stored as
       `flagged`.
 - [x] Changing `OLLAMA_MODEL` requires no code change.
-- [ ] A test verifies that deliberately corrupted LLM output is rejected by validation. There is
-      no test yet (S5), and validation is weaker than the spec (F7, S6).
+- [x] A test verifies that deliberately corrupted LLM output is rejected by validation, and
+      validation matches `llm_reviews.md` (F7; `tests/test_llm_validation.py`).
 - [x] The facts package holds only the user's own mistakes (fixed `dc39e31`).
 - [x] The prompt version is recorded correctly under Compose: it comes only from
       `llm.REVIEW_PROMPT_VERSION` (F8; `tests/test_prompt_version.py`).

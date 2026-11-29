@@ -4,17 +4,20 @@ Ollama LLM client for game reviews.
 Design principles:
 - Low temperature (0.3) for consistent, factual output
 - Structured JSON output enforced via Ollama's format field
-- Validation: every ply and SAN in key_moments must exist in the facts package
-- On validation failure: retry up to 2 times, then store with flagged status
+- Validation (llm_reviews.md "Validation Rules"): each key moment's ply, SAN, and better move
+  must match the facts for that ply, there are 1-5 key moments, text fits the length limits, and
+  no evaluation numbers appear that are not in the facts
+- At most MAX_REVIEW_ATTEMPTS Ollama calls per review (network errors and invalid output count
+  alike), then the last output is stored as 'flagged'
 - The LLM never computes chess facts — it only phrases them
 """
 
 import json
 import logging
+import re
 from typing import Any
 
 import httpx
-from tenacity import retry, stop_after_attempt, wait_fixed
 
 from worker.config import settings
 
@@ -23,8 +26,20 @@ log = logging.getLogger(__name__)
 # Version of the prompt and facts formatting below, stored on every game_reviews row (F8).
 # Bump it whenever SYSTEM_PROMPT, build_prompt, REVIEW_SCHEMA, or the facts sent change, and note
 # it in the commit body. History: v1/v2 = earlier prompts (rows labelled v1 were produced by the
-# v2 prompt, F8).
-REVIEW_PROMPT_VERSION = "v2"
+# v2 prompt, F8); v3 = best move as SAN, every top mistake sent (F7).
+REVIEW_PROMPT_VERSION = "v3"
+
+MAX_REVIEW_ATTEMPTS = 3  # total Ollama calls per review (llm_reviews.md)
+MAX_KEY_MOMENTS = 5
+MAX_SUMMARY_CHARS = 600
+MAX_KEY_MOMENT_TEXT_CHARS = 400  # what_happened and lesson, each
+# A stated percentage may differ from a facts win_pct_loss by this much (rounding in prose).
+PERCENT_TOLERANCE = 0.5
+
+# Evaluation-like numbers (rule 4): signed scores (+1.5, -2), centipawns, and percentages.
+_SIGNED_SCORE = re.compile(r"(?<![\w.])[+-]\d+(?:\.\d+)?")
+_CENTIPAWNS = re.compile(r"\d+(?:\.\d+)?\s*(?:centipawns?|cp)\b", re.IGNORECASE)
+_PERCENT = re.compile(r"(\d+(?:\.\d+)?)\s*(?:%|percent\b)", re.IGNORECASE)
 
 # Output schema the LLM must follow
 REVIEW_SCHEMA = {
@@ -35,6 +50,7 @@ REVIEW_SCHEMA = {
         "result_explanation": {"type": "string"},
         "key_moments": {
             "type": "array",
+            "maxItems": MAX_KEY_MOMENTS,
             "items": {
                 "type": "object",
                 "required": ["ply", "san", "what_happened", "better_move", "lesson"],
@@ -77,19 +93,22 @@ def build_prompt(facts: dict[str, Any]) -> str:
 
 Key moments (worst mistakes):
 """
-    for i, m in enumerate(mistakes[:3], 1):
+    for i, m in enumerate(mistakes, 1):
         m_type = m.get("type", "mistake").replace("_", " ")
         tags_list = m.get("tags") or []
         tags_str = f", tags: {', '.join(t.replace('_', ' ') for t in tags_list)}" if tags_list else ""
-        prompt += f"{i}. Ply {m['ply']}: played {m['san']}, best was {m['best_uci']} (pattern: {m_type}{tags_str}, {m['win_pct_loss']}% win chance lost, {m['phase']})\n"
+        best = m.get("best_san") or m.get("best_uci")
+        prompt += f"{i}. Ply {m['ply']}: played {m['san']}, best was {best} (pattern: {m_type}{tags_str}, {m['win_pct_loss']}% win chance lost, {m['phase']})\n"
+
+    if mistakes:
+        prompt += "\nUse only these plies for key_moments, with the san and best move exactly as given."
 
     prompt += "\nWrite a concise coaching review following the required JSON schema."
     return prompt
 
 
-@retry(stop=stop_after_attempt(3), wait=wait_fixed(2))
 def call_ollama(prompt: str) -> dict[str, Any]:
-    """Call Ollama and return parsed JSON. Retries up to 3 times on network errors."""
+    """Call Ollama once and return parsed JSON. Retrying is generate_review's job (F7)."""
     payload: dict[str, Any] = {
         "model": settings.ollama_model,
         "messages": [
@@ -117,37 +136,70 @@ def call_ollama(prompt: str) -> dict[str, Any]:
     return json.loads(content)
 
 
+def _normalize_san(san: Any) -> str:
+    """SAN without check, mate, or annotation marks, so "Nf4+!" matches "Nf4"."""
+    return str(san or "").strip().rstrip("+#!?")
+
+
+def _review_texts(review: dict[str, Any]) -> list[tuple[str, str]]:
+    """Every prose field as (label, text)."""
+    texts = [(f, review.get(f)) for f in ("summary", "result_explanation", "habit_to_fix", "practice_suggestion")]
+    texts += [(f"strengths[{i}]", s) for i, s in enumerate(review.get("strengths") or [])]
+    for km in review.get("key_moments") or []:
+        for f in ("what_happened", "lesson"):
+            texts.append((f"key_moment {km.get('ply')} {f}", km.get(f)))
+    return [(label, t) for label, t in texts if isinstance(t, str)]
+
+
+def _invented_evaluations(text: str, allowed_pcts: list[float]) -> list[str]:
+    """Evaluation-like numbers in text that the facts package does not contain (rule 4)."""
+    found = [m.group(0) for m in _SIGNED_SCORE.finditer(text)]
+    found += [m.group(0) for m in _CENTIPAWNS.finditer(text)]
+    for m in _PERCENT.finditer(text):
+        value = float(m.group(1))
+        if not any(abs(value - a) <= PERCENT_TOLERANCE for a in allowed_pcts):
+            found.append(m.group(0))
+    return found
+
+
 def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     """
-    Validate the LLM output against the facts package.
+    Validate the LLM output against the facts package (llm_reviews.md "Validation Rules").
     Returns a list of validation error messages (empty = valid).
     """
-    errors = []
-    facts_plies = {m["ply"] for m in facts.get("top_mistakes", [])}
-    facts_sans = {m["san"] for m in facts.get("top_mistakes", [])}
+    errors: list[str] = []
+    by_ply = {m["ply"]: m for m in facts.get("top_mistakes", [])}
+    allowed_pcts = [float(m.get("win_pct_loss") or 0) for m in by_ply.values()]
 
-    key_moments = review.get("key_moments", [])
+    key_moments = review.get("key_moments") or []
+    min_moments = 1 if by_ply else 0
+    if len(key_moments) < min_moments:
+        errors.append("key_moments is empty (need at least 1)")
+    if len(key_moments) > MAX_KEY_MOMENTS:
+        errors.append(f"key_moments has {len(key_moments)} entries (max {MAX_KEY_MOMENTS})")
+
     for km in key_moments:
         ply = km.get("ply")
-        san = km.get("san")
-
-        if ply not in facts_plies:
+        fact = by_ply.get(ply)
+        if fact is None:
             errors.append(f"key_moment ply {ply} not in facts package")
+        else:
+            if _normalize_san(km.get("san")) != _normalize_san(fact.get("san")):
+                errors.append(f"key_moment san '{km.get('san')}' does not match the move played at ply {ply}")
+            best = fact.get("best_san")
+            if best and _normalize_san(km.get("better_move")) != _normalize_san(best):
+                errors.append(f"key_moment better_move '{km.get('better_move')}' at ply {ply} is not the engine's best move")
+        for f in ("what_happened", "lesson"):
+            if len(km.get(f) or "") > MAX_KEY_MOMENT_TEXT_CHARS:
+                errors.append(f"key_moment {f} at ply {ply} exceeds {MAX_KEY_MOMENT_TEXT_CHARS} chars")
 
-        if san not in facts_sans:
-            errors.append(f"key_moment san '{san}' not in facts package")
+    if len(review.get("summary") or "") > MAX_SUMMARY_CHARS:
+        errors.append(f"summary exceeds {MAX_SUMMARY_CHARS} chars")
 
-        # Text length limits
-        if len(km.get("lesson", "")) > 400:
-            errors.append(f"key_moment lesson at ply {ply} exceeds 400 chars")
-        if len(km.get("what_happened", "")) > 400:
-            errors.append(f"key_moment what_happened at ply {ply} exceeds 400 chars")
-
-    if len(review.get("summary", "")) > 600:
-        errors.append("summary exceeds 600 chars")
-
-    if len(key_moments) > 5:
-        errors.append(f"key_moments has {len(key_moments)} entries (max 5)")
+    for label, text in _review_texts(review):
+        invented = _invented_evaluations(text, allowed_pcts)
+        if invented:
+            errors.append(f"{label} has evaluation numbers not in the facts: {', '.join(invented)}")
 
     return errors
 
@@ -156,31 +208,25 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """
     Generate and validate a review for a game.
 
-    Returns (review_json, validation_status) where validation_status is
-    'ok' or 'flagged'.
-
-    Retries validation up to 2 times before storing as flagged.
+    Returns (review_json, validation_status): 'ok', or 'flagged' after MAX_REVIEW_ATTEMPTS
+    failed calls (invalid output or network errors), with the last output that was received.
     """
     prompt = build_prompt(facts)
-    last_review = {}
+    last_review: dict[str, Any] = {}
     last_errors: list[str] = []
 
-    for attempt in range(3):
+    for attempt in range(1, MAX_REVIEW_ATTEMPTS + 1):
         try:
             review = call_ollama(prompt)
-            errors = validate_review(review, facts)
-            if not errors:
-                return review, "ok"
-            last_review = review
-            last_errors = errors
-            log.warning(
-                "Review validation failed (attempt %d): %s",
-                attempt + 1, "; ".join(errors),
-            )
         except Exception as exc:
-            log.error("Ollama call failed (attempt %d): %s", attempt + 1, exc)
-            last_review = {}
+            log.error("Ollama call failed (attempt %d/%d): %s", attempt, MAX_REVIEW_ATTEMPTS, exc)
             last_errors = [str(exc)]
+            continue
+        errors = validate_review(review, facts)
+        if not errors:
+            return review, "ok"
+        last_review, last_errors = review, errors
+        log.warning("Review validation failed (attempt %d/%d): %s", attempt, MAX_REVIEW_ATTEMPTS, "; ".join(errors))
 
-    log.error("Review stored as flagged after 3 attempts: %s", "; ".join(last_errors))
+    log.error("Review stored as flagged after %d attempts: %s", MAX_REVIEW_ATTEMPTS, "; ".join(last_errors))
     return last_review, "flagged"

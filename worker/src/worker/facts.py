@@ -31,12 +31,26 @@ Output schema:
 import logging
 from typing import Any
 
+import chess
+
 from worker import db
 from worker.classify import users_own_mistakes
 
 log = logging.getLogger(__name__)
 
 MAX_TOP_MISTAKES = 5
+
+
+def best_san(fen_before: str | None, best_uci: str | None) -> str | None:
+    """The engine's best move in SAN, from the position before the mistake. None if unknown."""
+    if not fen_before or not best_uci:
+        return None
+    try:
+        board = chess.Board(fen_before)
+        move = chess.Move.from_uci(best_uci)
+        return board.san(move) if move in board.legal_moves else None
+    except ValueError:
+        return None
 
 
 def build_facts(game_id: str) -> dict[str, Any] | None:
@@ -76,6 +90,7 @@ def build_facts(game_id: str) -> dict[str, Any] | None:
         formatted_mistakes.append({
             "ply": m.get("ply"),
             "san": m.get("san"),
+            "best_san": best_san(m.get("fen_before"), m.get("best_uci")),
             "best_uci": m.get("best_uci"),
             "fen_before": m.get("fen_before"),
             "type": m.get("type") or "other",

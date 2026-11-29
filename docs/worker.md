@@ -18,7 +18,6 @@ Exact versions are locked in `worker/uv.lock` and installed with `uv sync --froz
 | python-chess          | PGN parsing, board state, UCI engine control  |
 | pydantic, pydantic-settings | Settings and output validation          |
 | httpx                 | Ollama HTTP client                            |
-| tenacity              | Retry for Ollama calls                        |
 | pytest, ruff          | Tests and lint (dev extra)                    |
 
 ## Source Layout

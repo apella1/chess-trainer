@@ -141,7 +141,7 @@ shows where each component entered, or will enter, the project.
 | Worker | pydantic, pydantic-settings | Settings and output validation | MIT | 0 |
 | Worker | python-chess | Boards, PGN, UCI engine control | GPL-3.0 | 2 |
 | Worker | Stockfish (Debian package in the image) | Engine | GPL-3.0 | 2 |
-| Worker | httpx, tenacity | Ollama HTTP client, retries | BSD / Apache-2.0 | 4 |
+| Worker | httpx | Ollama HTTP client (retries are a plain loop in `llm.py`; tenacity removed with F7) | BSD | 4 |
 | Worker quality | pytest, ruff | Tests and lint | MIT | 2 |
 | LLM | Ollama (host) with qwen3:8b (fallback llama3.1:8b) | Review writer | MIT / Apache-2.0 / Llama community | 4 |
 | Optional | Maia weights + lc0 | Human-like move prediction | GPL-3.0 | 5 |
