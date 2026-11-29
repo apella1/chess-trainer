@@ -51,6 +51,49 @@ TIME_PRESSURE_SECONDS = 30
 TIME_PRESSURE_PCT = 0.10
 
 
+ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
+# An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).
+PUNISHABLE_CLASSIFICATIONS = ("mistake", "blunder")
+
+
+def mistake_kind(
+    mover_color: str,
+    user_color: str | None,
+    classification: str,
+    prev_classification: str | None,
+) -> str | None:
+    """
+    Decide whether a move produces a `mistakes` row, and with which kind (plan decision 11).
+
+    - Only the user's own moves are recorded; opponent errors never are.
+    - A user error right after an opponent mistake/blunder is a missed opportunity: the user
+      failed to punish it. Any other user error is a plain mistake.
+    - Unknown user colour (e.g. an uploaded PGN whose players don't match the username):
+      nothing is recorded, because ownership cannot be established.
+
+    Returns "mistake", "missed_opportunity", or None (no row).
+    """
+    if user_color is None or mover_color != user_color:
+        return None
+    if classification not in ERROR_CLASSIFICATIONS:
+        return None
+    if prev_classification in PUNISHABLE_CLASSIFICATIONS:
+        return "missed_opportunity"
+    return "mistake"
+
+
+def users_own_mistakes(rows: list[dict], user_color: str | None) -> list[dict]:
+    """
+    Keep only mistake rows for moves the user played (`row["color"] == user_color`).
+
+    Analyses run before the F14 fix stored rows for both colours, so every consumer of stored
+    mistakes (puzzles, review facts) filters through this. Unknown user colour keeps nothing.
+    """
+    if user_color is None:
+        return []
+    return [r for r in rows if r.get("color") == user_color]
+
+
 def _board_from_fen(fen: str) -> chess.Board:
     return chess.Board(fen)
 

@@ -32,6 +32,7 @@ import logging
 from typing import Any
 
 from worker import db
+from worker.classify import users_own_mistakes
 
 log = logging.getLogger(__name__)
 
@@ -48,7 +49,8 @@ def build_facts(game_id: str) -> dict[str, Any] | None:
         log.warning("No game metadata for %s", game_id)
         return None
 
-    mistakes = db.fetch_mistakes_with_evals(game_id)
+    # Only the user's own mistakes are discussed (F14); stored rows may include the opponent's.
+    mistakes = users_own_mistakes(db.fetch_mistakes_with_evals(game_id), game.get("user_color"))
     moves = db.fetch_moves_with_evals(game_id)
 
     if not moves:

@@ -14,6 +14,7 @@ import logging
 from typing import Any
 
 from worker import db, winprob
+from worker.classify import users_own_mistakes
 
 log = logging.getLogger(__name__)
 
@@ -40,8 +41,13 @@ def generate_puzzles(job: dict[str, Any]) -> None:
     if user_id is None:
         raise ValueError(f"Game {game_id} not found")
 
-    # Fetch all mistakes with their evals and move data
-    mistakes = db.fetch_mistakes_with_evals(game_id)
+    # Fetch the user's own mistakes (never the opponent's; F14) with evals and move data
+    game = db.get_game_metadata(game_id) or {}
+    user_color = game.get("user_color")
+    if user_color is None:
+        log.warning("Game %s has no user_color; cannot tell whose mistakes are whose. Skipping.", game_id)
+        return
+    mistakes = users_own_mistakes(db.fetch_mistakes_with_evals(game_id), user_color)
     if not mistakes:
         log.info("No mistakes found for game %s, skipping puzzle generation", game_id)
         return
@@ -99,8 +105,8 @@ def generate_puzzles(job: dict[str, Any]) -> None:
         classification = mistake.get("classification") or "mistake"
         themes = [mistake_type, classification]
 
-        # Side to move: the color of the player who made the mistake
-        color = mistake.get("color") or "white"
+        # Side to move: the user (only the user's own moves reach this point)
+        color = user_color
 
         # Difficulty estimate: based on win_pct_loss (higher = harder to spot)
         win_pct_loss = mistake.get("win_pct_loss") or 0.0

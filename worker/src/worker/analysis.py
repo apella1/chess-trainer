@@ -20,7 +20,7 @@ import chess
 import chess.pgn
 
 from worker import db, winprob
-from worker.classify import classify_mistake, determine_phase_from_fen
+from worker.classify import classify_mistake, determine_phase_from_fen, mistake_kind
 from worker.config import settings
 from worker.engine import EngineWrapper
 
@@ -56,6 +56,12 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     # If analysis_status is already 'done', skip
     # (the job will be claimed but we check before doing work)
 
+    # Whose moves are the user's (plan decision 11). Unknown colour: moves and evals are still
+    # stored, but no mistakes are recorded, because ownership cannot be established.
+    user_color = (db.get_game_metadata(game_id) or {}).get("user_color")
+    if user_color is None:
+        log.warning("Game %s has no user_color; no mistakes will be recorded", game_id)
+
     # Clean up any partial analysis from a previous run (crash recovery)
     db.clear_game_analysis(game_id)
 
@@ -72,6 +78,7 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
 
     board = game.board()
     prev_clocks: dict[str, int | None] = {"white": None, "black": None}
+    prev_classification: str | None = None  # classification of the previous ply (the other side)
 
     log.info(
         "Analyzing game %s with %s depth=%d multipv=%d",
@@ -177,8 +184,10 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
             classification=classification.classification,
         )
 
-        # --- Write mistake if classified ---
-        if winprob.is_mistake(classification.classification):
+        # --- Write mistake: user's own errors only; kind per mistake_kind() ---
+        kind = mistake_kind(color, user_color, classification.classification, prev_classification)
+        prev_classification = classification.classification
+        if kind is not None:
             move_eval_id = db.get_move_eval_id(run_id, move_id)
             if move_eval_id:
                 mistake_type, tags = classify_mistake(
@@ -198,7 +207,7 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
                     game_id=game_id,
                     user_id=user_id,
                     move_eval_id=move_eval_id,
-                    kind="mistake",
+                    kind=kind,
                     mistake_type=mistake_type,
                     tags=tags,
                     phase=phase,
