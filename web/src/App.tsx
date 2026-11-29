@@ -10,6 +10,7 @@ import WeaknessesPage from "@/pages/WeaknessesPage";
 import SessionsPage from "@/pages/SessionsPage";
 import { APP } from "@/lib/brand";
 
+// Legacy "tempo-" prefix kept so existing dark-mode preferences survive the rename.
 const DARK_MODE_KEY = "tempo-dark-mode";
 
 function useDarkMode() {

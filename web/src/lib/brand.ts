@@ -8,7 +8,7 @@
 
 export const APP = {
   /** Short app name shown in nav, landing page, page title */
-  name: "Tempo",
+  name: "Chess Trainer",
 
   /** One-line value proposition on the landing page */
   tagline: "Train on your own games — not generic puzzles.",
@@ -17,11 +17,11 @@ export const APP = {
   icon: "♟",
 
   /** Full page title (shown in browser tab) */
-  pageTitle: "Tempo · Chess Trainer",
+  pageTitle: "Chess Trainer",
 
   /** Meta description for SEO/social */
   metaDescription:
-    "Tempo — Train on your own chess games. Import from chess.com, get engine analysis, puzzles from your mistakes, and AI-powered reviews.",
+    "Chess Trainer — Train on your own chess games. Import from chess.com, get engine analysis, puzzles from your mistakes, and AI-powered reviews.",
 } as const;
 
 export const PAGES = {
@@ -64,6 +64,8 @@ export const FEATURES = [
   },
 ] as const;
 
+// Keys keep the legacy "tempo-" prefix on purpose: renaming them would silently reset every
+// existing browser's saved username and theme. The product name is "Chess Trainer".
 export const STORAGE_KEYS = {
   username: "tempo-username",
   theme: "tempo-theme",
