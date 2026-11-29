@@ -93,6 +93,18 @@ After receiving the LLM response:
 On validation failure: retry up to 2 times. After 3 total failures, store the review with
 `validation_status = flagged` and the raw output in `review_json`. Do not block the pipeline.
 
+## Implementation Status (2026-11-29)
+
+The rules above are the spec. `llm.py` currently falls short of it in these ways, all fixed in S6:
+- Rule 4 (no invented evaluation numbers) is not implemented.
+- `better_move` is not validated, and `san` is checked against the set of all mistake SANs rather
+  than the SAN for that ply.
+- There is no minimum of one key moment.
+- The prompt and facts send the engine's best move as UCI (`best_uci`), not SAN.
+- Tenacity's three network retries sit inside the three validation attempts, so one review can
+  call Ollama up to nine times.
+- The facts package includes the opponent's errors (F14).
+
 ## Prompt Versioning
 
 The `REVIEW_PROMPT_VERSION` environment variable (default `v1`) is stored on every

@@ -2,19 +2,22 @@
 
 ## Stack
 
-| Library          | Version  | Role                                          |
-|------------------|----------|-----------------------------------------------|
-| React            | 19       | UI framework                                  |
-| TypeScript       | 5.x      | Type safety                                   |
-| Vite             | 7.x      | Build tool and dev server                     |
-| Tailwind CSS     | 4.x      | Utility-first styling                         |
-| shadcn/ui        | current  | Accessible component primitives (new-york style) |
-| React Router     | 6.x      | Client-side routing                           |
-| TanStack Query   | 5.x      | Server state management, polling, caching     |
-| react-chessboard | current  | Interactive chess board component             |
-| chess.js         | current  | Move validation, PGN parsing, board state     |
-| Recharts         | current  | Win probability chart, dashboard graphs       |
-| Redux Toolkit    | 2.x      | Client-only UI state (not server state)       |
+Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
+
+| Library            | Version | Role                                             |
+|--------------------|---------|--------------------------------------------------|
+| React              | 19      | UI framework                                     |
+| TypeScript         | 5.9     | Type safety (`pnpm typecheck` = `tsc -b`)        |
+| Vite               | 7       | Build tool and dev server                        |
+| Tailwind CSS       | 4       | Utility-first styling                            |
+| shadcn/ui (Radix)  | current | Accessible component primitives (new-york style) |
+| React Router       | 7       | Client-side routing (`react-router-dom`)         |
+| TanStack Query     | 5       | Server state, polling, caching                   |
+| react-chessboard   | 5       | Interactive board                                |
+| chess.js           | 1       | Move validation, PGN parsing, board state        |
+| Recharts           | 3       | Eval chart, trend charts                         |
+| Redux Toolkit      | 2       | Client-only UI state. The store is configured but empty and is not yet provided to the tree |
+| Vitest + Testing Library + jsdom | 5 / 16 / 31 | Unit and component tests (`pnpm test`) |
 
 ## State Management Split
 
@@ -26,26 +29,30 @@
 
 ## Routes
 
-| Path             | Page         | Phase |
-|------------------|--------------|-------|
-| /                | Status       | 0     |
-| /games           | Games        | 1     |
-| /games/:id       | GameDetail   | 1-2   |
-| /train           | Train        | 3     |
-| /weaknesses      | Weaknesses   | 5     |
-| /sessions        | Sessions     | 6     |
-| /settings        | Settings     | 7     |
+| Path           | Page          | Phase |
+|----------------|---------------|-------|
+| /              | Landing       | 1 (public landing redesign in Phase 9) |
+| /status        | Status        | 0     |
+| /games         | Games         | 1     |
+| /games/:id     | GameDetail    | 1–4   |
+| /train         | Train         | 3     |
+| /weaknesses    | Weaknesses    | 5     |
+| /sessions      | Sessions      | 6a    |
+| /settings      | Settings      | 7 (planned) |
 
 ## Key Components
 
-| Component     | Purpose                                                  | Phase |
-|---------------|----------------------------------------------------------|-------|
-| Board         | react-chessboard with chess.js for PGN replay            | 1     |
-| MoveList      | SAN notation with clock times and classification badges  | 2     |
-| EvalChart     | Win probability per ply (Recharts line chart)            | 2     |
-| ReviewPanel   | LLM review text, model/prompt version tag, regenerate    | 4     |
-| PuzzleBoard   | Move entry, hint, retry, refutation display              | 3     |
-| JobProgress   | Polls `/api/jobs/summary`, shows counts by status        | 2     |
+Board, move list, and puzzle board are currently implemented inside their pages
+(`GameDetailPage`, `TrainPage`) rather than as separate components.
+
+| Component      | Purpose                                                     |
+|----------------|-------------------------------------------------------------|
+| `PageShell`    | Common page layout                                          |
+| `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
+| `ReviewPanel`  | LLM review, model/prompt tag, regenerate                    |
+| `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running |
+| `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
+| `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
 
 ## API Communication
 
@@ -58,31 +65,26 @@ the TypeScript type must be updated.
 
 ## Polling
 
-Job progress and worker status are polled. Polling intervals are defined in one place:
-`src/lib/polling.ts`. Default:
-- Job summary: every 3 seconds while any job is pending or running
-- Worker status: every 10 seconds
+All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
+- `JOB_SUMMARY`, 3 s: job progress while anything is pending or running, and a review that is
+  still being generated.
+- `SYNC_PROGRESS`, 2 s: a running sync.
+- `STATUS_PAGE`, 10 s: the Status page.
 
 ## Dev Proxy
 
 Vite proxies `/api` to `http://api:8084` in development. This means the React dev server and
 the Spring API are on the same origin from the browser's perspective, avoiding CORS in dev.
 
-```typescript
-// vite.config.ts
-server: {
-  proxy: {
-    '/api': 'http://localhost:8084'
-  }
-}
-```
-
-In Docker Compose, the web service uses `http://api:8084` as the proxy target.
+The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and falls back to
+`http://localhost:8084`. See `vite_proxy.md`.
 
 ## Conventions
 
 - All imports use the `@/` alias (resolves to `src/`).
-- Component files use PascalCase, hook files use camelCase prefixed with `use`.
+- Component files use PascalCase, and hook files use camelCase prefixed with `use`.
+- Tests sit next to the code as `*.test.ts(x)`. The shared setup is in `src/test/setup.ts`.
+- Brand strings (the product name is **Chess Trainer**) live in `src/lib/brand.ts`.
 - No inline styles. Tailwind utilities only.
 - Accessible by default: shadcn components are built on Radix UI primitives which handle
   keyboard navigation and ARIA automatically.

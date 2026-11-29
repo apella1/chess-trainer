@@ -26,25 +26,30 @@ See `data_model.md` for the full schema. Key columns:
 
 ## Claim Pattern
 
+Implemented in `worker/src/worker/db.py` (`claim_job`):
+
 ```sql
 UPDATE analysis_jobs
-SET    status    = 'running',
-       locked_by = :instance_id,
-       locked_at = now(),
-       attempts  = attempts + 1,
-       started_at = now()
+SET    status = 'running', locked_by = :instance_id, locked_at = now(),
+       attempts = attempts + 1, started_at = now()
 WHERE  id = (
     SELECT id FROM analysis_jobs
-    WHERE  status = 'pending'
-      AND  attempts < max_attempts
-    ORDER  BY created_at
+    WHERE  status = 'pending' AND attempts < max_attempts
+    ORDER  BY CASE kind WHEN 'analyze_game' THEN 1
+                        WHEN 'generate_puzzles' THEN 2
+                        WHEN 'review_game' THEN 3 ELSE 4 END,
+              created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
 )
 RETURNING *;
 ```
 
-`SKIP LOCKED` means concurrent workers each get their own job without contention or deadlocks.
+`SKIP LOCKED` means concurrent workers each get a different job, with no contention or deadlocks.
+Ordering by kind keeps analysis ahead of LLM reviews (see "Resource Constraint").
+
+> **Known gap:** the claim does not check `created_at <= now()`. A job delayed for retry (below) is
+> ordered last within its kind but can still be claimed before its delay has passed (S6).
 
 ## Reaper
 
@@ -64,14 +69,17 @@ This handles worker crashes without manual intervention.
 
 ## Retry Backoff
 
-Failed jobs are retried with a growing delay:
-- Attempt 1 → immediate retry
-- Attempt 2 → retry after 5 minutes
-- Attempt 3 → retry after 30 minutes
-- After `max_attempts` → status stays `failed`; `last_error` records the exception
+Implemented in `worker/src/worker/main.py` (`compute_retry_delay`) and `db.fail_job`. When a
+handler raises an exception:
 
-The delay is implemented by setting `created_at` to `now() + delay` when marking a job
-as pending for retry. The claim query orders by `created_at`, so delayed jobs are skipped.
+| Failed attempt | Outcome |
+|---|---|
+| 1 | Back to `pending` with no delay |
+| 2 | Back to `pending`, delayed 5 minutes |
+| 3 (= `max_attempts`) | `failed`, with `last_error` recorded |
+
+The delay works by setting `created_at = now() + delay`. A missing handler (`NotImplementedError`)
+fails immediately and is not retried.
 
 ## Job Kinds
 
@@ -85,12 +93,13 @@ as pending for retry. The claim query orders by `created_at`, so delayed jobs ar
 
 - Jobs check for existing work before writing. Re-running a completed job does not create
   duplicate rows.
-- Analysis creates a new `analysis_runs` row, so re-running with different engine settings
-  produces a new run rather than overwriting history.
+- `analyze_game` is only enqueued once per game by the API (`JobService.enqueueAnalysis`).
+- Design rule: re-analysis creates a new `analysis_runs` row instead of overwriting history.
+  Current code clears the previous analysis first (`clear_game_analysis`), which conflicts with
+  plan decision 7 (S6).
+- Retention: `done` jobs accumulate. Cleanup is planned in Phase 7 (ADR 0002).
 
 ## Resource Constraint
 
-On a machine with 24 GB of RAM, Stockfish analysis and Ollama inference should not run
-simultaneously. The worker processes `analyze_game` and `generate_puzzles` jobs first,
-then processes `review_game` jobs in a separate pass. This is enforced by ordering the
-job claim query by kind priority or by running separate worker modes.
+On a 24 GB machine, Stockfish and Ollama should not run at the same time. The claim ordering by
+kind runs every pending analysis and puzzle job before any review job.

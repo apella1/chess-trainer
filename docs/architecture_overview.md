@@ -32,7 +32,7 @@ runs them to completion.
 | postgres | PostgreSQL 16                    | 5432 | Named volume `pgdata`; job queue table lives here |
 | api      | Spring Boot, Kotlin, JDK 25      | 8084 | Owns all DDL via Flyway; the only process that exposes HTTP |
 | worker   | Python 3.12                      | —    | Stateless; scale with `--scale worker=N`   |
-| web      | React 19, Vite, Tailwind, shadcn | 5176 | Dev: Vite HMR; prod: static build served by nginx |
+| web      | React 19, Vite, Tailwind, shadcn | 5176 | Dev: Vite dev server; prod: static build served by nginx (Phase 9) |
 | ollama   | Host process                     | 11434 | Not in Compose; containers reach it at `host.docker.internal:11434` |
 
 ## Key Architectural Decisions
@@ -74,11 +74,21 @@ These decisions are intentional and should not be changed without an ADR.
 9. **No WebFlux, no Redis, no Spring AI, no Rust.** The plan explicitly excludes these.
    Deviating requires an ADR.
 
+10. **No submodules.** `web/` is part of this repository (ADR 0005).
+
+11. **Tests and lint run in containers.** `make test` and `make lint` need only Docker and Make
+    (ADR 0006).
+
+12. **Auth before public exposure.** The API stays private until multi-user auth (Phase 8)
+    ships (ADR 0007).
+
+The full list of decisions and the bill of materials are in `plan.md` §3 and §5.
+
 ## Package Namespace
 
-Kotlin: `me.apella.chesstrainer`  
-Python worker: `worker` package under `src/`  
-React: `src/` with feature folders mirroring API resources
+Kotlin: `me.apella.chesstrainer` (package by feature)  
+Python worker: `worker` package under `worker/src/`  
+React: `web/src/` (`api/` and `types/` mirror the API resources; `pages/`, `components/`, `lib/`)
 
 ## Environment Variables
 

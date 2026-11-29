@@ -9,40 +9,43 @@ from the Spring API so it can be scaled independently and so its heavy dependenc
 
 ## Technology
 
-| Library               | Version | Role                                      |
-|-----------------------|---------|-------------------------------------------|
-| Python                | 3.12    | Runtime                                   |
-| psycopg[binary,pool]  | 3.x     | PostgreSQL driver                         |
-| python-chess          | current | PGN parsing, board state, UCI engine control |
-| pydantic              | 2.x     | Settings and output validation            |
-| httpx                 | current | Ollama HTTP client                        |
-| tenacity              | current | Retry logic for Ollama calls              |
-| pytest                | current | Tests                                     |
-| ruff                  | current | Linting and formatting                    |
+Exact versions are locked in `worker/uv.lock` and installed with `uv sync --frozen` (S2).
+
+| Library               | Role                                          |
+|-----------------------|-----------------------------------------------|
+| Python 3.12           | Runtime (`.python-version`; image `python:3.12-slim-trixie`) |
+| psycopg[binary,pool] 3 | PostgreSQL driver and pool                   |
+| python-chess          | PGN parsing, board state, UCI engine control  |
+| pydantic, pydantic-settings | Settings and output validation          |
+| httpx                 | Ollama HTTP client                            |
+| tenacity              | Retry for Ollama calls                        |
+| pytest, ruff          | Tests and lint (dev extra)                    |
 
 ## Source Layout
 
 ```
 worker/
-├── Dockerfile
-├── pyproject.toml
+├── Dockerfile        — base / test / runtime stages (ADR 0006)
+├── pyproject.toml, uv.lock, .python-version
 └── src/worker/
-    ├── main.py       — Entrypoint: claim loop, reaper, heartbeat thread
-    ├── config.py     — Env-based settings (pydantic BaseSettings)
-    ├── db.py         — ALL SQL in one place; no SQL in other modules
-    ├── jobs.py       — claim(), complete(), fail(), retry()
+    ├── main.py       — entrypoint: heartbeat thread, reaper, claim loop, dispatch, retry policy
+    ├── config.py     — env-based settings (pydantic-settings); the only place defaults live
+    ├── db.py         — ALL SQL, including job claim/complete/fail/reap (there is no jobs.py)
     ├── engine.py     — Stockfish UCI wrapper
-    ├── analysis.py   — Per-game analysis pipeline
-    ├── winprob.py    — Centipawn → win probability, thresholds, classification
-    ├── classify.py   — Mistake type detection (Phase 5)
-    ├── puzzles.py    — Puzzle generation and quality filters
-    ├── facts.py      — Builds the structured facts package for LLM
+    ├── analysis.py   — per-game analysis pipeline
+    ├── winprob.py    — centipawn → win%, classification thresholds
+    ├── classify.py   — mistake types, tags, phases
+    ├── eco.py        — ECO opening book (data/openings.json)
+    ├── maia.py       — optional Maia/lc0 comparison
+    ├── reclassify.py — re-runs classification on a game's mistakes
+    ├── puzzles.py    — puzzle generation and quality filters
+    ├── facts.py      — facts package for reviews
     ├── llm.py        — Ollama client, output schema, validation
-    └── review.py     — Review pipeline
+    └── review.py     — review pipeline
 ```
 
-**Rule:** All SQL lives in `db.py`. Other modules call functions from `db.py`. This means
-analysis, puzzle, and review logic can be tested without a real database by mocking `db.py`.
+**Rule:** all SQL lives in `db.py`. Other modules call `db.py` functions, so their logic can be
+tested by mocking `db.py`.
 
 ## Main Loop
 
@@ -64,20 +67,23 @@ loop:
 
 ## Configuration
 
-All configuration is via environment variables, loaded by `config.py` using pydantic
-`BaseSettings`. No hardcoded values in any other module.
+All configuration comes from environment variables, loaded by `config.py`. When you add a variable,
+add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same default**
+(AGENTS §3.2).
 
-| Variable             | Default                                | Notes                     |
-|----------------------|----------------------------------------|---------------------------|
-| DB_URL               | (required)                             | `postgresql://user:pw@host:5432/db` |
-| STOCKFISH_PATH       | `/usr/games/stockfish`                 |                           |
-| ANALYSIS_DEPTH       | `14`                                   |                           |
-| ANALYSIS_MULTIPV     | `3`                                    |                           |
-| OLLAMA_URL           | `http://host.docker.internal:11434`    |                           |
-| OLLAMA_MODEL         | `qwen3:8b`                             |                           |
-| REVIEW_PROMPT_VERSION| `v1`                                   |                           |
-| WORKER_POLL_SECONDS  | `5`                                    |                           |
-| WORKER_INSTANCE_ID   | hostname (auto-generated if absent)    |                           |
+| Variable              | `config.py` default                 | Notes |
+|-----------------------|-------------------------------------|-------|
+| DB_URL                | (required)                          | `postgresql://user:pw@host:5432/db` |
+| STOCKFISH_PATH        | `/usr/games/stockfish`              | |
+| ANALYSIS_DEPTH        | `14`                                | |
+| ANALYSIS_MULTIPV      | `3`                                 | |
+| OLLAMA_URL            | `http://host.docker.internal:11434` | |
+| OLLAMA_MODEL          | `qwen3:8b`                          | |
+| REVIEW_PROMPT_VERSION | `v2`                                | **Compose and `.env.example` still say `v1`** and override this default (F8, S6) |
+| WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
+| WORKER_INSTANCE_ID    | hostname                            | |
+| LC0_PATH              | `lc0`                               | Optional Maia. Not passed by Compose yet (S6) |
+| MAIA_WEIGHTS_PATH     | unset                               | Optional Maia. Not passed by Compose yet (S6) |
 
 ## Heartbeat
 
@@ -86,8 +92,8 @@ The worker writes to `service_heartbeats` every `WORKER_POLL_SECONDS`. The row i
 ```json
 {
   "ollamaReachable": true,
-  "currentJobId": "abc-123",
-  "currentJobKind": "analyze_game"
+  "ollamaModelReady": true,
+  "ollamaModel": "qwen3:8b"
 }
 ```
 
@@ -107,16 +113,12 @@ The engine name and version are read from the UCI `id name` line on startup and 
 
 ## Resource Constraint
 
-Stockfish analysis and Ollama inference should not run simultaneously on a 24 GB machine.
-The worker processes `analyze_game` and `generate_puzzles` jobs in one pass, then
-`review_game` jobs in a second pass. This is controlled by priority ordering in the job
-claim query.
+Stockfish analysis and Ollama inference should not run at the same time on a 24 GB machine. The
+claim query orders pending jobs by kind (`analyze_game`, then `generate_puzzles`, then
+`review_game`) and then by `created_at`. Reviews therefore run after the analysis backlog drains.
+With one worker instance, nothing runs concurrently.
 
 ## Testing
 
-- Unit tests for `winprob.py` and `classify.py` use only fixture data (no DB, no engine).
-- Integration tests for `analysis.py` use fixture PGN files in `fixtures/pgn/` and run
-  Stockfish at a low depth (depth 5) for speed and determinism.
-- LLM tests use recorded responses in `fixtures/expected/` and deliberately broken outputs
-  to test validation rejection.
-- No live chess.com API calls in any test.
+See `testing_strategy.md`. `make test-worker` runs pytest in the image's `test` stage (Python 3.12
+plus Stockfish). No live network or Ollama calls are made in tests.
