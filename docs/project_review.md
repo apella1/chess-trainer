@@ -173,6 +173,9 @@ slot after every 5 analyses, newest first (`job_queue.md` "Claim order"). Verifi
 `countGames(username)`, so `totalElements` and `totalPages` are wrong whenever `result`, `color`,
 or `timeClass` is set.
 
+**F15 status: fixed 2026-11-29.** `GameService.listGames` returns the filtered `Page`'s totals.
+`GameListIntegrationTest` covers this.
+
 **F16. Repeat puzzle attempts are rejected.**
 - `PuzzleService.recordAttempt` throws "Puzzle already attempted" (an `IllegalStateException`,
   which surfaces as HTTP 500) on any second attempt.

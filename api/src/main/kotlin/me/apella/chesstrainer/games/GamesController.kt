@@ -27,11 +27,7 @@ class GamesController(
         @RequestParam(required = false) timeClass: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
-    ): PagedResponse<GameSummaryDto> {
-        val content = gameService.listGames(username, result, color, timeClass, page, size)
-        val total = gameService.countGames(username)
-        return PagedResponse.of(content, page, size, total)
-    }
+    ): PagedResponse<GameSummaryDto> = gameService.listGames(username, result, color, timeClass, page, size)
 
     @GetMapping("/{id}")
     fun getGame(

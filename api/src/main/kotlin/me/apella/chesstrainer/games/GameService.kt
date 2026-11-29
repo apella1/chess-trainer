@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.games
 
 import me.apella.chesstrainer.common.NotFoundException
+import me.apella.chesstrainer.common.PagedResponse
 import me.apella.chesstrainer.common.PgnHeaders
 import me.apella.chesstrainer.jobs.JobService
 import me.apella.chesstrainer.users.UserService
@@ -23,7 +24,8 @@ class GameService(
     private val log = LoggerFactory.getLogger(GameService::class.java)
 
     /**
-     * List games for a user with optional filters. Returns empty if user not found.
+     * One page of a user's games with optional filters. Totals count only the games that match
+     * the filters (F15). An unknown user gets an empty page.
      */
     fun listGames(
         username: String,
@@ -32,18 +34,10 @@ class GameService(
         timeClass: String?,
         page: Int,
         size: Int,
-    ): List<GameSummaryDto> {
-        val user = userService.findByUsername(username) ?: return emptyList()
-        val pageable = PageRequest.of(page, size)
-        return gameRepository
-            .findGames(user.id!!, result, color, timeClass, pageable)
-            .content
-            .map { it.toSummary() }
-    }
-
-    fun countGames(username: String): Long {
-        val user = userService.findByUsername(username) ?: return 0
-        return gameRepository.countByUserId(user.id!!)
+    ): PagedResponse<GameSummaryDto> {
+        val user = userService.findByUsername(username) ?: return PagedResponse.of(emptyList(), page, size, 0)
+        val games = gameRepository.findGames(user.id!!, result, color, timeClass, PageRequest.of(page, size))
+        return PagedResponse.of(games.content.map { it.toSummary() }, page, size, games.totalElements)
     }
 
     fun countGamesByUserId(userId: UUID): Long = gameRepository.countByUserId(userId)

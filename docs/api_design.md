@@ -111,9 +111,7 @@ Every error produced by `GlobalExceptionHandler` has this shape:
   winPctAfter, winPctLoss, bestUci, isMistake }`.
 - Uploads are stored with `source = pgn_upload` and are deduplicated the same way as synced
   games.
-
-> **Known gap (S6):** `totalElements` and `totalPages` count all of the user's games and ignore the
-> `result`, `color`, and `timeClass` filters.
+- `totalElements` and `totalPages` count only the games that match the filters.
 
 ### Jobs
 
