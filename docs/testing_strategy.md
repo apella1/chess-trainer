@@ -41,7 +41,8 @@ Test categories:
 
 - `test_winprob.py` — centipawn to win% conversion; mate scores; boundary values.
 - `test_classify.py` — mistake type detection from fixture board positions.
-- `test_puzzles.py` — quality filter logic (uniqueness, decided position check, deduplication).
+- `test_puzzles.py` — quality filters at their boundaries, using the constants in `puzzles.py`
+  (uniqueness, decided position, FEN deduplication).
 - `test_llm_validation.py` — every validation rule in `llm_reviews.md`, with a valid review and
   deliberately corrupted ones, plus the 3-call limit (F7).
 - `test_user_mistakes.py`, `test_analysis_runs.py`, `test_claim_policy.py`, `test_prompt_version.py`

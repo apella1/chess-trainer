@@ -22,18 +22,17 @@
 - The `generate_puzzles` job kind.
 
 ## Tests
-- Planned in S5: `test_puzzles.py` covering uniqueness (≥ 15 points), decided positions (outside
-  20–90), and FEN dedup.
+- `worker/tests/test_puzzles.py`: uniqueness at and just below the threshold, decided positions at
+  and outside 20–90, FEN dedup (existing and within one game), missing multi-PV, user rows only.
 
 ## Demo
 1. Open **Train** and solve puzzles drawn from your own games.
 2. Use a hint, fail one, and see the refutation.
 
 ## Acceptance checks
-- [ ] Every puzzle has a clear, unique solution according to the filters. The filter is
-      implemented but untested (S5).
+- [x] Every puzzle has a clear, unique solution according to the filters (`test_puzzles.py`, S5).
 - [x] Attempts persist.
-- [ ] No puzzle comes from a decided position. Implemented but untested (S5).
+- [x] No puzzle comes from a decided position (`test_puzzles.py`, S5).
 - [x] Puzzles come only from the user's own mistakes, with the user to move (fixed `dc39e31`).
 - [x] A puzzle can be attempted more than once, and each attempt moves the Leitner schedule
       (fixed F16; `PuzzleAttemptIntegrationTest`).
