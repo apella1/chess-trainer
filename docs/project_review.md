@@ -240,6 +240,20 @@ container pattern in `IntegrationTestBase`.
   analyzed accounts (for example, `hanging_piece` 13,687 → 6,521 for dutchy_82).
 - **Fixed 2026-11-29** together with F9. `AnalysisRunReadersIntegrationTest` covers all three.
 
+**F24. Opening blunders are never flagged.** (Found in S5.) `winprob.classify_move` treats every
+move up to ply 10 (`OPENING_PLY_LIMIT`) as `book`, whatever it costs. In `fixtures/pgn/simple_game.pgn`,
+`3...Nf6??` allows mate in one, but it is `book`. Early tactical blunders, which are common at
+1100, are never mistakes, puzzles, or review moments. A fix changes classification, so it needs a
+classifier-version bump and an owner decision (for example, keep the window only for moves that
+lose less than a threshold).
+
+**F25. Analysis depends on the previous game.** (Found in S5.) The worker reuses one Stockfish
+process for every game, and its hash table carries over. The same fixture game classified
+differently depending on which game was analyzed before it (the mistake set changed at depth 5).
+Phase 5's "deterministic across re-runs" check is therefore not strictly true. Fix: start each
+game with `ucinewgame`, for example via python-chess `analyse(..., game=<id>)`, or clear the hash.
+That is an engine-settings change, so record it on the run.
+
 ### Medium (toolchain and operations)
 
 **F10. Makefile.**

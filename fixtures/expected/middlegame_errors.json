@@ -1,0 +1,236 @@
+{
+  "engine": "Stockfish 17.1",
+  "engine_depth": 5,
+  "engine_multipv": 3,
+  "classifier_version": "3",
+  "user_color": "black",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "classification": "book"
+    },
+    {
+      "ply": 2,
+      "san": "e5",
+      "classification": "book"
+    },
+    {
+      "ply": 3,
+      "san": "Nf3",
+      "classification": "book"
+    },
+    {
+      "ply": 4,
+      "san": "Nc6",
+      "classification": "book"
+    },
+    {
+      "ply": 5,
+      "san": "Bc4",
+      "classification": "book"
+    },
+    {
+      "ply": 6,
+      "san": "Bc5",
+      "classification": "book"
+    },
+    {
+      "ply": 7,
+      "san": "c3",
+      "classification": "book"
+    },
+    {
+      "ply": 8,
+      "san": "Nf6",
+      "classification": "book"
+    },
+    {
+      "ply": 9,
+      "san": "d3",
+      "classification": "book"
+    },
+    {
+      "ply": 10,
+      "san": "d6",
+      "classification": "book"
+    },
+    {
+      "ply": 11,
+      "san": "O-O",
+      "classification": "good"
+    },
+    {
+      "ply": 12,
+      "san": "O-O",
+      "classification": "good"
+    },
+    {
+      "ply": 13,
+      "san": "Re1",
+      "classification": "good"
+    },
+    {
+      "ply": 14,
+      "san": "a6",
+      "classification": "good"
+    },
+    {
+      "ply": 15,
+      "san": "Bb3",
+      "classification": "good"
+    },
+    {
+      "ply": 16,
+      "san": "Ba7",
+      "classification": "good"
+    },
+    {
+      "ply": 17,
+      "san": "h3",
+      "classification": "best"
+    },
+    {
+      "ply": 18,
+      "san": "h6",
+      "classification": "good"
+    },
+    {
+      "ply": 19,
+      "san": "Nbd2",
+      "classification": "good"
+    },
+    {
+      "ply": 20,
+      "san": "Re8",
+      "classification": "good"
+    },
+    {
+      "ply": 21,
+      "san": "Nf1",
+      "classification": "best"
+    },
+    {
+      "ply": 22,
+      "san": "Be6",
+      "classification": "best"
+    },
+    {
+      "ply": 23,
+      "san": "Bxe6",
+      "classification": "good"
+    },
+    {
+      "ply": 24,
+      "san": "Rxe6",
+      "classification": "good"
+    },
+    {
+      "ply": 25,
+      "san": "Ng3",
+      "classification": "good"
+    },
+    {
+      "ply": 26,
+      "san": "Qd7",
+      "classification": "good"
+    },
+    {
+      "ply": 27,
+      "san": "d4",
+      "classification": "good"
+    },
+    {
+      "ply": 28,
+      "san": "exd4",
+      "classification": "best"
+    },
+    {
+      "ply": 29,
+      "san": "cxd4",
+      "classification": "best"
+    },
+    {
+      "ply": 30,
+      "san": "Nxe4",
+      "classification": "blunder"
+    },
+    {
+      "ply": 31,
+      "san": "Nxe4",
+      "classification": "good"
+    },
+    {
+      "ply": 32,
+      "san": "Rxe4",
+      "classification": "mistake"
+    },
+    {
+      "ply": 33,
+      "san": "Rxe4",
+      "classification": "best"
+    },
+    {
+      "ply": 34,
+      "san": "d5",
+      "classification": "best"
+    },
+    {
+      "ply": 35,
+      "san": "Re1",
+      "classification": "good"
+    },
+    {
+      "ply": 36,
+      "san": "Qxh3",
+      "classification": "inaccuracy"
+    },
+    {
+      "ply": 37,
+      "san": "gxh3",
+      "classification": "best"
+    },
+    {
+      "ply": 38,
+      "san": "Bxd4",
+      "classification": "good"
+    },
+    {
+      "ply": 39,
+      "san": "Nxd4",
+      "classification": "good"
+    },
+    {
+      "ply": 40,
+      "san": "Nxd4",
+      "classification": "good"
+    },
+    {
+      "ply": 41,
+      "san": "Qxd4",
+      "classification": "good"
+    },
+    {
+      "ply": 42,
+      "san": "Re8",
+      "classification": "good"
+    }
+  ],
+  "mistakes": [
+    {
+      "ply": 30,
+      "kind": "mistake",
+      "type": "hanging_piece"
+    },
+    {
+      "ply": 32,
+      "kind": "mistake",
+      "type": "hanging_piece"
+    },
+    {
+      "ply": 36,
+      "kind": "mistake",
+      "type": "hanging_piece"
+    }
+  ]
+}

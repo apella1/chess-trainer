@@ -27,7 +27,7 @@ chances.
 ## Tests
 - `test_winprob.py`: the formula, mate handling, and classification bands.
 - Planned in S5:
-  - `test_analysis.py` (engine-marked, depth 5) compared against `fixtures/expected/*.json`.
+  - Done: `test_analysis.py` (engine-marked, depth 5) compared against `fixtures/expected/*.json`.
   - `test_db.py` (db-marked) covering claim, reaper, and backoff.
 
 ## Demo
@@ -40,8 +40,8 @@ chances.
 - [x] Killing the worker mid-game and restarting resumes cleanly with no duplicate rows. The
       unfinished run is marked `failed` and kept, a new run is added, and readers use only
       `games.current_run_id` (F9/F20, V12; `tests/test_analysis_runs.py`).
-- [ ] Fixture games produce the expected classifications in `fixtures/expected/`. The directory
-      has no JSON yet (S5).
+- [x] Fixture games produce the expected classifications in `fixtures/expected/`
+      (`tests/test_analysis.py`, real Stockfish 17.1 at depth 5 in the worker test image; S5).
 - [x] Clock data appears on moves.
 - [x] Only the user's moves are recorded as mistakes, with missed opportunities identified
       (fixed `dc39e31`; legacy opponent rows are filtered, see `data_model.md`).

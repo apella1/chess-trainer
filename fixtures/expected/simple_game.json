@@ -1,0 +1,45 @@
+{
+  "engine": "Stockfish 17.1",
+  "engine_depth": 5,
+  "engine_multipv": 3,
+  "classifier_version": "3",
+  "user_color": "white",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "classification": "book"
+    },
+    {
+      "ply": 2,
+      "san": "e5",
+      "classification": "book"
+    },
+    {
+      "ply": 3,
+      "san": "Qh5",
+      "classification": "book"
+    },
+    {
+      "ply": 4,
+      "san": "Nc6",
+      "classification": "book"
+    },
+    {
+      "ply": 5,
+      "san": "Bc4",
+      "classification": "book"
+    },
+    {
+      "ply": 6,
+      "san": "Nf6",
+      "classification": "book"
+    },
+    {
+      "ply": 7,
+      "san": "Qxf7#",
+      "classification": "book"
+    }
+  ],
+  "mistakes": []
+}

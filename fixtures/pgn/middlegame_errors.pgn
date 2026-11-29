@@ -1,0 +1,15 @@
+[Event "Fixture"]
+[Site "Chess Trainer test fixture"]
+[Date "2026.11.29"]
+[White "opponent"]
+[Black "user"]
+[Result "*"]
+[WhiteElo "1100"]
+[BlackElo "1100"]
+[TimeControl "600"]
+[ECO "C54"]
+[Opening "Italian Game"]
+
+1. e4 e5 2. Nf3 Nc6 3. Bc4 Bc5 4. c3 Nf6 5. d3 d6 6. O-O O-O 7. Re1 a6 8. Bb3 Ba7
+9. h3 h6 10. Nbd2 Re8 11. Nf1 Be6 12. Bxe6 Rxe6 13. Ng3 Qd7 14. d4 exd4 15. cxd4 Nxe4
+16. Nxe4 Rxe4 17. Rxe4 d5 18. Re1 Qxh3 19. gxh3 Bxd4 20. Nxd4 Nxd4 21. Qxd4 Re8 *

@@ -42,18 +42,21 @@ Test categories:
 - `test_winprob.py` — centipawn to win% conversion; mate scores; boundary values.
 - `test_classify.py` — mistake type detection from fixture board positions.
 - `test_puzzles.py` — quality filter logic (uniqueness, decided position check, deduplication).
-- `test_llm.py` — validation of LLM output schema:
-  - valid response passes validation
-  - missing `key_moments` field fails
-  - ply not in facts package fails
-  - san not matching facts package fails
-  - hallucinated evaluation number fails
-  - retry logic triggers on first two failures
+- `test_llm_validation.py` — every validation rule in `llm_reviews.md`, with a valid review and
+  deliberately corrupted ones, plus the 3-call limit (F7).
+- `test_user_mistakes.py`, `test_analysis_runs.py`, `test_claim_policy.py`, `test_prompt_version.py`
+  — pipeline rules from the S6 fixes, with the database monkeypatched.
 
 ### Integration tests (real Stockfish, fixture PGNs, no DB)
 
-- `test_analysis.py` — runs analysis pipeline on games in `fixtures/pgn/` at depth 5 and
-  compares classifications against `fixtures/expected/` JSON files.
+- `test_analysis.py` — runs the real pipeline (`analysis.analyze_game`, real Stockfish at depth 5,
+  multi-PV 3, database replaced in memory by `tests/fixture_analysis.py`) on every game in
+  `fixtures/pgn/`, and compares each ply's classification and each recorded mistake (ply, kind,
+  type) with `fixtures/expected/<name>.json`.
+- Each fixture uses a **fresh Stockfish process**. A reused process keeps its hash table, so
+  results depend on the previous game (F25). With a fresh process, regeneration is reproducible.
+- `make test-worker` mounts `fixtures/` into the worker test image (`FIXTURES_DIR=/fixtures`).
+  That image has Stockfish (S5 decision: engine tests run in the container, not on the host).
 - Engine tests are marked `@pytest.mark.engine`. They always run under `make test`, because the worker
   test image includes Stockfish, and they are skipped only under `make test-local` without Stockfish.
 
@@ -100,11 +103,16 @@ without asking the owner first.
 ## Fixtures
 
 `fixtures/pgn/`:
-- `simple_game.pgn` — Short game with one obvious blunder, used for quick tests.
+- `simple_game.pgn` — Short game with one obvious blunder (`3...Nf6??`, mate next). It sits inside
+  the 10-ply book window, so it is classified `book` and not flagged (F24).
 - `clock_game.pgn` — Game with clock comments (`[%clk h:mm:ss]`), tests clock parsing.
 - `opening_only.pgn` — Game that ends in the opening, tests early-termination handling.
+- `middlegame_errors.pgn` — 42 plies; the user plays Black and makes errors after the book
+  window. The fixture that exercises classification, mistake kind, and mistake type.
 
 `fixtures/expected/`:
 - JSON files matching PGN fixture names, containing expected move classifications.
-- Updated by running `scripts/update_fixtures.sh` with the new engine settings, then
-  reviewing the diff before committing.
+- Updated by running `scripts/update_fixtures.sh`, which runs `tests/fixture_analysis.py` in the
+  worker test image, then reviewing the diff before committing. Each file records the engine,
+  depth, multi-PV, and classifier version. The test fails with a "regenerate" message when the
+  engine or classifier version changes.
