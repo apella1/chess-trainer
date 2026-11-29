@@ -45,7 +45,9 @@ services:
     restart: unless-stopped
 
   worker:
-    build: ./worker
+    build:
+      context: ./worker
+      target: runtime
     networks:
       - chess_trainer_net
     # Maps host.docker.internal to the host's gateway IP so the worker

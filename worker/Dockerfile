@@ -1,17 +1,17 @@
-# Worker image: Python 3.12 slim + Stockfish
-# Runs as a dedicated non-root user — root is only used during the build steps
-# that require package installation.
-FROM python:3.12-slim
+# Worker image: Python 3.12 + Stockfish.
+#
+# Stages:
+#   base    - OS packages (Stockfish), uv, and locked runtime dependencies
+#   test    - base + dev dependencies + tests; used by `make test-worker` / `make lint-worker`
+#   runtime - base + source, runs as a non-root user (the Compose service targets this stage)
+#
+# Dependencies come from uv.lock (`uv sync --frozen`), so the image always matches the lockfile.
+# The distro is pinned (trixie) so a base-image update cannot silently change the Stockfish
+# version. The engine name and version are still recorded on every analysis_runs row.
 
-# Create a dedicated non-root user before any application files are written.
-# Fixed UID/GID 1001 for consistency across rebuilds.
-RUN groupadd --gid 1001 workergroup && \
-    useradd --uid 1001 --gid workergroup --shell /bin/false --no-create-home worker
+FROM python:3.12-slim-trixie AS base
 
-WORKDIR /app
-
-# Install system dependencies as root — required for apt-get and stockfish.
-# stockfish binary ends up at /usr/games/stockfish (world-executable; readable by all users).
+# Stockfish ends up at /usr/games/stockfish (world-executable).
 # curl is used for Ollama reachability checks in the worker.
 RUN apt-get update && \
     apt-get install -y --no-install-recommends \
@@ -19,31 +19,40 @@ RUN apt-get update && \
         curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv for fast Python dependency management
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /usr/local/bin/uv
+COPY --from=ghcr.io/astral-sh/uv:0.12.17 /uv /usr/local/bin/uv
 
-# Copy project metadata first for layer caching (still root, before chown)
-COPY pyproject.toml ./
+WORKDIR /app
 
-# Install Python dependencies system-wide so the non-root worker user can import them.
-RUN uv pip install --system --no-cache \
-    "psycopg[binary,pool]" \
-    pydantic \
-    pydantic-settings \
-    httpx \
-    tenacity \
-    chess
+# Use the image's Python; never let uv download a different interpreter.
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_PROJECT_ENVIRONMENT=/opt/venv \
+    UV_COMPILE_BYTECODE=1 \
+    PATH=/opt/venv/bin:$PATH \
+    PYTHONPATH=/app/src
 
-# Copy source and transfer ownership to the worker user in one layer.
-# Combining COPY + chown avoids a separate RUN chown which would double the layer size.
+# Lockfile first for layer caching. --no-install-project: install dependencies only;
+# the worker package itself is imported from /app/src via PYTHONPATH.
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+
+FROM base AS test
+RUN uv sync --frozen --extra dev --no-install-project
+COPY src/ src/
+COPY tests/ tests/
+# Fixture PGNs and expected outputs are mounted at /fixtures by the Makefile when needed.
+CMD ["pytest", "-q"]
+
+
+FROM base AS runtime
+
+# Dedicated non-root user; fixed UID/GID 1001 for consistency across rebuilds.
+RUN groupadd --gid 1001 workergroup && \
+    useradd --uid 1001 --gid workergroup --shell /bin/false --no-create-home worker
+
 COPY --chown=worker:workergroup src/ src/
-
-# Give the worker user ownership of the working directory
 RUN chown -R worker:workergroup /app
 
-# Drop privileges — all runtime code executes as worker (uid 1001)
 USER worker
-
-ENV PYTHONPATH=/app/src
 
 CMD ["python", "-m", "worker.main"]
