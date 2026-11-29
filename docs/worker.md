@@ -79,7 +79,6 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | ANALYSIS_MULTIPV      | `3`                                 | |
 | OLLAMA_URL            | `http://host.docker.internal:11434` | |
 | OLLAMA_MODEL          | `qwen3:8b`                          | |
-| REVIEW_PROMPT_VERSION | `v2`                                | **Compose and `.env.example` still say `v1`** and override this default (F8, S6) |
 | WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
 | WORKER_INSTANCE_ID    | hostname                            | |
 | LC0_PATH              | `lc0`                               | Optional Maia. Not passed by Compose yet (S6) |

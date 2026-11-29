@@ -20,6 +20,12 @@ from worker.config import settings
 
 log = logging.getLogger(__name__)
 
+# Version of the prompt and facts formatting below, stored on every game_reviews row (F8).
+# Bump it whenever SYSTEM_PROMPT, build_prompt, REVIEW_SCHEMA, or the facts sent change, and note
+# it in the commit body. History: v1/v2 = earlier prompts (rows labelled v1 were produced by the
+# v2 prompt, F8).
+REVIEW_PROMPT_VERSION = "v2"
+
 # Output schema the LLM must follow
 REVIEW_SCHEMA = {
     "type": "object",

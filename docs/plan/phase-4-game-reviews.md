@@ -20,7 +20,8 @@ facts.
 - Table `game_reviews`.
 - The `review_game` job kind.
 - The review endpoints.
-- Env vars `OLLAMA_URL`, `OLLAMA_MODEL`, and `REVIEW_PROMPT_VERSION`.
+- Env vars `OLLAMA_URL` and `OLLAMA_MODEL`. The prompt version is the code constant
+  `llm.REVIEW_PROMPT_VERSION` (F8).
 
 ## Tests
 - Planned in S5: `test_llm.py` with recorded valid output and deliberately corrupted outputs
@@ -37,4 +38,5 @@ facts.
 - [ ] A test verifies that deliberately corrupted LLM output is rejected by validation. There is
       no test yet (S5), and validation is weaker than the spec (F7, S6).
 - [x] The facts package holds only the user's own mistakes (fixed `dc39e31`).
-- [ ] The prompt version is recorded correctly under Compose (F8, S6).
+- [x] The prompt version is recorded correctly under Compose: it comes only from
+      `llm.REVIEW_PROMPT_VERSION` (F8; `tests/test_prompt_version.py`).

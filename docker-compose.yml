@@ -61,7 +61,6 @@ services:
       ANALYSIS_MULTIPV: ${ANALYSIS_MULTIPV:-3}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
-      REVIEW_PROMPT_VERSION: ${REVIEW_PROMPT_VERSION:-v1}
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-5}
     depends_on:
       postgres:

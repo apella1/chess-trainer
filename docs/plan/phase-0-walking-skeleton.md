@@ -32,5 +32,4 @@
 - [x] A cold `docker compose up --build` works from a clean checkout (verified 2026-11-29).
 - [x] Migrations apply on an empty database (V1–V11 verified 2026-11-29).
 - [x] `make test` and `make lint` pass (containerized, 2026-11-29).
-- [ ] `.env.example` is complete and consistent. Its `REVIEW_PROMPT_VERSION=v1` contradicts the
-      worker default `v2` (F8, S6).
+- [x] `.env.example` is complete and consistent (the prompt version is now a code constant, F8).

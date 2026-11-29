@@ -190,7 +190,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
 - Thresholds (win percentage, puzzle filters, mistake heuristics) live as named constants in their
   module (`winprob.py`, `puzzles.py`, `classify.py`). Tests reference those constants.
 - Changing analysis, classification, or prompt logic means bumping the matching version
-  (engine settings on `analysis_runs`, `REVIEW_PROMPT_VERSION`, classifier version) and noting it
+  (engine settings on `analysis_runs`, `llm.REVIEW_PROMPT_VERSION`, `classify.CLASSIFIER_VERSION`) and noting it
   in the commit body.
 - Evaluations are always stored from the **mover's perspective** (ADR 0004). Name variables
   accordingly.

@@ -106,8 +106,11 @@ The rules above are the spec. `llm.py` currently falls short of it in these ways
 
 ## Prompt Versioning
 
-The `REVIEW_PROMPT_VERSION` environment variable (default `v1`) is stored on every
-`game_reviews` row alongside the model name. This means:
+`llm.REVIEW_PROMPT_VERSION` is a code constant next to the prompt it describes, and it is stored
+on every `game_reviews` row alongside the model name. It is deliberately **not** an env var: an
+env default once overrode it, so reviews were stamped `v1` although the `v2` prompt produced them
+(F8). The 20 rows labelled `v1` on 2026-11-29 are such reviews, and are left as they are. Bump the
+constant whenever the prompt, the schema, or the facts sent change. This means:
 - Changing the prompt creates new reviews without deleting old ones.
 - You can compare output across prompt versions for the same game.
 - The regenerate endpoint (`POST /api/games/{id}/review/regenerate`) enqueues a new job that
