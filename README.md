@@ -78,49 +78,36 @@ See `docs/architecture_overview.md` for details.
 
 ## Build Status
 
-Phase 0 ✅ [Walking skeleton](docs/plan/phase-0-walking-skeleton.md)
-- Docker Compose, Flyway V1, `/api/status`, worker heartbeat, Status page
+Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
+Current work is the stabilization plan in [docs/project_review.md](docs/project_review.md) §4: S1 and S2
+are done, S3 is in progress, and S4–S6 come next. After that comes [Phase 6a](docs/plan/phase-6a-practice-sessions.md).
 
-Phase 1 ✅ [Game library](docs/plan/phase-1-game-library.md)
-- chess.com sync (incremental), PGN upload, games list with filters, PGN replay viewer
-- Tempo branding, board themes, click-through from landing page
+| Phase | Highlights |
+|---|---|
+| 0 Walking skeleton | Docker Compose, Flyway, `/api/status`, worker heartbeat, Status page |
+| 1 Game library | Incremental chess.com sync, PGN upload, filtered games list, PGN replay |
+| 2 Engine analysis | Stockfish analysis, win-probability classification, eval chart, mistake highlighting, clocks |
+| 3 Puzzles | Quality-filtered puzzles, click-to-move and drag, hints, restart, attempts persisted |
+| 4 LLM reviews | Facts package → Ollama → validated JSON review; regenerate; model/prompt tag |
+| 5 Weakness profile | Mistake heuristics, ECO book, phases, rate-per-100 ranking, Train Weakness, optional Maia |
+| 6a Practice sessions | Leitner scheduling, trends, and history exist; session flow in progress |
 
-Phase 2 ✅ [Engine analysis](docs/plan/phase-2-engine-analysis.md)
-- Stockfish depth-14 analysis, win-probability classification (Lichess formula)
-- Moves, eval chart, mistake highlighting in game detail view
-- Job progress indicator, clock data from PGN
+## Demos
 
-Phase 3 ✅ [Puzzles from your mistakes](docs/plan/phase-3-puzzles.md)
-- Quality filters (unique solution ≥15% gap, decided position exclusion, FEN dedup)
-- Theme grouping, click-to-move with valid square dots, drag-and-drop
-- Restart button, attempt persistence
+### Phase 0
+`make up`, then open http://localhost:5176/status. Every service is green.
 
-Phase 4 ✅ [Local LLM game reviews](docs/plan/phase-4-game-reviews.md)
-- Facts package → Ollama (qwen3:8b) → structured JSON review with validation
-- ReviewPanel in game detail: summary, key moments, strengths, habit to fix
-- Regenerate button, model/prompt version badge
+### Phase 1
+On **Games**, enter a chess.com username and sync. Open a game and step through it.
 
-Phase 5 ✅ [Level-aware weakness profile](docs/plan/phase-5-weakness-profile.md)
-- Complete mistake heuristics tailored to the 1000–1400 rating band (hanging/underdefended piece, missed tactics, forks, pins, skewers, ignored threats, conversion collapse, time-pressure tagging)
-- ECO dataset opening book integration to categorize openings and suppress false tactical blunder flags on book moves
-- Game phase tagging (opening, middlegame, endgame) based on piece count, material, and development
-- Aggregated `/api/stats/weaknesses` endpoint ranking mistakes strictly by error rate per 100 moves, with frequency percentages and severity breakdown
-- Interactive Weaknesses page with ranked cards, phase filtering (All, Opening, Middlegame, Endgame), and severity breakdown
-- Direct tactical drill-down: click "Train Weakness" on any weakness card to immediately launch targeted practice
-- Optional Maia 1100 model comparison with graceful fallback when lc0/weights are not installed
-- LLM game review regeneration incorporating rich classification tags and mistake context
+### Phases 2–4
+Wait for analysis (the job progress shows it), then open a game. The eval chart, highlighted
+mistakes, and the AI review appear. Click **Regenerate** for a new review. Open **Train** to solve
+puzzles from your games.
 
-### How to Demo Phase 5
+### Phase 5
 1. Sync games from a chess.com account (or upload PGNs) and allow engine analysis to complete.
 2. Navigate to **Weaknesses** (`http://localhost:5176/weaknesses`) in the navigation bar.
 3. Review your recurring flaws ranked by error rate per 100 moves, with frequency percentages and severity breakdowns (blunders, mistakes, inaccuracies).
 4. Filter by game phase (Opening, Middlegame, Endgame) using the phase filter buttons.
 5. Click **Train Weakness** on any weakness card (such as Hanging Piece or Missed Fork) to immediately launch tactical training for that specific category.
-
-Phase 6 🔄 (in progress) — [Deliberate practice loop](docs/plan/phase-6-practice-loop.md)
-Phase 7 (planned) — [Unified navigation and app shell](docs/plan/phase-7-app-shell-navigation.md)
-Phase 8 (planned) — [Business-grade landing page and public deployment](docs/plan/phase-8-landing-page-deployment.md)
-Phase 9 (planned) — [Multi-user auth and tenant isolation](docs/plan/phase-9-multi-user.md)
-Phase 10 (planned) — [Guided first-value onboarding](docs/plan/phase-10-first-value-onboarding.md)
-Phase 11 (planned) — [Evidence-based improvement loop](docs/plan/phase-11-improvement-loop.md)
-Phase 12 (planned) — [Extensions and ecosystem integrations](docs/plan/phase-12-extensions.md)

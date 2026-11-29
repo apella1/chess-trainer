@@ -13,9 +13,10 @@ Read in this order, and stop as soon as you have enough context:
 1. `AGENTS.md` (this file).
 2. `docs/architecture_overview.md`: services, boundaries, key decisions.
 3. `docs/plan.md`: product scope, data model summary, BOM, conventions.
-4. The **current phase file** in `docs/plan/`. The current phase is the first phase in the
-   README "Build Status" that is not marked ✅. If the user names a phase or a stabilization
-   workstream (`docs/project_review.md` §4), that takes precedence.
+4. The **current phase file** in `docs/plan/`. Status lives in `docs/plan.md` §8. While any
+   stabilization workstream in `docs/project_review.md` §4 is open, that workstream is the current
+   work. Otherwise the current phase is the first one in `plan.md` §8 that is not "Done". If the
+   user names a phase or workstream, that takes precedence.
 5. The topic doc for the area you are touching (`data_model.md`, `api_design.md`, `worker.md`,
    `frontend.md`, `chess_analysis.md`, `llm_reviews.md`, `job_queue.md`, `testing_strategy.md`).
 6. Relevant ADRs in `docs/adr/`.
@@ -90,7 +91,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
    - A cold `docker compose up --build` works from a clean checkout.
    - `make test` and `make lint` pass.
    - Every acceptance check for the phase is satisfied. List each check with how it was verified.
-   - The README documents how to demo it, and the Build Status is updated.
+   - The README documents how to demo it, and the phase status in `docs/plan.md` §8 is updated.
    - Report what you could **not** verify, and why (for example, "Stockfish not installed on host;
      engine tests skipped"). Never report a check as passing if you did not run it.
 
@@ -219,7 +220,8 @@ repositories. One commit may change the API, the worker, and the web app togethe
   | Endpoints, params, response shapes | `docs/api_design.md` |
   | Env vars | `.env.example` (+ `docs/worker.md` for worker vars) |
   | Make targets, setup | `README.md`, `docs/local_development.md` |
-  | Build status and demo steps | `README.md` |
+  | Phase status | `docs/plan.md` §8 |
+  | Demo steps | `README.md` |
 
 - Other docs link to the owning doc instead of copying its content.
 - **ADR template** (`docs/adr/NNNN_short_title.md`, next free number):
