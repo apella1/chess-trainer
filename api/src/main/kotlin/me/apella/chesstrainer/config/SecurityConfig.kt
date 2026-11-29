@@ -7,10 +7,11 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.web.SecurityFilterChain
 
 /**
- * Security configuration for Phases 0–6.
+ * Security configuration until Phase 8 (multi-user auth, ADR 0007).
  *
- * All routes are open. Authentication and per-user isolation are added in Phase 7
- * when Spring Security is properly configured with user accounts and JWT or session-based auth.
+ * All routes are open; requests identify the user with a `username` query parameter.
+ * Phase 8 adds accounts, session- or JWT-based authentication, and per-user isolation.
+ * The API must not be exposed publicly before then.
  *
  * CSRF is disabled for the API because it is a stateless JSON API consumed by the Vite frontend.
  */
