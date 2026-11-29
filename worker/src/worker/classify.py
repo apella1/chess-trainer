@@ -10,10 +10,10 @@ Types (matching plan section 10):
 3. missed_fork        — best move attacks two or more valuable pieces
 4. missed_pin         — best move creates an absolute pin
 5. missed_skewer      — best move creates a skewer
-6. missed_check       — best move delivers check
-7. missed_capture     — best move captures material; user played non-capture
-8. ignored_threat     — opponent created a threat on undefended piece; user didn't address it
-9. back_rank          — king on back rank with mating pattern
+6. back_rank          — rook/queen back-rank check, king boxed in (before missed_check, F17)
+7. missed_check       — best move delivers check
+8. missed_capture     — best move captures material; user played non-capture
+9. ignored_threat     — opponent created a threat on undefended piece; user didn't address it
 10. conversion        — won position (>75%) collapses to <=55%
 11. opening_error     — out of theory with >=10pt loss within first 12 moves
 12. other             — fallback
@@ -54,8 +54,9 @@ TIME_PRESSURE_PCT = 0.10
 # Version of the mistake rules in this module (kind, type, tags, phase), stored on every
 # analysis_runs row (V12, F9). Bump it whenever those rules change, and note it in the commit body.
 # History: NULL = runs before versioning (both colours recorded, F14);
-#          "2" = user's own moves only, with missed opportunities (F14 fix).
-CLASSIFIER_VERSION = "2"
+#          "2" = user's own moves only, with missed opportunities (F14 fix);
+#          "3" = back_rank checked before missed_check, so it can match (F17).
+CLASSIFIER_VERSION = "3"
 
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).
@@ -385,19 +386,8 @@ def classify_mistake(
         if _check_missed_skewer(board_before, best_move, side):
             return "missed_skewer", tags
 
-        # 6. Missed check — best move gives check
-        if board_before.gives_check(best_move):
-            return "missed_check", tags
-
-        # 7. Missed capture — best move is a capture, played move is not
-        if board_before.is_capture(best_move) and not board_before.is_capture(played_move):
-            return "missed_capture", tags
-
-        # 8. Ignored threat — opponent threatened a piece and user failed to address it
-        if _check_ignored_threat(board_before, played_move, fen_after, side):
-            return "ignored_threat", tags
-
-        # 9. Back rank — rook/queen delivers back rank mate pattern
+        # 6. Back rank — rook/queen check along the back rank against a king boxed in by its own
+        #    pieces. Must run before missed_check, which matches every check (F17).
         king_sq = board_after_best.king(not side)
         if king_sq is not None:
             king_rank = chess.square_rank(king_sq)
@@ -414,6 +404,18 @@ def classify_mistake(
                     )
                     if pawns_in_front >= 2:
                         return "back_rank", tags
+
+        # 7. Missed check — best move gives check
+        if board_before.gives_check(best_move):
+            return "missed_check", tags
+
+        # 8. Missed capture — best move is a capture, played move is not
+        if board_before.is_capture(best_move) and not board_before.is_capture(played_move):
+            return "missed_capture", tags
+
+        # 9. Ignored threat — opponent threatened a piece and user failed to address it
+        if _check_ignored_threat(board_before, played_move, fen_after, side):
+            return "ignored_threat", tags
 
         # 10. Conversion — won position (>75%) collapses to <=55%
         if win_pct_before > CONVERSION_WIN_THRESHOLD and win_pct_after <= CONVERSION_COLLAPSE_THRESHOLD:

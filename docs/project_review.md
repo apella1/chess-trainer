@@ -185,6 +185,10 @@ the schedule. Covered by `PuzzleAttemptIntegrationTest`.
 **F17. `back_rank` is unreachable.** The rule requires the best move to give check, and
 `missed_check` is tested earlier with that same condition, so it always matches first.
 
+**F17 status: fixed 2026-11-29.** `back_rank` is checked before `missed_check`. The classifier
+version is bumped to `3`. Existing runs keep their version and types; they change only if a game
+is re-analyzed.
+
 **F18. Retry backoff is ineffective.** The claim query never checks `created_at <= now()`, so a job
 delayed for retry can be claimed again before its delay has passed.
 

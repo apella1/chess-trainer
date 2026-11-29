@@ -82,10 +82,10 @@ type.
 | 3 | `missed_fork` | After the best move, one piece attacks two or more valuable targets |
 | 4 | `missed_pin` | The best move creates a pin |
 | 5 | `missed_skewer` | The best move creates a skewer |
-| 6 | `missed_check` | The best move gives check |
-| 7 | `missed_capture` | The best move is a capture and the played move is not |
-| 8 | `ignored_threat` | The opponent's previous move created a threat that the played move did not address |
-| 9 | `back_rank` | The best move is a rook or queen check along a back rank with the king boxed in by its own pawns. **Currently unreachable**, because rule 6 matches every check first (F17, S6) |
+| 6 | `back_rank` | The best move is a rook or queen check along the back rank, with at least two of the king's own pieces on the rank in front of it. A back-rank **mate** is `missed_mate` (rule 2). Checked before `missed_check`, which would otherwise match every check (F17, classifier version 3) |
+| 7 | `missed_check` | The best move gives check |
+| 8 | `missed_capture` | The best move is a capture and the played move is not |
+| 9 | `ignored_threat` | The opponent's previous move created a threat that the played move did not address |
 | 10 | `conversion` | `win_pct_before > 75` and `win_pct_after ≤ 55` |
 | 11 | `opening_error` | `ply ≤ 24` (the first 12 moves each) and a loss of at least 10 points |
 | 12 | `other` | Fallback |
@@ -98,8 +98,9 @@ type.
 | `rating_characteristic` | Optional. Maia (lc0 plus weights) predicts the same move, so it is typical for the rating band. Skipped silently if Maia is not installed |
 
 `reclassify.py` re-runs these rules on the mistakes of the run being built, before it completes.
-Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION`, which is
-stored on every run; re-analysis then adds a new run (F9).
+Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION` (now `3`),
+which is stored on every run; re-analysis then adds a new run (F9). Version history is in the
+comment on that constant.
 
 ## Game phase (`classify.determine_phase_from_fen`)
 

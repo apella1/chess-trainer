@@ -194,6 +194,29 @@ class TestClassifyMistake:
         )
         assert m_type == "missed_check"
 
+    def test_back_rank_check_is_back_rank_not_missed_check(self):
+        """F17: Ra8+ against a king boxed in by its own pawns (not mate: Rc8 blocks) is back_rank.
+        Before the fix, missed_check matched every check first, so back_rank was unreachable."""
+        board_before = chess.Board("6k1/5ppp/8/8/8/8/2r5/R6K w - - 0 1")
+        fen_before = board_before.fen()
+        board_after = board_before.copy()
+        board_after.push_san("Kg1")
+        fen_after = board_after.fen()
+
+        m_type, tags = classify_mistake(
+            fen_before=fen_before,
+            fen_after=fen_after,
+            played_uci="h1g1",
+            best_uci="a1a8",
+            win_pct_before=70.0,
+            win_pct_after=60.0,
+            ply=30,
+            clock_ms=45000,
+            time_control="600",
+            eval_before_cp=200,
+        )
+        assert m_type == "back_rank"
+
     def test_missed_capture(self):
         """When best move is a capture and played move is not."""
         board_before = chess.Board("4k3/8/8/3q4/8/8/8/3RK3 w - - 0 1")
