@@ -672,49 +672,6 @@ def update_mistake_type(mistake_id: str, mistake_type: str, tags: list[str], pha
         )
 
 
-def fetch_weakness_stats(user_id: str) -> list[dict[str, Any]]:
-    """
-    Aggregate weakness statistics: mistakes per 100 moves by type.
-    Returns rows ordered by rate descending.
-    """
-    try:
-        with get_conn() as conn:
-            rows = conn.execute(
-                """
-                WITH user_moves AS (
-                    SELECT count(*) as total_moves
-                    FROM moves mo
-                    JOIN games g ON mo.game_id = g.id
-                    WHERE g.user_id = %s
-                      AND g.analysis_status = 'done'
-                      AND mo.color = (
-                          CASE WHEN g.user_color = 'white' THEN 'white' ELSE 'black' END
-                      )
-                ),
-                mistake_counts AS (
-                    SELECT
-                        COALESCE(m.type, 'other') as type,
-                        m.phase,
-                        count(*) as count
-                    FROM mistakes m
-                    WHERE m.user_id = %s
-                    GROUP BY m.type, m.phase
-                )
-                SELECT
-                    mc.type,
-                    mc.phase,
-                    mc.count,
-                    ROUND(mc.count * 100.0 / NULLIF(um.total_moves, 0), 2) as rate_per_100
-                FROM mistake_counts mc, user_moves um
-                ORDER BY rate_per_100 DESC NULLS LAST
-                """,
-                (user_id, user_id),
-            ).fetchall()
-        return [dict(r) for r in rows]
-    except psycopg.errors.UndefinedTable:
-        return []
-
-
 def get_user_id_by_username(username: str) -> str | None:
     """Get a user's ID by chess.com username."""
     with get_conn() as conn:
