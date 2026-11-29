@@ -1,138 +1,203 @@
 # API Design
 
+This document owns the description of every endpoint, parameter, and response shape (see
+AGENTS §4). It mirrors the controllers and DTOs in `api/src/main/kotlin/me/apella/chesstrainer/`.
+When a DTO or endpoint changes, update this file, `web/src/types/*`, and `web/src/api/*` in the same
+change (AGENTS §3.1).
+
 ## Principles
 
-- All endpoints are under `/api`.
-- Spring Boot Actuator endpoints remain at `/actuator`.
-- Responses use consistent JSON shapes: a data envelope for collections, a flat object for
-  single resources, and a standard error body for failures.
-- Pagination uses `page` and `size` query parameters. Responses include `totalElements`,
-  `totalPages`, `page`, and `size`.
-- All timestamps are ISO-8601 UTC strings.
-- Auth is not enforced until Phase 7. Until then, a `X-User-Id` header or a default user is
-  used for development.
+- All application endpoints live under `/api`. Spring Boot Actuator stays at `/actuator`
+  (only `health` and `info` are exposed).
+- JSON field names are camelCase. Timestamps are ISO-8601 UTC strings.
+- Collections that can grow use `PagedResponse` (below). Small bounded lists are returned as plain
+  JSON arrays.
+- "Nothing yet" for a single resource is `204 No Content` (next puzzle, latest review), not 404.
+- Long-running work returns `202 Accepted` and is tracked by polling (sync progress, job summary).
 
-## Error Body
+## Identity (interim, until Phase 8)
 
-All non-2xx responses return:
+There is no authentication yet. Spring Security permits every request (`SecurityConfig.kt`).
+Endpoints that act on a user's data take the chess.com username as a **`username` query
+parameter**. The user row is created on the first sync or upload (ADR 0008, planned). Because of
+this, the API must not be exposed publicly before Phase 8 (ADR 0007, AGENTS rule 15).
+
+## Paged responses
+
+```json
+{ "content": [ ... ], "page": 0, "size": 20, "totalElements": 134, "totalPages": 7 }
+```
+
+`page` is 0-based. Query parameters are `page` (default 0) and `size` (default 20).
+
+## Error body
+
+Every error produced by `GlobalExceptionHandler` has this shape:
 
 ```json
 {
   "status": 404,
   "error": "Not Found",
-  "message": "Game abc123 not found",
-  "path": "/api/games/abc123",
-  "timestamp": "2026-01-01T12:00:00Z"
+  "message": "Game 3f0c... not found",
+  "path": "/api/games/3f0c...",
+  "timestamp": "2026-11-29T12:00:00Z"
 }
 ```
 
+| Exception | Status |
+|---|---|
+| `NotFoundException` | 404 |
+| `IllegalArgumentException` | 400 |
+| anything else | 500, with the generic message "An unexpected error occurred" |
+
+> **Known gap (S6):** `IllegalStateException` is not mapped, so conflicts such as "Puzzle already
+> attempted" and "Game has not been analyzed yet" come back as 500 instead of 409.
+
 ## Endpoints
 
-### Health and Status
+### Status
 
-| Method | Path                | Purpose                                     | Phase |
-|--------|---------------------|---------------------------------------------|-------|
-| GET    | /actuator/health    | Spring Boot health (db, disk)               | 0     |
-| GET    | /api/status         | Composite: api, db, worker heartbeat, Ollama | 0    |
-
-`GET /api/status` response:
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/actuator/health` | | Spring Boot health |
+| GET | `/api/status` | | `StatusResponse` |
 
 ```json
 {
   "api": "ok",
   "database": "ok",
-  "worker": {
-    "status": "ok",
-    "lastSeenSeconds": 4,
-    "details": { "ollamaReachable": true }
-  },
-  "ollama": "ok"
+  "worker": { "status": "ok", "lastSeenSeconds": 3, "details": { "ollamaReachable": true, "ollamaModelReady": true, "ollamaModel": "qwen3:8b" } },
+  "ollama": { "status": "ok", "model": "qwen3:8b", "detail": null }
 }
 ```
 
-Worker status is `ok` if last heartbeat was under 30 seconds ago, `stale` under 5 minutes,
-`down` otherwise. Ollama status is taken from the worker's latest heartbeat details.
+- `database`: `ok` or `down`.
+- `worker.status`: `ok` (latest heartbeat ≤ 30 s old), `stale` (≤ 300 s), or `down` (older,
+  or no heartbeat at all).
+- `ollama.status` is derived from the worker heartbeat: `ok`, `down`, `model_not_ready`, or
+  `unknown` (the worker is down or sent no Ollama data).
 
-### Sync
+### Users
 
-| Method | Path            | Purpose                                          | Phase |
-|--------|-----------------|--------------------------------------------------|-------|
-| POST   | /api/sync       | Start a chess.com sync for `{"username":"..."}` | 1     |
-| GET    | /api/sync/{id}  | Progress of a sync                              | 1     |
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/users` | | `[{ username, displayName, gameCount }]`: only users with at least one game, most games first |
+
+### Sync (chess.com)
+
+| Method | Path | Body / params | Response |
+|---|---|---|---|
+| POST | `/api/sync` | `{ "username": "..." }` | `202` `{ syncId, username, status }` |
+| GET | `/api/sync/{id}` | | `{ id, username, status, archivesTotal, archivesProcessed, gamesFound, newGames, error }`, or 404 |
+
+- `status` is `running`, `done`, or `failed`.
+- Sync progress is held **in memory** (`SyncProgress`). It is lost if the API restarts. Re-running
+  the sync is safe because it is idempotent.
+- Already-imported monthly archives are skipped, except the most recent one (`synced_archives`).
+- Each new game gets one `analyze_game` job.
 
 ### Games
 
-| Method | Path                  | Purpose                                 | Phase |
-|--------|-----------------------|-----------------------------------------|-------|
-| POST   | /api/games/upload     | PGN file upload (multipart/form-data)  | 1     |
-| GET    | /api/games            | Paginated list with filters             | 1     |
-| GET    | /api/games/{id}       | Single game with PGN; evals from Phase 2 | 1-2 |
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/games` | `username` (required), `result`, `color`, `timeClass`, `page`, `size` | `PagedResponse<GameSummaryDto>` |
+| GET | `/api/games/{id}` | | `GameDetailDto`, or 404 |
+| POST | `/api/games/upload` | `username` (query), `file` (multipart PGN, one or more games) | `{ imported, skipped, message }` |
 
-`GET /api/games` query parameters: `result`, `color`, `timeClass`, `page`, `size`.
+- `GameSummaryDto` fields: `id`, `playedAt`, `timeClass`, `timeControl`, `userColor`, `result`,
+  `userRating`, `oppRating`, `oppUsername`, `eco`, `openingName`, `analysisStatus`.
+- `GameDetailDto` has the same fields, plus `termination`, `pgn`, and `moves[]`. `moves` is
+  filled only when `analysisStatus = done`.
+- Each element of `moves` is `{ ply, color, san, fenAfter, classification, winPctBefore,
+  winPctAfter, winPctLoss, bestUci, isMistake }`.
+- Uploads are stored with `source = pgn_upload` and are deduplicated the same way as synced
+  games.
+
+> **Known gap (S6):** `totalElements` and `totalPages` count all of the user's games and ignore the
+> `result`, `color`, and `timeClass` filters.
 
 ### Jobs
 
-| Method | Path               | Purpose                        | Phase |
-|--------|--------------------|--------------------------------|-------|
-| GET    | /api/jobs/summary  | Counts by status and kind      | 2     |
+| Method | Path | Response |
+|---|---|---|
+| GET | `/api/jobs/summary` | `{ total: { pending, running, done, failed, byKind: { <kind>: { <status>: count } } } }` |
+
+These counts cover all users.
 
 ### Puzzles
 
-| Method | Path                        | Purpose                              | Phase |
-|--------|-----------------------------|--------------------------------------|-------|
-| GET    | /api/puzzles/next           | Next puzzle (filters: type, theme)   | 3     |
-| POST   | /api/puzzles/{id}/attempts  | Record an attempt                    | 3     |
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/puzzles/next` | `username`, optional `theme` | `PuzzleDto`, or 204 when none is left |
+| GET | `/api/puzzles/themes` | `username` | `["hanging_piece", ...]` |
+| GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }` |
+| POST | `/api/puzzles/{id}/attempts` | `username`; body `{ solved, movesTried: [], timeMs?, hintsUsed }` | `{ id, puzzleId, solved, attemptedAt }` |
+
+- `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source }`. The solution is
+  withheld until it is requested.
+- Recording an attempt also updates the Leitner schedule (`review_schedule`).
+
+> **Known gap (S6, F16):** a second attempt at the same puzzle is rejected (500, "Puzzle already
+> attempted"), which blocks spaced-repetition re-reviews.
 
 ### Reviews
 
-| Method | Path                             | Purpose                         | Phase |
-|--------|----------------------------------|---------------------------------|-------|
-| GET    | /api/games/{id}/review           | Latest stored review            | 4     |
-| POST   | /api/games/{id}/review/regenerate | Enqueue a new review job        | 4     |
+| Method | Path | Response |
+|---|---|---|
+| GET | `/api/games/{gameId}/review` | `ReviewDto`, or 204 if no review exists yet |
+| POST | `/api/games/{gameId}/review/regenerate` | `202` `{ message }`. Enqueues `review_game` with `{"regenerate": true}` |
+
+`ReviewDto` is `{ id, gameId, model, promptVersion, reviewText, reviewJson, validationStatus,
+createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 
 ### Stats
 
-| Method | Path                  | Purpose                                | Phase |
-|--------|-----------------------|----------------------------------------|-------|
-| GET    | /api/stats/weaknesses | Ranked weaknesses by rate per 100 moves | 5    |
-| GET    | /api/stats/trends     | Per-category rate over rolling windows  | 6    |
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/stats/weaknesses` | `username`, optional `phase` (`opening`, `middlegame`, `endgame`) | `WeaknessesResponse` |
+| GET | `/api/stats/trends` | `username`, `periods` (default 6) | `TrendsResponse` |
 
-### Practice
+- `WeaknessesResponse` is `{ username, totalUserMoves, analyzedGames, weaknesses[] }`. Each
+  weakness is `{ type, count, ratePerHundred, frequencyPct, phases: {phase: count},
+  severity: { blunders, mistakes, inaccuracies } }`.
+- Weaknesses are ranked by `ratePerHundred` (mistakes per 100 of the user's own moves).
+- `TrendsResponse` is `{ username, periods, trends[] }`. Each trend point is
+  `{ period, type, count, totalMoves, ratePerHundred }`. Periods are calendar months by
+  `played_at`.
+- Only the user's own moves are counted (`moves.color = games.user_color`).
 
-| Method | Path                  | Purpose                          | Phase |
-|--------|-----------------------|----------------------------------|-------|
-| GET    | /api/sessions/today   | Today's practice queue           | 6     |
-| POST   | /api/sessions         | Start or record a session        | 6     |
+### Practice sessions
 
-## Package Structure
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/sessions/today` | `username` | `{ username, puzzleIds: [...], dueReviews, newPuzzles }`: due reviews first, then new puzzles, up to 10 |
+| POST | `/api/sessions` | `username`; body `{ puzzlesTotal, puzzlesSolved, focusTypes: [], durationMs? }` | `201` `PracticeSessionDto` |
+| GET | `/api/sessions` | `username`, `days` (default 14) | `[PracticeSessionDto]`, newest first |
 
-Each feature in the API is a self-contained package under `me.apella.chesstrainer`:
+`PracticeSessionDto` is `{ id, startedAt, finishedAt, puzzlesTotal, puzzlesSolved, focusTypes,
+durationMs, successRate }`. `successRate` is a percentage, or null when `puzzlesTotal = 0`.
+
+## Package structure
+
+Each feature is a self-contained package under `me.apella.chesstrainer` (package by feature, not
+by layer):
 
 ```
-me.apella.chesstrainer/
-├── config/        — CORS, Jackson, scheduling, properties
-├── common/        — error body, pagination, time utilities, ID helpers
-├── users/         — entity, repository, service
-├── status/        — /api/status controller and service
-├── sync/          — chess.com HTTP client, sync service and controller
-├── games/         — game entity, repository, controller, DTOs
-├── jobs/          — job entity, enqueue service, summary endpoint
-├── puzzles/       — puzzle queries, attempt recording
-├── practice/      — spaced repetition, sessions (Phase 6)
-├── reviews/       — review read and regenerate endpoints
-└── stats/         — weakness and trend queries
+config/    CORS, security
+common/    error body + handler, PagedResponse, PGN header parsing
+users/     entity, repository, service, GET /api/users
+status/    heartbeat repository, status service and controller
+sync/      chess.com client and config, sync service, synced_archives
+games/     game and move entities, service, controller, DTOs
+jobs/      job entity, enqueue service, summary endpoint
+puzzles/   puzzles and attempts
+practice/  Leitner schedule and practice sessions
+reviews/   review read and regenerate
+stats/     weakness and trend queries (JdbcTemplate)
 ```
-
-Each package contains its own controller, service, repository, entity, and DTOs. No shared
-layer packages (no `controllers/`, no `services/`, no `repositories/` directories).
 
 ## CORS
 
-In development, `http://localhost:5176` (Vite dev server) is allowed. In production the
-allowed origin is the configured app domain. Configured in `CorsConfig.kt`.
-
-## Security
-
-Spring Security is included from day one but configured permissively for Phases 0–6:
-all `/api/**` and `/actuator/**` routes are open. Phase 7 introduces authentication and
-per-user data isolation.
+`CorsConfig.kt` allows `http://localhost:5176` for direct browser-to-API calls. In normal
+development the Vite proxy makes requests same-origin anyway (`vite_proxy.md`). Production origins
+are configured in Phase 9.
