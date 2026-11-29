@@ -55,8 +55,10 @@ TIME_PRESSURE_PCT = 0.10
 # analysis_runs row (V12, F9). Bump it whenever those rules change, and note it in the commit body.
 # History: NULL = runs before versioning (both colours recorded, F14);
 #          "2" = user's own moves only, with missed opportunities (F14 fix);
-#          "3" = back_rank checked before missed_check, so it can match (F17).
-CLASSIFIER_VERSION = "3"
+#          "3" = back_rank checked before missed_check, so it can match (F17);
+#          "4" = engine reset (ucinewgame) before every analysis, so results do not depend on the
+#                previous game (F25). This constant versions the worker's derivation as a whole.
+CLASSIFIER_VERSION = "4"
 
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).

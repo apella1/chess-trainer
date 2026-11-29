@@ -101,7 +101,7 @@ class _BlunderEngine:
     name = "FakeFish"
     version = "0"
 
-    def analyse(self, board, depth, multipv):
+    def analyse(self, board, depth, multipv, game=None):
         import chess.engine
 
         return [{"score": chess.engine.PovScore(chess.engine.Cp(500), board.turn), "pv": []}]

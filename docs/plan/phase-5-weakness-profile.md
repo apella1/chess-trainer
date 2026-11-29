@@ -44,5 +44,6 @@ See the README, "How to Demo Phase 5".
 - [x] Opening moves that follow ECO book theory are not classified as tactical blunders.
 - [x] Clicking a weakness card launches training for that mistake type.
 - [x] The Maia comparison falls back gracefully without lc0 or the weights (`test_maia.py`).
-- [ ] Classification is deterministic and idempotent across re-runs. Deterministic, yes, but
-      reclassification overwrites rows with no version recorded (F9, S6).
+- [x] Classification is deterministic and idempotent across re-runs. Re-analysis adds a
+      versioned run (F9, V12), and the engine resets before every analysis (F25), checked by
+      `test_analysis.py::test_results_do_not_depend_on_the_previous_game`.

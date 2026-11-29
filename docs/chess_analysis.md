@@ -98,7 +98,7 @@ type.
 | `rating_characteristic` | Optional. Maia (lc0 plus weights) predicts the same move, so it is typical for the rating band. Skipped silently if Maia is not installed |
 
 `reclassify.py` re-runs these rules on the mistakes of the run being built, before it completes.
-Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION` (now `3`),
+Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION` (now `4`),
 which is stored on every run; re-analysis then adds a new run (F9). Version history is in the
 comment on that constant.
 
@@ -147,7 +147,9 @@ Puzzles are built only from `users_own_mistakes(...)`, with `side_to_move` set t
    `running`. Nothing is deleted.
 3. For each ply:
    - Write `moves` (SAN, UCI, FENs, clock).
-   - Evaluate with Stockfish (depth and multi-PV as configured).
+   - Evaluate with Stockfish (depth and multi-PV as configured). Every analysis passes a new
+     python-chess `game` token, so the engine gets `ucinewgame` and starts with a clear hash;
+     results never depend on the game analyzed before (F25).
    - Write `move_evals`.
    - Write `mistakes` for the user's inaccuracies and worse (`mistake_kind`).
    Moves are shared by all runs (`ON CONFLICT (game_id, ply)` reuses them); evals and mistakes

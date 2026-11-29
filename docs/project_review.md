@@ -218,7 +218,7 @@ container pattern in `IntegrationTestBase`.
   Redux store is configured but never provided.
 
 **F9 and F20 status: fixed 2026-11-29 (V12).**
-- `analysis_runs.classifier_version` (`classify.CLASSIFIER_VERSION`, now `2`) and
+- `analysis_runs.classifier_version` (`classify.CLASSIFIER_VERSION`, `2` at the time) and
   `games.current_run_id` (backfilled).
 - Re-analysis adds a run; nothing is deleted. Crashed partial runs are marked `failed`.
 - `analysis_status = 'failed'` when the latest attempt fails. The previous current run stays
@@ -247,7 +247,10 @@ move up to ply 10 (`OPENING_PLY_LIMIT`) as `book`, whatever it costs. In `fixtur
 classifier-version bump and an owner decision (for example, keep the window only for moves that
 lose less than a threshold).
 
-**F25. Analysis depends on the previous game.** (Found in S5.) The worker reuses one Stockfish
+**F25. Analysis depends on the previous game.** (Found in S5. **Fixed 2026-11-29:** a new
+python-chess `game` token per analysis makes the engine reset with `ucinewgame`; classifier `4`.
+The same commit makes `engine_version` the version parsed from the UCI name instead of the
+author string.) The worker reuses one Stockfish
 process for every game, and its hash table carries over. The same fixture game classified
 differently depending on which game was analyzed before it (the mistake set changed at depth 5).
 Phase 5's "deterministic across re-runs" check is therefore not strictly true. Fix: start each

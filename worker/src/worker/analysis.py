@@ -127,6 +127,12 @@ def _analyze_into_run(
 ) -> None:
     """Evaluate every ply into the given run and write moves, evals, and mistakes."""
 
+    # A new token per analysis: python-chess sends ucinewgame whenever the token differs from the
+    # previous call, so the engine starts clean for every analysis, including a retry of the same
+    # game, and results never depend on earlier searches (F25). A fresh object() is distinct by
+    # construction, unlike an id that a caller or fake could reuse.
+    engine_game = object()
+
     board = game.board()
     prev_clocks: dict[str, int | None] = {"white": None, "black": None}
     prev_classification: str | None = None  # classification of the previous ply (the other side)
@@ -150,7 +156,9 @@ def _analyze_into_run(
         prev_clocks[color] = clock_ms
 
         # --- Evaluate position BEFORE the move (mover's perspective) ---
-        before_infos = engine.analyse(board, depth=settings.analysis_depth, multipv=settings.analysis_multipv)
+        before_infos = engine.analyse(
+            board, depth=settings.analysis_depth, multipv=settings.analysis_multipv, game=engine_game
+        )
         before_score = before_infos[0]["score"].relative
 
         eval_before_cp = before_score.score()
@@ -181,7 +189,7 @@ def _analyze_into_run(
         fen_after = board.fen()
 
         # --- Evaluate position AFTER the move (new mover's perspective) ---
-        after_infos = engine.analyse(board, depth=settings.analysis_depth, multipv=1)
+        after_infos = engine.analyse(board, depth=settings.analysis_depth, multipv=1, game=engine_game)
         after_score = after_infos[0]["score"].relative
 
         # Convert to original mover's perspective by negating

@@ -25,7 +25,7 @@ class _Engine:
         self.calls = 0
         self.fail_on_call = fail_on_call
 
-    def analyse(self, board, depth, multipv):
+    def analyse(self, board, depth, multipv, game=None):
         self.calls += 1
         if self.fail_on_call is not None and self.calls == self.fail_on_call:
             raise chess.engine.EngineTerminatedError("engine died")

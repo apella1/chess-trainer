@@ -41,6 +41,25 @@ def test_fixture_matches_expected(name, stockfish):
     assert actual == expected
 
 
+def test_results_do_not_depend_on_the_previous_game(stockfish):
+    """F25 / Phase 5 determinism: one engine reused across games gives the fresh-engine result."""
+    from worker.engine import EngineWrapper
+
+    expected = json.loads(expected_path("middlegame_errors").read_text())
+    shared = EngineWrapper()
+    shared.start()
+    try:
+        for other in ("clock_game", "simple_game", "opening_only"):
+            analyze_fixture(other, shared)
+        first = analyze_fixture("middlegame_errors", shared)
+        again = analyze_fixture("middlegame_errors", shared)
+    finally:
+        shared.stop()
+
+    assert first == expected
+    assert again == expected
+
+
 def test_middlegame_fixture_records_only_the_users_errors():
     """Guards the fixture itself: errors after the book window, all on the user's side."""
     expected = json.loads(expected_path("middlegame_errors").read_text())

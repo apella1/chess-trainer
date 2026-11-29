@@ -77,21 +77,24 @@ def _in_memory_db(pgn_text: str, user_color: str):
         yield rec
 
 
-def analyze_fixture(name: str) -> dict[str, Any]:
+def analyze_fixture(name: str, engine: EngineWrapper | None = None) -> dict[str, Any]:
     """
-    Analyze fixtures/pgn/<name>.pgn with a fresh Stockfish process and return the comparable
-    result. A fresh process per game matters: a reused engine keeps its hash table, so results
-    would depend on which game was analyzed before (F25).
+    Analyze fixtures/pgn/<name>.pgn and return the comparable result. Uses a fresh Stockfish
+    process unless `engine` is given; test_analysis.py passes a shared one to prove that results
+    do not depend on the previous game (F25).
     """
     pgn_text = (fixtures_dir() / "pgn" / f"{name}.pgn").read_text()
     user_color = FIXTURE_USER_COLOR[name]
-    engine = EngineWrapper()
-    engine.start()
+    own = engine is None
+    if own:
+        engine = EngineWrapper()
+        engine.start()
     try:
         with _in_memory_db(pgn_text, user_color) as rec:
             analysis.analyze_game({"game_id": f"fixture-{name}"}, engine)
     finally:
-        engine.stop()
+        if own:
+            engine.stop()
 
     moves = []
     for ply in sorted(rec["moves"]):

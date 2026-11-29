@@ -6,6 +6,7 @@ One engine process is started on worker startup and reused for all analyses.
 """
 
 import logging
+import re
 from typing import Any
 
 import chess
@@ -14,6 +15,12 @@ import chess.engine
 from worker.config import settings
 
 log = logging.getLogger(__name__)
+
+
+def version_from_name(name: str) -> str:
+    """The numeric version in a UCI engine name ("Stockfish 17.1" -> "17.1"), or ""."""
+    match = re.search(r"\b(\d+(?:\.\d+)*)$", name.strip())
+    return match.group(1) if match else ""
 
 
 class EngineWrapper:
@@ -41,7 +48,8 @@ class EngineWrapper:
         # Read engine name and version from the UCI id response
         info = self._engine.id
         self.name = info.get("name", "unknown")
-        self.version = info.get("author", "")
+        # The UCI id has no version field; it is part of the name. ("author" is not a version.)
+        self.version = version_from_name(self.name)
         log.info("Engine: %s (%s)", self.name, self.version)
 
     def stop(self) -> None:
@@ -56,6 +64,7 @@ class EngineWrapper:
         board: chess.Board,
         depth: int = settings.analysis_depth,
         multipv: int = settings.analysis_multipv,
+        game: object | None = None,
     ) -> list[dict[str, Any]]:
         """
         Analyse a position and return multi-PV results.
@@ -67,6 +76,10 @@ class EngineWrapper:
             - 'depth': search depth reached
 
         If multipv=1, returns a list with one element.
+
+        `game` identifies the game being analyzed. When it differs from the previous call,
+        python-chess sends `ucinewgame`, so the engine starts clean and results do not depend on
+        the previous game (F25).
         """
         if self._engine is None:
             raise RuntimeError("Engine not started")
@@ -76,6 +89,7 @@ class EngineWrapper:
             board,
             limit,
             multipv=multipv,
+            game=game,
         )
 
         # python-chess returns a list of info dicts when multipv > 1

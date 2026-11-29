@@ -14,7 +14,7 @@ class _Engine:
     name = "FakeFish"
     version = "1"
 
-    def analyse(self, board, depth, multipv):
+    def analyse(self, board, depth, multipv, game=None):
         return [{"score": chess.engine.PovScore(chess.engine.Cp(0), board.turn), "pv": []}]
 
 

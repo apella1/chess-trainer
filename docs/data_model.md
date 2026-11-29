@@ -152,7 +152,7 @@ earlier runs, with their evals and mistakes, are kept as history and never rewri
 | id             | uuid PK     | |
 | game_id        | uuid        | NOT NULL → `games.id`, cascade |
 | engine_name    | text        | NOT NULL. From the UCI `id name` line, e.g. `Stockfish 17.1` |
-| engine_version | text        | |
+| engine_version | text        | Numeric version parsed from the UCI name (`17.1`). Runs before classifier `4` hold the UCI author string instead |
 | depth          | integer     | NOT NULL |
 | multipv        | integer     | NOT NULL |
 | classifier_version | text    | V12. `classify.CLASSIFIER_VERSION` that produced the run's mistakes. NULL = before versioning |
