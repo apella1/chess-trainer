@@ -76,7 +76,18 @@ def get_latest_heartbeat(service: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-def claim_job(instance_id: str) -> dict[str, Any] | None:
+# Claim priority by job kind (F21, job_queue.md "Claim order").
+# normal: puzzles are cheap (no engine, no LLM), so they run as soon as their analysis is done;
+#         then analysis; reviews last so Ollama stays mostly idle while Stockfish works.
+# review_slot: used after every REVIEW_EVERY_N_ANALYSES analyses (main.ClaimPolicy) so reviews
+#         keep flowing instead of waiting for the whole analysis backlog.
+CLAIM_KIND_ORDER: dict[str, tuple[str, str, str]] = {
+    "normal": ("generate_puzzles", "analyze_game", "review_game"),
+    "review_slot": ("review_game", "generate_puzzles", "analyze_game"),
+}
+
+
+def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] | None:
     """
     Claim the next pending job using SELECT ... FOR UPDATE SKIP LOCKED.
     Returns the job row or None if no job is available.
@@ -84,9 +95,11 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
     Returns None (rather than raising) if the analysis_jobs table does not exist
     yet — this happens during early phases before the jobs migration has run.
 
-    Priority: analyze_game and generate_puzzles before review_game, to avoid
-    running Stockfish and Ollama simultaneously on resource-constrained machines.
+    Kind priority comes from CLAIM_KIND_ORDER ("review_slot" if prefer_review). Within a kind,
+    jobs run oldest first, except reviews, which run newest first so the most recently analyzed
+    games are reviewed before an old backlog.
     """
+    order = CLAIM_KIND_ORDER["review_slot" if prefer_review else "normal"]
     try:
         with get_conn() as conn:
             row = conn.execute(
@@ -103,18 +116,19 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                       AND  attempts < max_attempts
                     ORDER BY
                         CASE kind
-                            WHEN 'analyze_game'    THEN 1
-                            WHEN 'generate_puzzles' THEN 2
-                            WHEN 'review_game'     THEN 3
+                            WHEN %s THEN 1
+                            WHEN %s THEN 2
+                            WHEN %s THEN 3
                             ELSE 4
                         END,
+                        CASE WHEN kind = 'review_game' THEN created_at END DESC NULLS LAST,
                         created_at
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1
                 )
                 RETURNING *
                 """,
-                (instance_id,),
+                (instance_id, *order),
             ).fetchone()
         return dict(row) if row else None
     except psycopg.errors.UndefinedTable:

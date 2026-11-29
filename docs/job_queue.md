@@ -35,9 +35,8 @@ SET    status = 'running', locked_by = :instance_id, locked_at = now(),
 WHERE  id = (
     SELECT id FROM analysis_jobs
     WHERE  status = 'pending' AND attempts < max_attempts
-    ORDER  BY CASE kind WHEN 'analyze_game' THEN 1
-                        WHEN 'generate_puzzles' THEN 2
-                        WHEN 'review_game' THEN 3 ELSE 4 END,
+    ORDER  BY CASE kind WHEN :k1 THEN 1 WHEN :k2 THEN 2 WHEN :k3 THEN 3 ELSE 4 END,
+              CASE WHEN kind = 'review_game' THEN created_at END DESC NULLS LAST,
               created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
@@ -46,7 +45,22 @@ RETURNING *;
 ```
 
 `SKIP LOCKED` means concurrent workers each get a different job, with no contention or deadlocks.
-Ordering by kind keeps analysis ahead of LLM reviews (see "Resource Constraint").
+
+### Claim order (F21)
+
+`k1..k3` come from `db.CLAIM_KIND_ORDER`:
+
+| Mode | Order | When |
+|---|---|---|
+| `normal` | `generate_puzzles`, `analyze_game`, `review_game` | Default |
+| `review_slot` | `review_game`, `generate_puzzles`, `analyze_game` | After every `REVIEW_EVERY_N_ANALYSES` (5, in `main.py`) claimed analyses |
+
+- Puzzles go first because they are cheap (no engine, no LLM). Each game's puzzles appear right
+  after its analysis instead of after the whole backlog.
+- Within a kind, jobs run oldest first, except reviews, which run **newest first**. Recently
+  analyzed games are reviewed before an old backlog.
+- The counter (`main.ClaimPolicy`) lives in memory and resets when the worker restarts. Order is a
+  preference, never a filter: if no job of the preferred kind is pending, the next kind runs.
 
 > **Known gap:** the claim does not check `created_at <= now()`. A job delayed for retry (below) is
 > ordered last within its kind but can still be claimed before its delay has passed (S6).
@@ -101,5 +115,7 @@ fails immediately and is not retried.
 
 ## Resource Constraint
 
-On a 24 GB machine, Stockfish and Ollama should not run at the same time. The claim ordering by
-kind runs every pending analysis and puzzle job before any review job.
+On a 24 GB machine, Stockfish and Ollama should not run at the same time. The worker runs one job
+at a time, so they never compute together. The remaining cost is Ollama keeping the model loaded
+between jobs. Reviews are therefore limited to roughly one per `REVIEW_EVERY_N_ANALYSES`
+analyses while a backlog drains, and run freely once analysis is idle.

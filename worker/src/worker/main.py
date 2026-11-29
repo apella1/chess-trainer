@@ -28,6 +28,28 @@ logging.basicConfig(
 )
 log = logging.getLogger(__name__)
 
+# F21: give reviews one claim slot after this many completed analyses, so reviews of recent games
+# appear while a large analysis backlog drains (job_queue.md "Claim order").
+REVIEW_EVERY_N_ANALYSES = 5
+
+
+class ClaimPolicy:
+    """Decides whether the next claim should prefer a review job. In memory; resets on restart."""
+
+    def __init__(self) -> None:
+        self.analyses_since_review = 0
+
+    @property
+    def prefer_review(self) -> bool:
+        return self.analyses_since_review >= REVIEW_EVERY_N_ANALYSES
+
+    def record(self, kind: str) -> None:
+        """Record a claimed job's kind."""
+        if kind == "analyze_game":
+            self.analyses_since_review += 1
+        elif kind == "review_game":
+            self.analyses_since_review = 0
+
 
 def get_instance_id() -> str:
     """Return a stable identifier for this worker process."""
@@ -175,10 +197,11 @@ def main() -> None:
 
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
+    policy = ClaimPolicy()
     try:
         while True:
             try:
-                job = claim_job(instance_id)
+                job = claim_job(instance_id, prefer_review=policy.prefer_review)
             except Exception as exc:
                 log.error("Error claiming job: %s", exc)
                 time.sleep(settings.worker_poll_seconds)
@@ -188,6 +211,7 @@ def main() -> None:
                 time.sleep(settings.worker_poll_seconds)
                 continue
 
+            policy.record(job["kind"])
             job_id = str(job["id"])
             log.info("Claimed job id=%s kind=%s attempt=%d", job_id, job["kind"], job["attempts"])
 

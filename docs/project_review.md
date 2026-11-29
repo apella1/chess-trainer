@@ -156,6 +156,11 @@ audit.)
 - Reviews wait on purpose, so that Stockfish and Ollama do not run together (24 GB machine), but
   not behind an unbounded backlog. Phase 10 (recent games first) is related.
 
+**F21 status: fixed 2026-11-29 (owner chose option A).** Puzzles are claimed first. Reviews get a
+slot after every 5 analyses, newest first (`job_queue.md` "Claim order"). Verified with a read-only
+`SELECT` of both orders against the live queue. Analysis itself still runs oldest job first; Phase
+10 owns recency.
+
 **F15. Game list paging totals ignore filters.** `GamesController` uses
 `countGames(username)`, so `totalElements` and `totalPages` are wrong whenever `result`, `color`,
 or `timeClass` is set.
@@ -386,8 +391,7 @@ by an ADR.
 In priority order. Fixes that touch live data use additive migrations and take a backup first
 (AGENTS rule 11).
 
-0. **F21: per-game pipeline priority.** Puzzles should follow each game's analysis right away,
-   and reviews should not starve. This needs an owner decision on the ordering.
+0. **F21: per-game pipeline priority.** **Done** (2026-11-29, option A).
 1. **F14: only the user's moves are mistakes.** **Done** (`dc39e31`, `3953326`; no data writes were
    needed).
    - Write `kind = 'mistake'` only for the user's colour.
