@@ -53,11 +53,21 @@ The checks run in this order, and the first match wins:
 - An opponent error that the user then failed to punish becomes `kind = 'missed_opportunity'`,
   recorded on the user's following move.
 
-**Current behaviour (F14, fixed in S6):**
-- `analysis.py` writes `kind = 'mistake'` rows for errors by **both** colours.
-- No `missed_opportunity` rows are produced.
-- The weakness and trend stats are still correct, because they filter
-  `moves.color = games.user_color`. Puzzles and review facts are not filtered.
+**Implementation (`classify.mistake_kind`, fixed in `dc39e31`):**
+- A move produces a row only if it is the user's (`moves.color = games.user_color`) and is
+  classified `inaccuracy`, `mistake`, or `blunder`.
+- It is a `missed_opportunity` if the opponent's previous move was a `mistake` or `blunder`.
+  Otherwise it is a `mistake`.
+- Unknown `user_color`: no rows are recorded.
+
+**Legacy rows:** games analyzed before `dc39e31` also have rows for the opponent's moves, all with
+`kind = 'mistake'`. On 2026-11-29 that was 42,795 opponent rows and 42,356 user rows, across 6,668
+analyzed games. They are kept rather than deleted (AGENTS rule 11). Every consumer filters by colour:
+- the stats SQL,
+- `classify.users_own_mistakes` in puzzles and facts.
+
+New code reading `mistakes` must filter the same way, and must not rely on `kind` for games from
+before the fix until they are re-analyzed under a classifier version (F9).
 
 ## Mistake types (`classify.classify_mistake`)
 
@@ -111,7 +121,7 @@ A mistake becomes a puzzle only if all of these hold:
 4. The engine's best move is known.
 
 The puzzle produced is:
-- **Position:** `fen_before` of the mistake, with `side_to_move` set to the colour that made it.
+- **Position:** `fen_before` of the mistake, with `side_to_move` set to the user's colour.
 - **Solution:** a single move, the engine's best move. The design allows up to 3 user moves;
   longer lines are future work.
 - **Themes:** `[type, classification]`.
@@ -123,7 +133,7 @@ The puzzle produced is:
   opponent's error.
 - Spot-check a sample of generated puzzles after every generator change.
 
-Currently opponent errors also become puzzles with the opponent to move (F14).
+Puzzles are built only from `users_own_mistakes(...)`, with `side_to_move` set to the user's colour.
 
 ## Analysis pipeline per game (`analysis.py`)
 
@@ -134,7 +144,7 @@ Currently opponent errors also become puzzles with the opponent to move (F14).
    - Write `moves` (SAN, UCI, FENs, clock).
    - Evaluate with Stockfish (depth and multi-PV as configured).
    - Write `move_evals`.
-   - Write `mistakes` for inaccuracies and worse.
+   - Write `mistakes` for the user's inaccuracies and worse (`mistake_kind`).
 4. Reclassify the game's mistakes, complete the run, and mark the game `done`.
 5. Enqueue `generate_puzzles` and `review_game`.
 

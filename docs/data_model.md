@@ -195,10 +195,11 @@ A move classified `inaccuracy`, `mistake`, or `blunder`, with a mistake type.
 
 Indexes: `(user_id, type)`, `(game_id)`, `(user_id, type, phase)`.
 
-> **Known issue (F14 in `project_review.md`, fixed in S6):** the worker currently writes a row for
-> mistakes by **both** colours, always with `kind = 'mistake'`. To get only the user's moves, join
-> `moves` and filter `moves.color = games.user_color`, as `StatsService` does. No
-> `missed_opportunity` rows exist yet.
+> **Legacy rows (F14):** games analyzed before commit `dc39e31` also have rows for the
+> **opponent's** moves, all `kind = 'mistake'`. Always filter by owner: join `moves` and require
+> `moves.color = games.user_color`, as `StatsService` and `classify.users_own_mistakes` do. Since
+> `dc39e31`, only the user's moves are written, and `kind` distinguishes `missed_opportunity`
+> (see `chess_analysis.md`).
 
 ### puzzles (V6, V7, V8)
 Generated from mistakes by the `generate_puzzles` job. Deduplicated by FEN per user.

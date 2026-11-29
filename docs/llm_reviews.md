@@ -103,7 +103,6 @@ The rules above are the spec. `llm.py` currently falls short of it in these ways
 - The prompt and facts send the engine's best move as UCI (`best_uci`), not SAN.
 - Tenacity's three network retries sit inside the three validation attempts, so one review can
   call Ollama up to nine times.
-- The facts package includes the opponent's errors (F14).
 
 ## Prompt Versioning
 

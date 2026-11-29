@@ -141,6 +141,21 @@ host has JDK 17 and no Gradle toolchain resolver. Stockfish is not installed on 
   side.
 - This breaks plan decision 11 and undermines Phases 3 and 4.
 
+**F14 status: fixed 2026-11-29 (`dc39e31`, `3953326`).** No data writes were needed. A read-only
+audit after a fresh backup found 0 puzzles, 0 attempts, and 0 reviews, so nothing wrong was ever
+generated. The only affected data is 42,795 legacy opponent rows in `mistakes`, which every
+consumer filters out. The fix also excludes inactive puzzles from the review queue.
+
+**F21. No puzzles or reviews until the whole analysis backlog is done.** (Found during the F14
+audit.)
+- The claim query runs every pending `analyze_game` before any `generate_puzzles` or `review_game`.
+- On 2026-11-29 there were 21,771 pending analyses, against 6,668 done.
+- So the live database had **0 puzzles and 0 reviews**, and none would appear until the entire
+  backlog drained. At depth 14 that could take weeks.
+- `generate_puzzles` is cheap (no engine, no LLM), so it should not wait behind analysis.
+- Reviews wait on purpose, so that Stockfish and Ollama do not run together (24 GB machine), but
+  not behind an unbounded backlog. Phase 10 (recent games first) is related.
+
 **F15. Game list paging totals ignore filters.** `GamesController` uses
 `countGames(username)`, so `totalElements` and `totalPages` are wrong whenever `result`, `color`,
 or `timeClass` is set.
@@ -360,7 +375,10 @@ by an ADR.
 In priority order. Fixes that touch live data use additive migrations and take a backup first
 (AGENTS rule 11).
 
-1. **F14: only the user's moves are mistakes.**
+0. **F21: per-game pipeline priority.** Puzzles should follow each game's analysis right away,
+   and reviews should not starve. This needs an owner decision on the ordering.
+1. **F14: only the user's moves are mistakes.** **Done** (`dc39e31`, `3953326`; no data writes were
+   needed).
    - Write `kind = 'mistake'` only for the user's colour.
    - Write `missed_opportunity` for the user's move after an opponent error that the user failed
      to punish.

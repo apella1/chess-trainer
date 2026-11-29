@@ -34,7 +34,5 @@
       implemented but untested (S5).
 - [x] Attempts persist.
 - [ ] No puzzle comes from a decided position. Implemented but untested (S5).
-- [ ] Puzzles come only from the user's mistakes (user to move) and from real missed
-      opportunities. Today opponent errors also become puzzles in which the user plays the
-      opponent's side (F14, S6).
+- [x] Puzzles come only from the user's own mistakes, with the user to move (fixed `dc39e31`).
 - [ ] A puzzle can be attempted more than once. Repeat attempts are rejected (F16, S6).

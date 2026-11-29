@@ -43,5 +43,5 @@ chances.
 - [ ] Fixture games produce the expected classifications in `fixtures/expected/`. The directory
       has no JSON yet (S5).
 - [x] Clock data appears on moves.
-- [ ] Only the user's moves are recorded as mistakes. Currently both colours are recorded (F14,
-      S6).
+- [x] Only the user's moves are recorded as mistakes, with missed opportunities identified
+      (fixed `dc39e31`; legacy opponent rows are filtered, see `data_model.md`).

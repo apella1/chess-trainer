@@ -36,6 +36,5 @@ facts.
 - [x] Changing `OLLAMA_MODEL` requires no code change.
 - [ ] A test verifies that deliberately corrupted LLM output is rejected by validation. There is
       no test yet (S5), and validation is weaker than the spec (F7, S6).
-- [ ] Reviews discuss only the user's own mistakes. Opponent errors currently reach the facts
-      package (F14, S6).
+- [x] The facts package holds only the user's own mistakes (fixed `dc39e31`).
 - [ ] The prompt version is recorded correctly under Compose (F8, S6).
