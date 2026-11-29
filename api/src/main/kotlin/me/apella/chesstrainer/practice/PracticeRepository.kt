@@ -15,9 +15,10 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
      */
     @Query(
         value = """
-            SELECT * FROM review_schedule
-            WHERE user_id = :userId AND due_at <= now()
-            ORDER BY box ASC, due_at ASC
+            SELECT rs.* FROM review_schedule rs
+            JOIN puzzles p ON p.id = rs.puzzle_id
+            WHERE rs.user_id = :userId AND rs.due_at <= now() AND p.active = true
+            ORDER BY rs.box ASC, rs.due_at ASC
             LIMIT :limit
         """,
         nativeQuery = true,
