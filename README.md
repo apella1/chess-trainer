@@ -27,14 +27,18 @@ few seconds; if Ollama is reachable, that is shown too.
 
 ## Make Targets
 
-| Command       | What it does                          |
-|---------------|---------------------------------------|
-| `make up`     | Build and start all services          |
-| `make down`   | Stop all services                     |
-| `make logs`   | Tail logs for all services            |
-| `make test`   | Run all tests                         |
-| `make lint`   | Run linters (ktlint + ruff)           |
-| `make clean`  | Stop services and remove all volumes  |
+| Command       | What it does                                                        |
+|---------------|---------------------------------------------------------------------|
+| `make up`     | Build and start all services                                        |
+| `make down`   | Stop all services (data is kept)                                    |
+| `make logs`   | Tail logs for all services                                          |
+| `make test`   | Run all tests (API, worker, web) in containers; needs only Docker   |
+| `make lint`   | Run all linters (ktlint, ruff, eslint + tsc) in containers          |
+| `make backup` | Dump the database to `backups/`                                     |
+
+`make help` lists every target. That includes the per-service `test-*`/`lint-*` targets and the faster
+host-toolchain `test-local`/`lint-local`. See [docs/local_development.md](docs/local_development.md)
+for backups, restore, and the guarded `make clean`.
 
 ## Architecture
 
@@ -42,7 +46,7 @@ few seconds; if Ollama is reachable, that is shown too.
 Browser (React + Vite)
         │  /api/*
         ▼
-Spring Boot API (port 8080)
+Spring Boot API (port 8084)
         │
         ▼
    PostgreSQL (port 5432) ◄─── Python Worker

@@ -135,7 +135,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
     - All schema evolution must be additive and backwards-compatible with existing rows. New
       columns need a default or must be nullable. Type changes need an explicit, lossless `USING`
       cast.
-    - Take a backup (`pg_dump`) before applying any new migration to the live database. Say in
+    - Take a backup (`make backup`) before applying any new migration to the live database. Say in
       your report that you did.
     - Tests never touch the live database. They use Testcontainers or a dedicated test database.
     - Re-deriving data (re-analysis, reclassification, review regeneration) must create new
@@ -249,7 +249,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
 - **Parallel agents.** Work only in your own branch or worktree. Never modify, reset, or delete
   another agent's worktree or branch.
 - **Commands that are safe without asking:** reading files, `make test`, `make lint`,
-  `docker compose up --build`, `docker compose logs`, `docker compose restart <svc>`, and
+  `make backup`, `docker compose up --build`, `docker compose logs`, `docker compose restart <svc>`, and
   read-only `psql` queries.
   **Commands that always need approval:** anything in rule 11, `git push`, history rewrites, and
   installing system packages.

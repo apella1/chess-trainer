@@ -7,8 +7,8 @@
 - Ollama installed natively on the host (`brew install ollama` on macOS)
 - At least one Ollama model pulled: `ollama pull qwen3:8b`
 
-The API and worker are built inside Docker. You do not need JDK, Python, or Gradle installed
-on the host to run the app.
+Everything is built and tested inside Docker. You do not need JDK, Python, Node, or Stockfish
+installed on the host to run the app or its tests (ADR 0006).
 
 ## Ollama Connectivity
 
@@ -47,16 +47,20 @@ Open http://localhost:5176. The Status page should show all services green withi
 
 ## Make Targets
 
-| Target         | What it does                                              |
-|----------------|-----------------------------------------------------------|
-| `make up`      | `docker compose up --build -d`                            |
-| `make down`    | `docker compose down`                                     |
-| `make logs`    | `docker compose logs -f`                                  |
-| `make test`    | Run all tests (API Testcontainers + worker pytest)        |
-| `make lint`    | Run ktlint (API) and ruff (worker)                        |
-| `make migrate` | Apply pending Flyway migrations against the running DB    |
-| `make seed`    | Load fixture games into the running DB                    |
-| `make clean`   | `docker compose down -v` (removes volumes; destroys data) |
+| Target              | What it does                                                          |
+|---------------------|-----------------------------------------------------------------------|
+| `make up`           | `docker compose up --build -d`                                        |
+| `make down`         | `docker compose down` (data is kept)                                  |
+| `make logs`         | `docker compose logs -f`                                              |
+| `make ps`           | `docker compose ps`                                                   |
+| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-web`        |
+| `make lint`         | All linters in containers: `lint-api`, `lint-worker`, `lint-web`      |
+| `make test-local`   | All tests with host toolchains (needs JDK 25, uv, pnpm)               |
+| `make lint-local`   | All linters with host toolchains                                      |
+| `make backup`       | `pg_dump` the running database to `backups/`                          |
+| `make clean`        | **Destroys all data.** Refuses unless `CONFIRM=delete-all-data`; backs up first |
+
+Migrations need no target: Flyway applies pending migrations when the API starts.
 
 ## Environment Variables
 
@@ -89,29 +93,29 @@ The worker exposes no port.
   `docker compose restart api` (or `make up` to rebuild).
 - **Worker**: Restart after code changes: `docker compose restart worker`.
 
-## Running Tests Locally
+## Running Tests
 
-### API tests
-
-```bash
-cd api
-./gradlew test
-```
-
-Requires Docker to be running (Testcontainers spins up a real Postgres).
-
-### Worker tests
+The canonical way (and the one that counts for phase sign-off) is containerized:
 
 ```bash
-cd worker
-uv run pytest
+make test    # API (JUnit + Testcontainers), worker (pytest + Stockfish), web (Vitest)
+make lint    # ktlint, ruff, eslint + tsc
 ```
 
-Requires Stockfish installed locally for engine integration tests, or use the Docker target:
+How each one runs:
+- **API:** Gradle runs in `eclipse-temurin:25-jdk`. The Docker socket is mounted so Testcontainers can
+  start a throwaway Postgres next to it, and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal`
+  lets the tests reach it. Gradle's cache lives in the `chess-trainer-gradle-cache` volume.
+  `test --rerun` makes sure tests really run every time.
+- **Worker:** uses the `test` stage of `worker/Dockerfile`: the same Python 3.12, Stockfish, and locked
+  dependencies as the runtime image, plus pytest and ruff.
+- **Web:** uses the `web/` image: eslint, `tsc -b`, and Vitest.
 
-```bash
-docker compose run --rm worker pytest
-```
+Faster host-toolchain variants exist (`make test-local`, `make lint-local`). They need JDK 25,
+uv, and pnpm on the host, and they skip engine tests if Stockfish is not installed.
+
+On Linux the API test container runs as root, so `api/build/` may end up owned by root. Delete
+it with `sudo` if a later host build complains.
 
 ## Database Access
 
@@ -121,12 +125,31 @@ Connect to the running Postgres with:
 docker compose exec postgres psql -U chess_trainer -d chess_trainer
 ```
 
-## Resetting the Database
+## Backups and Restore
+
+The database holds real training data (AGENTS rule 11). Back it up before applying new
+migrations or doing anything risky:
 
 ```bash
-make clean   # removes the pgdata volume
-make up      # Flyway re-runs all migrations on fresh DB
+make backup          # writes backups/<db>_<timestamp>.dump (pg_dump custom format; git-ignored)
 ```
+
+Restoring is deliberately **not** a make target, because it overwrites live data. To restore a dump into a
+**new, empty** database and check it first:
+
+```bash
+docker compose exec -T postgres createdb -U chess_trainer chess_trainer_restore
+docker compose exec -T postgres pg_restore -U chess_trainer -d chess_trainer_restore < backups/<file>.dump
+```
+
+Switching the app to the restored database, or restoring over the live database, is a manual
+decision for the owner.
+
+## Resetting the Database
+
+Avoid this: it destroys all imported games, analysis, puzzles, and practice history.
+`make clean CONFIRM=delete-all-data` takes a backup first and then removes the volumes. The next
+`make up` re-runs all migrations on an empty database.
 
 ## Adding a shadcn Component
 

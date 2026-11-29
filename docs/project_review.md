@@ -218,7 +218,26 @@ worktrees are still open and need owner approval to remove.
 **Accept when:** `git clone` into a temp dir followed by `cp .env.example .env && docker compose up --build`
 brings all services healthy.
 
-### S2. Toolchain and Make targets
+### S2. Toolchain and Make targets — DONE (2026-11-29, commits `af8f6c9`..`6dd5985`)
+
+Verified on Docker Desktop (macOS):
+- `make test` passes: API 4 tests across 3 suites (fresh `--rerun`, Testcontainers Postgres 16),
+  worker 51 tests (Python 3.12.16, Stockfish 17.1 in the image), web 4 tests (Vitest).
+- `make lint` passes: ktlint, ruff, eslint, `tsc -b`.
+- `make backup` produced a 95 MB dump of the live database (28,449 games). `pg_restore --list`
+  reads it back with data for all 15 tables.
+- Not verified: `make clean`'s refusal (agent sandbox correctly blocks running it; owner should run
+  `make clean` once without `CONFIRM` and see it refuse), and the CI workflow (runs after the next
+  push).
+
+Findings for later workstreams:
+- No worker test is marked `engine` yet, so Stockfish was never the reason engine tests were not
+  running. Covered by S5.
+- Before `--rerun`, Gradle reported cached 9-day-old test results as a pass. Any API test
+  claim made before 2026-11-29 should be treated as unverified.
+- The Gradle problems report (`api/build/reports/problems/`) should be reviewed for deprecations.
+
+Original scope:
 - `make test` and `make lint` cover the api, worker, **and** web, and run in containers
   (ADR 0006). `make test-local` and `make lint-local` keep the host-toolchain path.
 - Add `make backup` (`pg_dump` to `backups/`, gitignored) and `make restore`.

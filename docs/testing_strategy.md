@@ -54,12 +54,14 @@ Test categories:
 
 - `test_analysis.py` — runs analysis pipeline on games in `fixtures/pgn/` at depth 5 and
   compares classifications against `fixtures/expected/` JSON files.
-- Engine tests are marked `@pytest.mark.engine` and skipped if Stockfish is not on `PATH`.
+- Engine tests are marked `@pytest.mark.engine`. They always run under `make test`, because the worker
+  test image includes Stockfish, and they are skipped only under `make test-local` without Stockfish.
 
 ### DB integration tests (real Postgres, via Docker)
 
 - `test_db.py` — claim loop, reaper, retry backoff; uses a real DB via environment variable.
-- Run with: `docker compose run --rm worker pytest -m db`
+- Run against a dedicated test database (never the live one), using the worker `test` image stage.
+  The make target is added together with the first `db`-marked test (stabilization S5).
 
 ## Frontend Tests (TypeScript, Vitest, Testing Library)
 
@@ -87,9 +89,11 @@ because it requires Ollama on the host.
 
 ## CI
 
-GitHub Actions (or equivalent) runs on every push:
-- `make test` — API Testcontainers tests + worker pytest (unit + engine at low depth)
-- `make lint` — ktlint + ruff
+GitHub Actions runs on every push to `main` and on every pull request:
+- `make test`: API Testcontainers tests, worker pytest (unit + engine at low depth), web Vitest
+- `make lint`: ktlint, ruff, eslint + `tsc -b`
+
+Both run in containers (ADR 0006). The workflow is `.github/workflows/ci.yml`.
 
 The smoke test is not in CI because it requires a GPU host with Ollama.
 
