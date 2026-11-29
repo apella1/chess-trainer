@@ -83,7 +83,9 @@ After receiving the LLM response:
 1. Every `ply` in `key_moments` must exist in the facts package.
 2. Every `san` and `better_move` in `key_moments` must match the facts package values
    for that ply.
-3. Text length limits: `summary` ≤ 500 chars, each `lesson` ≤ 300 chars.
+3. Text length limits: `summary` ≤ 600 chars; each `key_moments[].lesson` and
+   `key_moments[].what_happened` ≤ 400 chars. These values match `validate_review()` in
+   `worker/src/worker/llm.py`; change both together.
 4. No engine evaluation numbers (centipawns or percentages) may appear in the text that are
    not present in the facts package. This prevents hallucinated evaluations.
 5. `key_moments` must have between 1 and 5 entries.
