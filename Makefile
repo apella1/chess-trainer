@@ -1,5 +1,5 @@
 .PHONY: help up down logs ps \
-        test test-api test-worker test-web lint lint-api lint-worker lint-web \
+        test test-api test-worker test-worker-db test-web lint lint-api lint-worker lint-web \
         test-local lint-local backup clean
 
 # Load .env if it exists (DB_USER / DB_NAME for backup, etc.)
@@ -51,7 +51,7 @@ ps: ## Show service status
 # Tests and lint (canonical: containerized)
 # ---------------------------------------------------------------------------
 
-test: test-api test-worker test-web ## Run all tests in containers (API, worker, web)
+test: test-api test-worker test-worker-db test-web ## Run all tests in containers (API, worker, worker DB, web)
 
 test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 	# --rerun: always execute tests; never report results cached from a previous run.
@@ -60,6 +60,24 @@ test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 test-worker: ## Worker tests (pytest) on Python 3.12 with Stockfish
 	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
 	docker run --rm -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures $(WORKER_TEST_IMAGE) pytest -q
+
+TEST_DB_NET = chess-trainer-test-db
+TEST_DB_CONTAINER = chess-trainer-test-db-postgres
+
+test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres on tmpfs
+	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	@docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1 || true
+	@docker network rm $(TEST_DB_NET) >/dev/null 2>&1 || true
+	docker network create $(TEST_DB_NET) >/dev/null
+	docker run -d --rm --name $(TEST_DB_CONTAINER) --network $(TEST_DB_NET) \
+		--tmpfs /var/lib/postgresql/data -e POSTGRES_PASSWORD=test -e POSTGRES_DB=chess_trainer_test \
+		postgres:16 >/dev/null
+	status=0; docker run --rm --network $(TEST_DB_NET) \
+		-v "$(CURDIR)/api/src/main/resources/db/migration:/migrations:ro" -e MIGRATIONS_DIR=/migrations \
+		-e TEST_DB_URL=postgresql://postgres:test@$(TEST_DB_CONTAINER):5432/chess_trainer_test \
+		$(WORKER_TEST_IMAGE) pytest -q -m db || status=$$?; \
+		docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1; docker network rm $(TEST_DB_NET) >/dev/null 2>&1; \
+		exit $$status
 
 test-web: ## Web tests (Vitest)
 	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null

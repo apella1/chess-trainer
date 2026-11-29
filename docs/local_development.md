@@ -53,7 +53,8 @@ Open http://localhost:5176. The Status page should show all services green withi
 | `make down`         | `docker compose down` (data is kept)                                  |
 | `make logs`         | `docker compose logs -f`                                              |
 | `make ps`           | `docker compose ps`                                                   |
-| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-web`        |
+| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web` |
+| `make test-worker-db` | Worker DB tests against a throwaway Postgres on tmpfs (never the live database) |
 | `make lint`         | All linters in containers: `lint-api`, `lint-worker`, `lint-web`      |
 | `make test-local`   | All tests with host toolchains (needs JDK 25, uv, pnpm)               |
 | `make lint-local`   | All linters with host toolchains                                      |

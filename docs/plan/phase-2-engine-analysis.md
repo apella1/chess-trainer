@@ -28,7 +28,7 @@ chances.
 - `test_winprob.py`: the formula, mate handling, and classification bands.
 - Planned in S5:
   - Done: `test_analysis.py` (engine-marked, depth 5) compared against `fixtures/expected/*.json`.
-  - `test_db.py` (db-marked) covering claim, reaper, and backoff.
+  - Done: `test_db.py` (db-marked, `make test-worker-db`) covering claim, reaper, and backoff.
 
 ## Demo
 1. Sync games and watch the job progress.

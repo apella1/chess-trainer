@@ -63,9 +63,18 @@ Test categories:
 
 ### DB integration tests (real Postgres, via Docker)
 
-- `test_db.py` — claim loop, reaper, retry backoff; uses a real DB via environment variable.
-- Run against a dedicated test database (never the live one), using the worker `test` image stage.
-  The make target is added together with the first `db`-marked test (stabilization S5).
+- `test_db.py` (`@pytest.mark.db`): claim, claim order, `SKIP LOCKED`, retry delay (F18),
+  exhausted jobs, reaper, and the V12 run lifecycle, all against the real schema.
+- `make test-worker-db` starts a throwaway `postgres:16` on tmpfs on a private Docker network.
+  It mounts the Flyway migrations read-only, runs `pytest -m db` in the worker test image with
+  `TEST_DB_URL`, and removes the container and network, even when tests fail.
+- The schema is built by applying the Flyway SQL files in version order as plain SQL (owner
+  decision, S5). No Flyway or new dependency is involved; the trade-off is that
+  `flyway_schema_history` is not exercised.
+- **Safety:** the fixture refuses any database whose name does not start with
+  `chess_trainer_test`, so the live `chess_trainer` database cannot be used. Each test gets a
+  fresh database cloned from a migrated template, so tests never delete or truncate rows.
+- Without `TEST_DB_URL` (plain `make test-worker`, `make test-local`), these tests are skipped.
 
 ## Frontend Tests (TypeScript, Vitest, Testing Library)
 

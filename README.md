@@ -32,7 +32,7 @@ few seconds; if Ollama is reachable, that is shown too.
 | `make up`     | Build and start all services                                        |
 | `make down`   | Stop all services (data is kept)                                    |
 | `make logs`   | Tail logs for all services                                          |
-| `make test`   | Run all tests (API, worker, web) in containers; needs only Docker   |
+| `make test`   | Run all tests (API, worker, worker DB, web) in containers; needs only Docker |
 | `make lint`   | Run all linters (ktlint, ruff, eslint + tsc) in containers          |
 | `make backup` | Dump the database to `backups/`                                     |
 
