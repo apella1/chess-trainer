@@ -80,8 +80,8 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | OLLAMA_MODEL          | `qwen3:8b`                          | |
 | WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
 | WORKER_INSTANCE_ID    | hostname                            | |
-| LC0_PATH              | `lc0`                               | Optional Maia. Not passed by Compose yet (S6) |
-| MAIA_WEIGHTS_PATH     | unset                               | Optional Maia. Not passed by Compose yet (S6) |
+| LC0_PATH              | `lc0`                               | Optional Maia (ADR 0012) |
+| MAIA_WEIGHTS_PATH     | unset (empty)                       | Optional Maia. Empty means off. In Docker, Maia also needs lc0 in the image and the weights mounted, neither of which exists yet |
 
 ## Heartbeat
 

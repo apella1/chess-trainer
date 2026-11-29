@@ -24,6 +24,14 @@ class TestMaiaComparison:
             assert get_maia_prediction(chess.Board()) is None
             assert compare_mistake_with_maia(chess.Board(), "e2e4") is None
 
+    def test_empty_weights_path_from_compose_means_maia_off(self):
+        """Compose passes an unset MAIA_WEIGHTS_PATH as an empty string; that must mean "off"."""
+        with patch("worker.maia.settings") as mock_settings:
+            mock_settings.maia_weights_path = ""
+            mock_settings.lc0_path = "lc0"
+
+            assert not is_maia_available()
+
     def test_graceful_fallback_on_engine_launch_failure(self):
         """If lc0 raises an OSError or EngineError during startup, catch gracefully."""
         with (

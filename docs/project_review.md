@@ -225,8 +225,10 @@ container pattern in `IntegrationTestBase`.
   readable.
 - Every reader uses the current run. V12 was rehearsed on a restore of the 2026-11-29 backup:
   6,668 games backfilled in about 0.4 s, with no mismatches.
-- Still open from F20: `LC0_PATH` and `MAIA_WEIGHTS_PATH` are not passed through Compose, and the
-  Redux store is never provided.
+- From F20: `LC0_PATH` and `MAIA_WEIGHTS_PATH` are now passed through Compose and listed in
+  `.env.example` (2026-11-29). Maia stays off in Docker until the image has lc0 and the weights
+  are mounted; that is a new dependency and needs approval. Still open: the Redux store is never
+  provided.
 
 **F23. Weakness and trend stats counted the wrong mistakes.** (Found while fixing F9.)
 - Weaknesses counted every `mistakes` row for the user, including legacy opponent rows.
@@ -444,9 +446,10 @@ In priority order. Fixes that touch live data use additive migrations and take a
 3. **F9 and F20: version derived data.** **Done** (2026-11-29, V12), together with F23.
 4. **F7: LLM validation to spec.** **Done** (2026-11-29).
 5. **F8:** take `REVIEW_PROMPT_VERSION` from a single source. **Done** (2026-11-29). **F18:** add the `created_at <= now()`
-   check to the claim.
+   check to the claim. **Done** (2026-11-29).
+
 6. **F15:** filtered paging totals. **F17:** check `back_rank` before `missed_check`. Pass the LC0
-   and MAIA variables through Compose.
+   and MAIA variables through Compose. **Done** (2026-11-29).
 
 **Accept when:** each fix has a test that fails before the fix and passes after it, and the live
 database survives every migration intact (backup taken, row counts checked).
