@@ -1,35 +1,116 @@
-.PHONY: up down logs test lint migrate seed clean help
+.PHONY: help up down logs ps \
+        test test-api test-worker test-web lint lint-api lint-worker lint-web \
+        test-local lint-local backup clean
 
-# Load .env if it exists (for local make targets that need env vars)
+# Load .env if it exists (DB_USER / DB_NAME for backup, etc.)
 -include .env
 export
 
+DB_USER ?= chess_trainer
+DB_NAME ?= chess_trainer
+
+# ---------------------------------------------------------------------------
+# Containerized toolchains (ADR 0006). Only Docker and Make are needed.
+# ---------------------------------------------------------------------------
+
+# API: Gradle on JDK 25. The repo is mounted at the same path and the Docker socket is
+# mounted so Testcontainers can start Postgres as a sibling container. The host override
+# lets the test container reach those sibling ports (Docker Desktop and Linux alike).
+# The Gradle cache lives in its own named volume. Never the pgdata volume.
+GRADLE_RUN = docker run --rm \
+	-v "$(CURDIR):$(CURDIR)" -w "$(CURDIR)/api" \
+	-v /var/run/docker.sock:/var/run/docker.sock \
+	-v chess-trainer-gradle-cache:/root/.gradle \
+	--add-host=host.docker.internal:host-gateway \
+	-e TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal \
+	eclipse-temurin:25-jdk ./gradlew --no-daemon --console=plain
+
+WORKER_TEST_IMAGE = chess-trainer-worker-test
+WEB_CHECK_IMAGE   = chess-trainer-web-check
+
 help: ## Show this help
-	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+
+# ---------------------------------------------------------------------------
+# Stack
+# ---------------------------------------------------------------------------
 
 up: ## Build and start all services
 	docker compose up --build -d
 
-down: ## Stop all services
+down: ## Stop all services (data is kept)
 	docker compose down
 
 logs: ## Tail logs for all services
 	docker compose logs -f
 
-test: ## Run all tests (API + worker)
-	(cd api && ./gradlew test)
-	(cd worker && pytest tests/ -v)
+ps: ## Show service status
+	docker compose ps
 
-lint: ## Run linters (ktlint for API, ruff for worker)
+# ---------------------------------------------------------------------------
+# Tests and lint (canonical: containerized)
+# ---------------------------------------------------------------------------
+
+test: test-api test-worker test-web ## Run all tests in containers (API, worker, web)
+
+test-api: ## API tests (JUnit + Testcontainers) on JDK 25
+	# --rerun: always execute tests; never report results cached from a previous run.
+	$(GRADLE_RUN) test --rerun
+
+test-worker: ## Worker tests (pytest) on Python 3.12 with Stockfish
+	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	docker run --rm $(WORKER_TEST_IMAGE) pytest -q
+
+test-web: ## Web tests (Vitest)
+	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null
+	docker run --rm $(WEB_CHECK_IMAGE) pnpm test
+
+lint: lint-api lint-worker lint-web ## Run all linters in containers (ktlint, ruff, eslint + tsc)
+
+lint-api: ## ktlint
+	$(GRADLE_RUN) ktlintCheck
+
+lint-worker: ## ruff
+	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	docker run --rm $(WORKER_TEST_IMAGE) ruff check src tests
+
+lint-web: ## eslint + TypeScript type check
+	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null
+	docker run --rm $(WEB_CHECK_IMAGE) sh -c "pnpm lint && pnpm typecheck"
+
+# ---------------------------------------------------------------------------
+# Host toolchains (faster; needs JDK 25, uv, pnpm). Not valid for phase sign-off.
+# ---------------------------------------------------------------------------
+
+test-local: ## Run all tests with host toolchains
+	(cd api && ./gradlew test --rerun)
+	(cd worker && uv run --extra dev pytest -q)
+	(cd web && pnpm test)
+
+lint-local: ## Run all linters with host toolchains
 	(cd api && ./gradlew ktlintCheck)
-	(cd worker && ruff check src/ tests/)
+	(cd worker && uv run --extra dev ruff check src tests)
+	(cd web && pnpm lint && pnpm typecheck)
 
-migrate: ## Apply pending Flyway migrations against the running DB
-	docker compose run --rm api ./gradlew flywayMigrate
+# ---------------------------------------------------------------------------
+# Data safety (AGENTS rule 11)
+# ---------------------------------------------------------------------------
 
-seed: ## Load fixture data into the running DB
-	@echo "No seed data yet — add scripts/seed.sql and update this target"
+backup: ## Dump the running database to backups/ (pg_dump custom format)
+	@mkdir -p backups
+	@docker compose ps --status running postgres | grep -q postgres || \
+		{ echo "postgres is not running; start it with 'make up' first."; exit 1; }
+	@f="backups/$(DB_NAME)_$$(date +%Y%m%d_%H%M%S).dump"; \
+	docker compose exec -T postgres pg_dump -U "$(DB_USER)" -d "$(DB_NAME)" -Fc > "$$f.partial" && \
+	mv "$$f.partial" "$$f" && echo "Backup written: $$f ($$(du -h "$$f" | cut -f1))" || \
+	{ rm -f "$$f.partial"; echo "Backup FAILED"; exit 1; }
 
-clean: ## Stop services and remove volumes (destroys all data)
+clean: ## DESTROYS ALL DATA. Requires CONFIRM=delete-all-data; takes a backup first
+	@if [ "$(CONFIRM)" != "delete-all-data" ]; then \
+		echo "Refusing: 'make clean' deletes the database volume and all training data."; \
+		echo "If you really mean it: make clean CONFIRM=delete-all-data"; \
+		exit 1; \
+	fi
+	$(MAKE) backup
 	docker compose down -v
-	@echo "All volumes removed. Run 'make up' to start fresh."
+	@echo "All volumes removed. The backup above is the only copy of the old data."

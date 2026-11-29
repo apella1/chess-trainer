@@ -32,3 +32,5 @@ web/.vite/
 .DS_Store
 Thumbs.db
 .codex/
+# Database backups (make backup)
+backups/

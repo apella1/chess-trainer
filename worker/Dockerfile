@@ -40,7 +40,6 @@ FROM base AS test
 RUN uv sync --frozen --extra dev --no-install-project
 COPY src/ src/
 COPY tests/ tests/
-# Fixture PGNs and expected outputs are mounted at /fixtures by the Makefile when needed.
 CMD ["pytest", "-q"]
 
 
