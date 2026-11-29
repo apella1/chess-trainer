@@ -32,3 +32,9 @@ Use Postgres with `SELECT ... FOR UPDATE SKIP LOCKED` as the job queue.
 - If the job volume grows by orders of magnitude (e.g. serving thousands of users with
   real-time analysis), revisit with a proper broker. The job abstraction in `jobs.py` is
   designed to make this migration straightforward.
+
+## Notes
+- 2026-11-29: there is no `jobs.py`. Job claim, complete, fail, and reap are functions in
+  `worker/src/worker/db.py`, and the retry policy is in `main.py`. A broker migration would replace
+  those functions. The retention cleanup promised above is scheduled in Phase 7, and the
+  retry-delay gap (F18) is in S6.

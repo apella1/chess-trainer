@@ -19,7 +19,7 @@ change (AGENTS §3.1).
 
 There is no authentication yet. Spring Security permits every request (`SecurityConfig.kt`).
 Endpoints that act on a user's data take the chess.com username as a **`username` query
-parameter**. The user row is created on the first sync or upload (ADR 0008, planned). Because of
+parameter**. The user row is created on the first sync or upload (ADR 0008). Because of
 this, the API must not be exposed publicly before Phase 8 (ADR 0007, AGENTS rule 15).
 
 ## Paged responses

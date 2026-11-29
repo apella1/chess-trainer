@@ -16,7 +16,7 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
   `games.user_id`, which has no cascade.
 - List-valued columns are `jsonb` arrays where Hibernate maps them (`puzzles`,
   `practice_sessions`), and `text[]` where only the worker and native SQL touch them
-  (`mistakes.tags`). See ADR 0011 (planned, S4).
+  (`mistakes.tags`). See ADR 0011.
 - Win-percentage columns are `double precision` (V5, V7). Hibernate maps them to `Double`.
 
 ## Migrations
@@ -41,7 +41,7 @@ Next migration: **V12**. Name it `V{n}__snake_case_description.sql`.
 
 ### users (V1)
 One row per chess.com username. A row is created on first sync or PGN upload. Until auth
-ships (Phase 8, ADR 0007), the username is the identity (ADR 0008, planned).
+ships (Phase 8, ADR 0007), the username is the identity (ADR 0008).
 
 | Column            | Type        | Notes |
 |-------------------|-------------|-------|
@@ -92,7 +92,7 @@ Indexes: `(user_id, played_at DESC)`, `(user_id, result)`, `(user_id, user_color
 
 ### synced_archives (V3)
 Records which chess.com monthly archives have been fully imported. Re-sync skips them, except
-the most recent one, which can still gain games (ADR 0009, planned).
+the most recent one, which can still gain games (ADR 0009).
 
 | Column      | Type        | Notes |
 |-------------|-------------|-------|
@@ -271,7 +271,7 @@ puzzle to box 1.
 Index: `(user_id, due_at)`.
 
 ### practice_sessions (V11)
-A completed practice session (ADR 0010, planned).
+A completed practice session (ADR 0010).
 
 | Column         | Type        | Notes |
 |----------------|-------------|-------|

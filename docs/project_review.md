@@ -236,7 +236,7 @@ delayed for retry can be claimed again before its delay has passed.
 ## 4. Stabilization plan (do before finishing Phase 6)
 
 There are six independent workstreams. Each one has its own acceptance checks, and each one should
-be its own commit or small series of commits. Order: S1 → S2 → S3 (done), then S4 (quick ADRs). After that, S5 and S6 go together: write the
+be its own commit or small series of commits. Order: S1 → S2 → S3 → S4 (all done). After that, S5 and S6 go together: write the
 failing test (S5) and then fix the bug (S6), starting with F14 and F16, which block Phase 6a.
 
 ### S1. Repository integrity — DONE (2026-11-29, merge `210f498`)
@@ -327,7 +327,14 @@ Original scope:
 **Accept when:** a grep for phase numbers and the table and endpoint lists match the code. Each fact
 lives in exactly one document.
 
-### S4. Retroactive ADRs for decisions already made
+### S4. Retroactive ADRs for decisions already made — DONE (2026-11-29)
+
+Written: ADRs 0008–0012. ADR 0002 got a dated note (no `jobs.py`; retention in Phase 7; F18).
+ADR 0012 found a provenance gap: `openings.json` has 114 openings of unrecorded origin, not the
+full Lichess dataset the plan names. Regenerating it from the source is a follow-up and needs a
+versioned re-classification (F9).
+
+Original scope:
 - ADR 0008: `?username=` query parameter as interim identity until auth (Phase 8 in the new order).
 - ADR 0009: `synced_archives` incremental sync.
 - ADR 0010: `practice_sessions` table.
