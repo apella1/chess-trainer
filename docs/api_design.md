@@ -105,7 +105,8 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 - `GameSummaryDto` fields: `id`, `playedAt`, `timeClass`, `timeControl`, `userColor`, `result`,
   `userRating`, `oppRating`, `oppUsername`, `eco`, `openingName`, `analysisStatus`.
 - `GameDetailDto` has the same fields, plus `termination`, `pgn`, and `moves[]`. `moves` is
-  filled only when `analysisStatus = done`.
+  filled when the game has a current analysis run, with that run's evals. A failed re-analysis
+  keeps showing the previous run.
 - Each element of `moves` is `{ ply, color, san, fenAfter, classification, winPctBefore,
   winPctAfter, winPctLoss, bestUci, isMistake }`.
 - Uploads are stored with `source = pgn_upload` and are deduplicated the same way as synced
@@ -162,7 +163,9 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 - `TrendsResponse` is `{ username, periods, trends[] }`. Each trend point is
   `{ period, type, count, totalMoves, ratePerHundred }`. Periods are calendar months by
   `played_at`.
-- Only the user's own moves are counted (`moves.color = games.user_color`).
+- Only the user's own moves are counted (`moves.color = games.user_color`), and only mistakes from
+  each game's current analysis run (`games.current_run_id`). A game counts as analyzed when it has
+  a current run.
 
 ### Practice sessions
 

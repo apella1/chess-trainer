@@ -62,8 +62,8 @@ class StatsService(
                 SELECT count(*) FROM moves mo
                 JOIN games g ON mo.game_id = g.id
                 WHERE g.user_id = ?
-                  AND g.analysis_status = 'done'
-                  AND mo.color = CASE WHEN g.user_color = 'white' THEN 'white' ELSE 'black' END
+                  AND g.current_run_id IS NOT NULL
+                  AND mo.color = g.user_color
                 """,
                 Int::class.java,
                 userId,
@@ -72,7 +72,7 @@ class StatsService(
         // Analyzed game count
         val analyzedGames =
             jdbcTemplate.queryForObject(
-                "SELECT count(*) FROM games WHERE user_id = ? AND analysis_status = 'done'",
+                "SELECT count(*) FROM games WHERE user_id = ? AND current_run_id IS NOT NULL",
                 Int::class.java,
                 userId,
             ) ?: 0
@@ -83,7 +83,8 @@ class StatsService(
 
         val normalizedPhase = if (phase.isNullOrBlank() || phase.equals("all", ignoreCase = true)) null else phase.lowercase()
 
-        // Mistakes grouped by type, phase, and move evaluation severity classification
+        // The user's own mistakes (F23: legacy rows include the opponent's) from each game's
+        // current analysis run (V12), grouped by type, phase, and severity classification.
         val rows =
             jdbcTemplate.queryForList(
                 """
@@ -92,9 +93,13 @@ class StatsService(
                        COALESCE(me.classification, 'mistake') as classification,
                        count(*) as cnt
                 FROM mistakes m
-                LEFT JOIN move_evals me ON m.move_eval_id = me.id
+                JOIN move_evals me ON m.move_eval_id = me.id
+                JOIN moves mo ON me.move_id = mo.id
+                JOIN games g ON m.game_id = g.id
                 WHERE m.user_id = ?
-                  AND (? IS NULL OR m.phase = ?)
+                  AND me.run_id = g.current_run_id
+                  AND mo.color = g.user_color
+                  AND (CAST(? AS text) IS NULL OR m.phase = ?)
                 GROUP BY m.type, m.phase, me.classification
                 ORDER BY m.type, m.phase
                 """,
@@ -182,20 +187,33 @@ class StatsService(
         val rows =
             jdbcTemplate.queryForList(
                 """
-            SELECT
-                to_char(g.played_at, 'YYYY-MM') as period,
-                COALESCE(m.type, 'other') as type,
-                count(m.id) as mistake_count,
-                count(DISTINCT mo.id) as move_count
-            FROM games g
-            JOIN moves mo ON mo.game_id = g.id
-                AND mo.color = CASE WHEN g.user_color = 'white' THEN 'white' ELSE 'black' END
-            LEFT JOIN mistakes m ON m.game_id = g.id
-            WHERE g.user_id = ?
-              AND g.analysis_status = 'done'
-              AND g.played_at IS NOT NULL
-            GROUP BY period, type
-            ORDER BY period DESC, mistake_count DESC
+            -- Moves and mistakes are counted separately and joined per period, so mistakes are not
+            -- multiplied by the number of moves in the game (F23). Both count the user's own
+            -- moves only, and mistakes only from each game's current run (V12).
+            WITH ug AS (
+                SELECT id, user_color, current_run_id, to_char(played_at, 'YYYY-MM') AS period
+                FROM games
+                WHERE user_id = ? AND current_run_id IS NOT NULL AND played_at IS NOT NULL
+            ),
+            mv AS (
+                SELECT ug.period, count(*) AS move_count
+                FROM ug JOIN moves mo ON mo.game_id = ug.id AND mo.color = ug.user_color
+                GROUP BY ug.period
+            ),
+            mk AS (
+                SELECT ug.period, COALESCE(m.type, 'other') AS type, count(*) AS mistake_count
+                FROM ug
+                JOIN mistakes m ON m.game_id = ug.id
+                JOIN move_evals me ON me.id = m.move_eval_id AND me.run_id = ug.current_run_id
+                JOIN moves mo ON mo.id = me.move_id AND mo.color = ug.user_color
+                GROUP BY ug.period, COALESCE(m.type, 'other')
+            )
+            SELECT mv.period,
+                   COALESCE(mk.type, 'other') AS type,
+                   COALESCE(mk.mistake_count, 0) AS mistake_count,
+                   mv.move_count
+            FROM mv LEFT JOIN mk ON mk.period = mv.period
+            ORDER BY mv.period DESC, mistake_count DESC
             """,
                 userId,
             )

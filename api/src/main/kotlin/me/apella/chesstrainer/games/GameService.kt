@@ -56,9 +56,12 @@ class GameService(
             gameRepository
                 .findById(id)
                 .orElseThrow { NotFoundException("Game $id not found") }
+        // Evals come from the game's current run only; older runs are history (V12). A failed
+        // re-analysis keeps the previous current run, so its evals are still shown.
+        val runId = game.currentRunId
         val moves =
-            if (game.analysisStatus == "done") {
-                gameRepository.findMovesWithEvals(id)
+            if (runId != null) {
+                gameRepository.findMovesWithEvals(id, runId)
             } else {
                 emptyList()
             }

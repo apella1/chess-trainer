@@ -48,7 +48,7 @@ interface GameRepository : JpaRepository<GameEntity, UUID> {
     fun countByUserId(userId: UUID): Long
 
     /**
-     * Fetch moves with their evals for a game, ordered by ply.
+     * Fetch moves with their evals from one analysis run (the game's current run), ordered by ply.
      */
     @Query(
         """
@@ -59,12 +59,13 @@ interface GameRepository : JpaRepository<GameEntity, UUID> {
             CASE WHEN me.classification IN ('inaccuracy', 'mistake', 'blunder') THEN true ELSE false END
         )
         FROM MoveEntity m
-        LEFT JOIN MoveEvalEntity me ON me.moveId = m.id
+        LEFT JOIN MoveEvalEntity me ON me.moveId = m.id AND me.runId = :runId
         WHERE m.gameId = :gameId
         ORDER BY m.ply
         """,
     )
     fun findMovesWithEvals(
         @Param("gameId") gameId: UUID,
+        @Param("runId") runId: UUID,
     ): List<MoveWithEval>
 }
