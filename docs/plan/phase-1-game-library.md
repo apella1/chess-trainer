@@ -36,8 +36,8 @@
 ## Acceptance checks
 - [x] Re-sync adds only new games (`SyncIntegrationTest`).
 - [x] Malformed or empty months are handled (`SyncIntegrationTest`).
-- [ ] A PGN with clock comments loads. This has been checked manually, but no test uses
-      `fixtures/pgn/clock_game.pgn` (S5).
+- [x] A PGN with clock comments loads (`PgnUploadIntegrationTest` uploads
+      `fixtures/pgn/clock_game.pgn`; worker `tests/test_clocks.py` checks clocks reach the moves).
 - [x] Testcontainers tests cover sync and idempotency with fixture JSON and no live network
       calls.
 
