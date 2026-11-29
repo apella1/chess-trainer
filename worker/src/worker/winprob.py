@@ -25,9 +25,11 @@ INACCURACY_THRESHOLD = 5.0
 MISTAKE_THRESHOLD = 10.0
 BLUNDER_THRESHOLD = 15.0
 
-# Skip classification for standard opening theory (first 10 plies unconditionally,
-# or beyond if conforming to ECO theory)
+# Opening window (ADR 0013, F24). A move in the ECO book is always `book`. Any other move in the
+# first OPENING_PLY_LIMIT plies is `book` only while it loses less than OPENING_FORGIVE_BELOW
+# win% points; a real mistake or blunder (for example, allowing mate) is classified normally.
 OPENING_PLY_LIMIT = 10
+OPENING_FORGIVE_BELOW = MISTAKE_THRESHOLD
 
 # Coefficient for the Lichess win-probability formula
 _CP_COEFF = 0.00368208
@@ -86,14 +88,16 @@ def classify_move(
     win_pct_after = centipawns_to_win_pct(eval_after_cp, mate_after)
     win_pct_loss = win_pct_before - win_pct_after
 
-    # Skip classification for opening theory moves:
-    # 1. First 10 plies unconditionally
-    # 2. Or if the move conforms to ECO book theory
-    if ply <= OPENING_PLY_LIMIT or (
+    # Opening theory (ADR 0013):
+    # 1. A move in the ECO book is always book.
+    # 2. Within the first OPENING_PLY_LIMIT plies, a move losing less than OPENING_FORGIVE_BELOW
+    #    is book (move-order freedom); a real mistake or blunder falls through and is classified.
+    in_eco_book = (
         board_before is not None
         and played_move is not None
         and is_book_move(board_before, played_move)
-    ):
+    )
+    if in_eco_book or (ply <= OPENING_PLY_LIMIT and win_pct_loss < OPENING_FORGIVE_BELOW):
         return MoveClassification("book", win_pct_before, win_pct_after, win_pct_loss)
 
     if played_is_best:

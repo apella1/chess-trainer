@@ -17,7 +17,7 @@ given rating, to tag mistakes that are typical for the user's band.
 - A move counts as book if the position and move appear in the data
   (`winprob.classify_move` → `book`).
 - If the file is missing, the worker logs a warning and continues; only the first 10 plies are
-  then treated as book.
+  then treated as book (and only for small losses, ADR 0013).
 
 **Maia:**
 - Optional. It is used only if `MAIA_WEIGHTS_PATH` points to a weights file and `LC0_PATH`

@@ -240,7 +240,8 @@ container pattern in `IntegrationTestBase`.
   analyzed accounts (for example, `hanging_piece` 13,687 → 6,521 for dutchy_82).
 - **Fixed 2026-11-29** together with F9. `AnalysisRunReadersIntegrationTest` covers all three.
 
-**F24. Opening blunders are never flagged.** (Found in S5.) `winprob.classify_move` treats every
+**F24. Opening blunders are never flagged.** (Found in S5. **Fixed 2026-11-29, ADR 0013:** the
+window forgives only losses below `OPENING_FORGIVE_BELOW`; classifier `5`.) `winprob.classify_move` treats every
 move up to ply 10 (`OPENING_PLY_LIMIT`) as `book`, whatever it costs. In `fixtures/pgn/simple_game.pgn`,
 `3...Nf6??` allows mate in one, but it is `book`. Early tactical blunders, which are common at
 1100, are never mistakes, puzzles, or review moments. A fix changes classification, so it needs a

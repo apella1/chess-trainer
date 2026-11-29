@@ -60,6 +60,12 @@ def test_results_do_not_depend_on_the_previous_game(stockfish):
     assert again == expected
 
 
+def test_opening_blunder_is_flagged_with_real_engine():
+    """F24 / ADR 0013: 3...Nf6?? (allows Qxf7#) is a blunder, not book, inside the opening window."""
+    moves = {m["ply"]: m for m in json.loads(expected_path("simple_game").read_text())["moves"]}
+    assert (moves[6]["san"], moves[6]["classification"]) == ("Nf6", "blunder")
+
+
 def test_middlegame_fixture_records_only_the_users_errors():
     """Guards the fixture itself: errors after the book window, all on the user's side."""
     expected = json.loads(expected_path("middlegame_errors").read_text())

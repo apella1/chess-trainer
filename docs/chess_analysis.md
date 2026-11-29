@@ -37,7 +37,7 @@ The checks run in this order, and the first match wins:
 
 | Classification | Rule |
 |---|---|
-| `book` | `ply ≤ OPENING_PLY_LIMIT` (10), **or** the move is in the ECO book for that position (`eco.is_book_move`) |
+| `book` | The move is in the ECO book for that position (`eco.is_book_move`), **or** `ply ≤ OPENING_PLY_LIMIT` (10) **and** `win_pct_loss < OPENING_FORGIVE_BELOW` (10). Larger losses in the window are classified normally (ADR 0013, F24) |
 | `best` | The played move equals the engine's best move |
 | `good` | `win_pct_loss < INACCURACY_THRESHOLD` (5) |
 | `inaccuracy` | `< MISTAKE_THRESHOLD` (10) |
@@ -98,7 +98,7 @@ type.
 | `rating_characteristic` | Optional. Maia (lc0 plus weights) predicts the same move, so it is typical for the rating band. Skipped silently if Maia is not installed |
 
 `reclassify.py` re-runs these rules on the mistakes of the run being built, before it completes.
-Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION` (now `4`),
+Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION` (now `5`),
 which is stored on every run; re-analysis then adds a new run (F9). Version history is in the
 comment on that constant.
 

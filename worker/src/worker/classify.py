@@ -57,8 +57,9 @@ TIME_PRESSURE_PCT = 0.10
 #          "2" = user's own moves only, with missed opportunities (F14 fix);
 #          "3" = back_rank checked before missed_check, so it can match (F17);
 #          "4" = engine reset (ucinewgame) before every analysis, so results do not depend on the
-#                previous game (F25). This constant versions the worker's derivation as a whole.
-CLASSIFIER_VERSION = "4"
+#                previous game (F25). This constant versions the worker's derivation as a whole;
+#          "5" = opening window forgives only losses below OPENING_FORGIVE_BELOW (F24, ADR 0013).
+CLASSIFIER_VERSION = "5"
 
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).

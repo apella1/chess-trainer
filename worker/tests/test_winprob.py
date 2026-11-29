@@ -4,7 +4,13 @@ Unit tests for winprob.py — centipawn to win probability and move classificati
 These tests are pure: no database, no engine, no network.
 """
 
+import chess
+import pytest
+
 from worker.winprob import (
+    MISTAKE_THRESHOLD,
+    OPENING_FORGIVE_BELOW,
+    OPENING_PLY_LIMIT,
     centipawns_to_win_pct,
     classify_move,
     determine_phase,
@@ -97,24 +103,41 @@ class TestClassifyMove:
         assert result.classification == "good"
         assert result.win_pct_loss < 5.0
 
-    def test_opening_book(self):
-        """Moves in the opening (plies 1-10) should be classified as 'book'."""
-        result = classify_move(
-            eval_before_cp=100, eval_after_cp=-500,
-            mate_before=None, mate_after=None,
-            played_is_best=False, ply=5,
-        )
+    # F24 / ADR 0013: inside the opening window a non-ECO move is forgiven (book) only while it
+    # loses less than OPENING_FORGIVE_BELOW; real mistakes and blunders are classified normally.
+    def test_small_opening_loss_is_book(self):
+        result = classify_move(0, -20, None, None, False, 5)  # about 1.8 win% points
+        assert result.win_pct_loss < OPENING_FORGIVE_BELOW
         assert result.classification == "book"
 
-    def test_ply_10_is_book(self):
-        """Ply 10 is still in the opening."""
-        result = classify_move(100, -500, None, None, False, 10)
+    def test_opening_blunder_is_flagged(self):
+        result = classify_move(100, -500, None, None, False, 5)
+        assert result.classification == "blunder"
+
+    def test_allowing_mate_in_the_opening_is_a_blunder(self):
+        """simple_game.pgn 3...Nf6?? allows mate in one: it must not be book."""
+        result = classify_move(30, None, None, -1, False, 6)
+        assert result.classification == "blunder"
+
+    @pytest.mark.parametrize("ply", [1, OPENING_PLY_LIMIT])
+    def test_window_edges_forgive_small_losses(self, ply):
+        assert classify_move(0, -20, None, None, False, ply).classification == "book"
+
+    def test_loss_at_the_forgiveness_threshold_is_classified(self):
+        cp = next(c for c in range(0, 2000) if 50.0 - centipawns_to_win_pct(-c) >= OPENING_FORGIVE_BELOW)
+        result = classify_move(0, -cp, None, None, False, 5)
+        assert result.classification == "mistake"
+
+    def test_after_the_window_small_losses_are_good_not_book(self):
+        assert classify_move(0, -20, None, None, False, OPENING_PLY_LIMIT + 1).classification == "good"
+
+    def test_eco_book_move_is_book_whatever_the_loss(self):
+        board = chess.Board()
+        result = classify_move(0, -500, None, None, False, 1, board, chess.Move.from_uci("e2e4"))
         assert result.classification == "book"
 
-    def test_ply_11_is_not_book(self):
-        """Ply 11 is past the opening theory."""
-        result = classify_move(100, -500, None, None, False, 11)
-        assert result.classification != "book"
+    def test_opening_window_is_forgiving_only_below_mistake(self):
+        assert OPENING_FORGIVE_BELOW == MISTAKE_THRESHOLD
 
 
 class TestIsMistake:
