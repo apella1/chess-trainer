@@ -114,6 +114,7 @@ def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] |
                     SELECT id FROM analysis_jobs
                     WHERE  status = 'pending'
                       AND  attempts < max_attempts
+                      AND  created_at <= now()  -- retry delay (fail_job) has passed (F18)
                     ORDER BY
                         CASE kind
                             WHEN %s THEN 1

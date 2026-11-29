@@ -73,3 +73,29 @@ def test_claim_job_passes_the_chosen_order(monkeypatch):
     assert captured["params"] == ("inst-1", *db.CLAIM_KIND_ORDER["review_slot"])
     db.claim_job("inst-1")
     assert captured["params"] == ("inst-1", *db.CLAIM_KIND_ORDER["normal"])
+
+
+def test_claim_skips_jobs_whose_retry_delay_has_not_passed(monkeypatch):
+    """F18: fail_job delays a retry by moving created_at into the future; the claim must honour it."""
+    captured: dict = {}
+
+    class _Conn:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params):
+            captured["sql"] = " ".join(sql.split())
+
+            class _R:
+                def fetchone(self):
+                    return None
+
+            return _R()
+
+    monkeypatch.setattr(db, "get_conn", lambda: _Conn())
+    db.claim_job("inst-1")
+    where = captured["sql"].split("WHERE status = 'pending'")[1].split("ORDER BY")[0]
+    assert "created_at <= now()" in where

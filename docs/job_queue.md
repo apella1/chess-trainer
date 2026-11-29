@@ -34,7 +34,7 @@ SET    status = 'running', locked_by = :instance_id, locked_at = now(),
        attempts = attempts + 1, started_at = now()
 WHERE  id = (
     SELECT id FROM analysis_jobs
-    WHERE  status = 'pending' AND attempts < max_attempts
+    WHERE  status = 'pending' AND attempts < max_attempts AND created_at <= now()
     ORDER  BY CASE kind WHEN :k1 THEN 1 WHEN :k2 THEN 2 WHEN :k3 THEN 3 ELSE 4 END,
               CASE WHEN kind = 'review_game' THEN created_at END DESC NULLS LAST,
               created_at
@@ -61,9 +61,7 @@ RETURNING *;
   analyzed games are reviewed before an old backlog.
 - The counter (`main.ClaimPolicy`) lives in memory and resets when the worker restarts. Order is a
   preference, never a filter: if no job of the preferred kind is pending, the next kind runs.
-
-> **Known gap:** the claim does not check `created_at <= now()`. A job delayed for retry (below) is
-> ordered last within its kind but can still be claimed before its delay has passed (S6).
+- `created_at <= now()` skips jobs whose retry delay (below) has not passed yet (F18).
 
 ## Reaper
 
@@ -92,8 +90,9 @@ handler raises an exception:
 | 2 | Back to `pending`, delayed 5 minutes |
 | 3 (= `max_attempts`) | `failed`, with `last_error` recorded |
 
-The delay works by setting `created_at = now() + delay`. A missing handler (`NotImplementedError`)
-fails immediately and is not retried.
+The delay works by setting `created_at = now() + delay`, and the claim only takes jobs with
+`created_at <= now()`. A side effect is that a retried job loses its original creation time. A
+missing handler (`NotImplementedError`) fails immediately and is not retried.
 
 ## Job Kinds
 

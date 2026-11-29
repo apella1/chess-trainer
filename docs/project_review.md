@@ -188,6 +188,10 @@ the schedule. Covered by `PuzzleAttemptIntegrationTest`.
 **F18. Retry backoff is ineffective.** The claim query never checks `created_at <= now()`, so a job
 delayed for retry can be claimed again before its delay has passed.
 
+**F18 status: fixed 2026-11-29.** The claim requires `created_at <= now()`. This mattered more after
+F21: reviews are claimed newest first, so a delayed review sorted to the front and was retried at
+once.
+
 **F19. Conflicts return 500.** `GlobalExceptionHandler` has no mapping for
 `IllegalStateException`. "Puzzle already attempted" and "game not analyzed yet" should return 409.
 
