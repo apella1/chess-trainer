@@ -3,7 +3,7 @@
 ## Principles
 
 - Tests run without live external services. No chess.com API calls, no live Ollama, no
-  network in CI.
+  network.
 - Fixtures live in `fixtures/`. Fixture PGN files, chess.com JSON responses, and expected
   analysis outputs are committed to the repo.
 - Tests are deterministic. Engine tests use low depth (5) and known fixture positions so
@@ -84,18 +84,18 @@ A shell script in `scripts/smoke_test.sh` that:
 5. Asserts a `game_reviews` row exists for each game
 6. Exits 0 on success, 1 on failure
 
-This is run manually before declaring a phase complete. It is not part of CI by default
-because it requires Ollama on the host.
+This is run manually before declaring a phase complete, because it requires Ollama on the host.
 
-## CI
+## Verification Is Local (no CI)
 
-GitHub Actions runs on every push to `main` and on every pull request:
+By owner decision (2026-11-29), the project has **no hosted CI**. Verification happens locally with
+the same containerized targets (ADR 0006), which need only Docker and Make:
 - `make test`: API Testcontainers tests, worker pytest (unit + engine at low depth), web Vitest
 - `make lint`: ktlint, ruff, eslint + `tsc -b`
 
-Both run in containers (ADR 0006). The workflow is `.github/workflows/ci.yml`.
+Run both before every phase or workstream sign-off (AGENTS rule 7). Do not add a CI workflow
+without asking the owner first.
 
-The smoke test is not in CI because it requires a GPU host with Ollama.
 
 ## Fixtures
 

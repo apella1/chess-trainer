@@ -190,7 +190,6 @@ delayed for retry can be claimed again before its delay has passed.
 **F12. Missing test infrastructure the plan promised.**
 - No Vitest or Testing Library in `web/`. The BOM puts it in Phase 1.
 - No `scripts/smoke_test.sh`.
-- No CI workflow.
 - No `test_db.py` for claim, reaper, and backoff.
 - No local Stockfish for `@pytest.mark.engine` tests.
 
@@ -266,8 +265,8 @@ Verified on Docker Desktop (macOS):
 - `make backup` produced a 95 MB dump of the live database (28,449 games). `pg_restore --list`
   reads it back with data for all 15 tables.
 - Not verified: `make clean`'s refusal (agent sandbox correctly blocks running it; owner should run
-  `make clean` once without `CONFIRM` and see it refuse), and the CI workflow (runs after the next
-  push).
+  `make clean` once without `CONFIRM` and see it refuse), and hosted CI, which
+  was later removed at the owner's request (local verification only).
 
 Findings for later workstreams:
 - No worker test is marked `engine` yet, so Stockfish was never the reason engine tests were not
@@ -288,7 +287,7 @@ Original scope:
   tag, and align Python to 3.12.
 - Add Vitest and Testing Library to `web/`, plus one smoke test. This needs a short ADR, or a note
   that the BOM already lists them.
-- Add a CI workflow that runs `make test` and `make lint`.
+- ~~Add a CI workflow.~~ Added and then removed: the owner wants local verification only.
 
 **Accept when:** a clean machine with only Docker and Make can run `make test` and `make lint`, and
 both pass.

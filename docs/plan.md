@@ -165,7 +165,6 @@ chess-trainer/
 ├── Makefile                  # up/down/logs, containerized test/lint, backup, guarded clean
 ├── docker-compose.yml
 ├── .env.example
-├── .github/workflows/ci.yml
 ├── docs/
 │   ├── plan.md               # this file
 │   ├── plan/                 # one file per phase (template: project_review.md §6)

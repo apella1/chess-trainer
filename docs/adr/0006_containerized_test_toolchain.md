@@ -28,7 +28,7 @@ fixture-based tests.
 - **`make test-local` and `make lint-local`** keep the faster host-toolchain path for developers
   who have the right versions installed. They are a convenience and do not count as phase
   verification.
-- CI runs the canonical targets.
+- There is no hosted CI (owner decision, 2026-11-29). Verification runs these targets locally.
 
 ## Rationale
 - Reproducible: the same versions run in tests and in production images.

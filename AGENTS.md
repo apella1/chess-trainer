@@ -253,8 +253,9 @@ repositories. One commit may change the API, the worker, and the web app togethe
 - **Commands that are safe without asking:** reading files, `make test`, `make lint`,
   `make backup`, `docker compose up --build`, `docker compose logs`, `docker compose restart <svc>`, and
   read-only `psql` queries.
-  **Commands that always need approval:** anything in rule 11, `git push`, history rewrites, and
-  installing system packages.
+  **Commands that always need approval:** anything in rule 11, `git push`, history rewrites,
+  installing system packages, and adding hosted CI or any other external service (verification is
+  local only).
 
 ## 6. Reporting
 
