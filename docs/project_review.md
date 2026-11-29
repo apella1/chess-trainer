@@ -422,13 +422,18 @@ by an ADR.
 - Generate `fixtures/expected/*.json` at depth 5 and add `test_analysis.py` (engine-marked) to
   close Phase 2.
 - Add `test_puzzles.py` for the uniqueness, decided-position, and dedup filters (Phase 3).
-- Add `test_llm.py` with recorded valid output and deliberately corrupted output (Phase 4).
+- ~~Add `test_llm.py`~~: done in S6 as `test_llm_validation.py` (F7).
 - Add `test_db.py` (db-marked) for the claim, reaper, and backoff behaviour.
 - Install Stockfish locally or run engine tests in the worker container. Document which one.
 
 **Accept when:** the acceptance checks for Phases 2–4 pass as written.
 
-### S6. Correctness fixes in built code
+### S6. Correctness fixes in built code — DONE (2026-11-29)
+
+All items below are fixed, each with a test that fails without the fix. Found and fixed along the
+way: F21 (pipeline priority), F22 (integration test database), F23 (stats counted the wrong
+mistakes). V12 was applied to the live database after a backup. Still open, not part of S6: the
+Redux store is configured but never provided; Maia in Docker needs approval for lc0 in the image.
 
 In priority order. Fixes that touch live data use additive migrations and take a backup first
 (AGENTS rule 11).

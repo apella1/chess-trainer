@@ -79,8 +79,8 @@ See `docs/architecture_overview.md` for details.
 ## Build Status
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
-Current work is the stabilization plan in [docs/project_review.md](docs/project_review.md) §4: S1–S4
-are done, and S5 and S6 come next. After that comes [Phase 6a](docs/plan/phase-6a-practice-sessions.md).
+Current work is the stabilization plan in [docs/project_review.md](docs/project_review.md) §4: S1–S4 and S6
+are done, and S5 (test debt) comes next. After that comes [Phase 6a](docs/plan/phase-6a-practice-sessions.md).
 
 | Phase | Highlights |
 |---|---|
