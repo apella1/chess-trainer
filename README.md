@@ -70,6 +70,7 @@ See `docs/architecture_overview.md` for details.
 | [docs/testing_strategy.md](docs/testing_strategy.md) | Testing approach per service |
 | [docs/local_development.md](docs/local_development.md) | Dev environment setup |
 | [docs/adr/](docs/adr/) | Architecture Decision Records |
+| [docs/project_review.md](docs/project_review.md) | Current review, stabilization workstreams (S1–S6), and roadmap decisions |
 
 ## Build Status
 

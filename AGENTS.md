@@ -44,10 +44,8 @@ Then either fix the doc in the same change (if the code is clearly correct) or a
 | `fixtures/` | PGNs and expected outputs for tests | Rule 6 |
 | `docs/` | Plan, phase files, topic docs, ADRs | §4 |
 
-> **Known issue (until resolved by stabilization workstream S1):** `web/` is currently a separate
-> git repository recorded as a gitlink with no `.gitmodules`. Web changes need a commit inside
-> `web/` **and** a `feat(web): bump submodule ...` commit in the root. Never assume a fresh clone
-> contains `web/` sources.
+`web/` is part of this repository (ADR 0005). Do not reintroduce submodules or nested git
+repositories. One commit may change the API, the worker, and the web app together.
 
 ---
 

@@ -26,9 +26,10 @@ this project.
 - Keeping history (rather than copying files) preserves `git log -- web/` and blame.
 
 ## Consequences
-- Run `git log --follow` on web files, or browse the merge commit's second parent, for history
-  from before the merge. Old "bump submodule" commits in the root now point to commits that
-  live in this repository's history.
+- Path-based history does not cross the subtree prefix. For web history from before the merge,
+  look at the merge's second parent with the path minus its `web/` prefix, for example
+  `git log 210f498^2 -- src/pages/SessionsPage.tsx`. Use `git log -- web/...` for history after
+  the merge.
 - The old standalone web remote is no longer pushed to. Leave it archived; do not delete it.
 - Contributors with an existing checkout must remove the nested `web/.git` directory (or re-clone)
   after pulling the merge.
