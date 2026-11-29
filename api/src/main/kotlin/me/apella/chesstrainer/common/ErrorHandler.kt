@@ -20,6 +20,11 @@ class NotFoundException(
     message: String,
 ) : RuntimeException(message)
 
+/** The request conflicts with the resource's current state (HTTP 409). */
+class ConflictException(
+    message: String,
+) : RuntimeException(message)
+
 @RestControllerAdvice
 class GlobalExceptionHandler {
     private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
@@ -34,6 +39,20 @@ class GlobalExceptionHandler {
                 status = 404,
                 error = "Not Found",
                 message = ex.message ?: "Resource not found",
+                path = request.requestURI,
+            ),
+        )
+
+    @ExceptionHandler(ConflictException::class)
+    fun handleConflict(
+        ex: ConflictException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.CONFLICT).body(
+            ApiError(
+                status = 409,
+                error = "Conflict",
+                message = ex.message ?: "Conflict with current state",
                 path = request.requestURI,
             ),
         )

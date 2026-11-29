@@ -50,7 +50,9 @@ class PuzzleService(
     }
 
     /**
-     * Record a puzzle attempt. Idempotent per user — one attempt per puzzle per user.
+     * Record a puzzle attempt and update the Leitner schedule.
+     * Repeat attempts are expected (spaced-repetition re-reviews): every attempt is kept as
+     * history, and each one moves the schedule (F16).
      */
     @Transactional
     fun recordAttempt(
@@ -62,14 +64,8 @@ class PuzzleService(
             userService.findByUsername(username)
                 ?: throw NotFoundException("User $username not found")
 
-        val puzzle =
-            puzzleRepository
-                .findById(puzzleId)
-                .orElseThrow { NotFoundException("Puzzle $puzzleId not found") }
-
-        // Check if already attempted
-        if (attemptRepository.countByPuzzleIdAndUserId(puzzleId, user.id!!) > 0) {
-            throw IllegalStateException("Puzzle already attempted")
+        if (!puzzleRepository.existsById(puzzleId)) {
+            throw NotFoundException("Puzzle $puzzleId not found")
         }
 
         val attempt =

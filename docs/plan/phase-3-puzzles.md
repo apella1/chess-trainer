@@ -35,4 +35,5 @@
 - [x] Attempts persist.
 - [ ] No puzzle comes from a decided position. Implemented but untested (S5).
 - [x] Puzzles come only from the user's own mistakes, with the user to move (fixed `dc39e31`).
-- [ ] A puzzle can be attempted more than once. Repeat attempts are rejected (F16, S6).
+- [x] A puzzle can be attempted more than once, and each attempt moves the Leitner schedule
+      (fixed F16; `PuzzleAttemptIntegrationTest`).

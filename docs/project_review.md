@@ -166,6 +166,9 @@ or `timeClass` is set.
 - The Leitner schedule therefore never moves past the first update.
 - Every due re-review fails when it is recorded, so spaced repetition (Phase 6a) cannot work.
 
+**F16 status: fixed 2026-11-29.** The check is removed; every attempt is kept as history and moves
+the schedule. Covered by `PuzzleAttemptIntegrationTest`.
+
 **F17. `back_rank` is unreachable.** The rule requires the best move to give check, and
 `missed_check` is tested earlier with that same condition, so it always matches first.
 
@@ -174,6 +177,14 @@ delayed for retry can be claimed again before its delay has passed.
 
 **F19. Conflicts return 500.** `GlobalExceptionHandler` has no mapping for
 `IllegalStateException`. "Puzzle already attempted" and "game not analyzed yet" should return 409.
+
+**F19 status: fixed 2026-11-29.** A new `ConflictException` maps to 409, and `ReviewService` uses it.
+`IllegalStateException` deliberately stays 500, because Kotlin `check()` throws it for real bugs.
+
+**F22. Integration tests could hit an unmigrated database.** (Found while fixing F16.) The base
+class restarted the Postgres container per test class while Spring reused the cached context, so a
+second class sharing that context saw an empty database. Fixed with the Testcontainers singleton
+container pattern in `IntegrationTestBase`.
 
 **F20. Analysis status and history.**
 - `games.analysis_status` is never set to `failed`, so a failed analysis stays `running`.
@@ -385,7 +396,7 @@ In priority order. Fixes that touch live data use additive migrations and take a
    - Filter facts and puzzles by user colour.
    - Existing rows: deactivate the wrong puzzles (`active = false`) instead of deleting them,
      and re-derive mistakes through versioned re-analysis.
-2. **F16 and F19: allow repeat attempts and map conflicts to 409.** Unblocks Phase 6a.
+2. **F16 and F19: allow repeat attempts and map conflicts to 409.** **Done** (2026-11-29).
 3. **F9 and F20: version derived data.**
    - Add a classifier version (additive migration).
    - Re-analysis adds a run instead of deleting.

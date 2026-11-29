@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.reviews
 
+import me.apella.chesstrainer.common.ConflictException
 import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.games.GameRepository
 import me.apella.chesstrainer.jobs.JobService
@@ -28,7 +29,7 @@ class ReviewService(
                 .orElseThrow { NotFoundException("Game $gameId not found") }
 
         if (game.analysisStatus != "done") {
-            throw IllegalStateException("Game $gameId has not been analyzed yet")
+            throw ConflictException("Game $gameId has not been analyzed yet")
         }
 
         jobService.enqueueReview(game.userId, gameId)

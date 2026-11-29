@@ -51,9 +51,4 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
 }
 
 @Repository
-interface PuzzleAttemptRepository : JpaRepository<PuzzleAttemptEntity, UUID> {
-    fun countByPuzzleIdAndUserId(
-        puzzleId: UUID,
-        userId: UUID,
-    ): Long
-}
+interface PuzzleAttemptRepository : JpaRepository<PuzzleAttemptEntity, UUID>

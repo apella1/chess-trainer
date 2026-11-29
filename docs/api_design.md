@@ -47,11 +47,9 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | Exception | Status |
 |---|---|
 | `NotFoundException` | 404 |
+| `ConflictException` | 409 (the request conflicts with current state, for example a review for an unanalyzed game) |
 | `IllegalArgumentException` | 400 |
 | anything else | 500, with the generic message "An unexpected error occurred" |
-
-> **Known gap (S6):** `IllegalStateException` is not mapped, so conflicts such as "Puzzle already
-> attempted" and "Game has not been analyzed yet" come back as 500 instead of 409.
 
 ## Endpoints
 
@@ -136,16 +134,16 @@ These counts cover all users.
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source }`. The solution is
   withheld until it is requested.
 - Recording an attempt also updates the Leitner schedule (`review_schedule`).
-
-> **Known gap (S6, F16):** a second attempt at the same puzzle is rejected (500, "Puzzle already
-> attempted"), which blocks spaced-repetition re-reviews.
+- A puzzle can be attempted any number of times. Every attempt is kept, and each one moves the
+  schedule. `/next` still offers only puzzles the user has never attempted; re-reviews come from
+  `/api/sessions/today`.
 
 ### Reviews
 
 | Method | Path | Response |
 |---|---|---|
 | GET | `/api/games/{gameId}/review` | `ReviewDto`, or 204 if no review exists yet |
-| POST | `/api/games/{gameId}/review/regenerate` | `202` `{ message }`. Enqueues `review_game` with `{"regenerate": true}` |
+| POST | `/api/games/{gameId}/review/regenerate` | `202` `{ message }`. Enqueues `review_game` with `{"regenerate": true}`. `409` if the game is not analyzed yet |
 
 `ReviewDto` is `{ id, gameId, model, promptVersion, reviewText, reviewJson, validationStatus,
 createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.

@@ -4,13 +4,13 @@
 and see their history and weakness trends.
 **Depends on:** Phases 3 and 5, and the stabilization fixes for F14 and F16 (S6).
 **Status:** in progress. Scheduling, the trends endpoint, and the history exist. The session flow is a
-placeholder, and repeat attempts are blocked (F16).
+placeholder. Repeat attempts now work (F16 fixed).
 
 ## Deliverables
 - **DB:** V11 `review_schedule` and `practice_sessions` (exists).
 - **API:**
-  - 5-box Leitner scheduling, updated on every attempt (exists). Repeat attempts must be allowed
-    (F16).
+  - 5-box Leitner scheduling, updated on every attempt, including repeat attempts (exists;
+    F16 fixed).
   - `GET /api/sessions/today`, `POST /api/sessions`, and `GET /api/sessions` (exist).
   - `GET /api/stats/trends`: rate per 100 user moves per type per month (exists).
 - **Web:**
