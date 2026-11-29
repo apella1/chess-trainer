@@ -133,8 +133,8 @@ host has JDK 17 and no Gradle toolchain resolver. Stockfish is not installed on 
 **F14. Opponent errors are treated as the user's mistakes.** (`analysis.py`, `puzzles.py`, `facts.py`)
 - `analysis.py` writes a `mistakes` row for inaccuracies and worse by **both** colours, always
   with `kind = 'mistake'`. No `missed_opportunity` row is ever produced.
-- **Weakness and trend stats are not affected**, because their SQL filters
-  `moves.color = games.user_color`.
+- ~~Weakness and trend stats are not affected~~. **Wrong** (corrected 2026-11-29, see F23): only
+  the move count filtered by colour. The mistake counts did not.
 - **Review facts are affected.** The top 5 mistakes can include the opponent's moves, so the LLM
   may present the opponent's blunder as the user's key moment.
 - **Puzzles are affected.** Opponent errors become puzzles in which the user plays the opponent's
@@ -197,6 +197,27 @@ container pattern in `IntegrationTestBase`.
   with plan decision 7. This is related to F9.
 - Two smaller gaps: `LC0_PATH` and `MAIA_WEIGHTS_PATH` are not passed through Compose, and the
   Redux store is configured but never provided.
+
+**F9 and F20 status: fixed 2026-11-29 (V12).**
+- `analysis_runs.classifier_version` (`classify.CLASSIFIER_VERSION`, now `2`) and
+  `games.current_run_id` (backfilled).
+- Re-analysis adds a run; nothing is deleted. Crashed partial runs are marked `failed`.
+- `analysis_status = 'failed'` when the latest attempt fails. The previous current run stays
+  readable.
+- Every reader uses the current run. V12 was rehearsed on a restore of the 2026-11-29 backup:
+  6,668 games backfilled in about 0.4 s, with no mismatches.
+- Still open from F20: `LC0_PATH` and `MAIA_WEIGHTS_PATH` are not passed through Compose, and the
+  Redux store is never provided.
+
+**F23. Weakness and trend stats counted the wrong mistakes.** (Found while fixing F9.)
+- Weaknesses counted every `mistakes` row for the user, including legacy opponent rows.
+- Trends joined each mistake against every user move in the game, multiplying counts by the
+  number of moves.
+- The weaknesses query also failed with no `phase` filter ("could not determine data type of
+  parameter"), because the null parameter had no type.
+- Measured on the 2026-11-29 backup: weakness counts were about **2x** the true values for both
+  analyzed accounts (for example, `hanging_piece` 13,687 → 6,521 for dutchy_82).
+- **Fixed 2026-11-29** together with F9. `AnalysisRunReadersIntegrationTest` covers all three.
 
 ### Medium (toolchain and operations)
 
@@ -401,10 +422,7 @@ In priority order. Fixes that touch live data use additive migrations and take a
    - Existing rows: deactivate the wrong puzzles (`active = false`) instead of deleting them,
      and re-derive mistakes through versioned re-analysis.
 2. **F16 and F19: allow repeat attempts and map conflicts to 409.** **Done** (2026-11-29).
-3. **F9 and F20: version derived data.**
-   - Add a classifier version (additive migration).
-   - Re-analysis adds a run instead of deleting.
-   - Set `analysis_status = failed` on final failure.
+3. **F9 and F20: version derived data.** **Done** (2026-11-29, V12), together with F23.
 4. **F7: LLM validation to spec.** Remove the nested retry, and pass best SAN instead of UCI in the
    facts.
 5. **F8:** take `REVIEW_PROMPT_VERSION` from a single source. **F18:** add the `created_at <= now()`
