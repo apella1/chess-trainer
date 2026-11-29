@@ -6,7 +6,7 @@
 FROM node:22-slim
 
 # Install pnpm as root before switching users
-RUN npm install -g pnpm@9
+RUN npm install -g pnpm@10.28.2
 
 # Create the working directory and give ownership to the node user.
 # Must be done as root before USER is set.
