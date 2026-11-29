@@ -201,7 +201,14 @@ There are six independent workstreams. Each one has its own acceptance checks, a
 be its own commit or small series of commits. The suggested order is S1 → S2 → S3, then S4, S5,
 and S6 in any order.
 
-### S1. Repository integrity
+### S1. Repository integrity — DONE (2026-11-29, merge `210f498`)
+
+Verified: a fresh clone run as an isolated Compose project (Postgres on tmpfs) built every image.
+All services reported healthy, Flyway applied V1–V11 to an empty database, `/api/status`
+returned ok for the api, database, and worker, and the web app served its pages and proxied
+`/api/*`. Ollama was down only because it was not running on the host. The leftover `swarm-*`
+worktrees are still open and need owner approval to remove.
+
 - Fold `web/` into the monorepo with `git subtree add --prefix=web <web-repo> main`. This keeps
   the web history.
 - ADR 0005 records the decision: "web lives in the monorepo; no submodules."
