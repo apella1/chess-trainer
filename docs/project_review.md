@@ -118,10 +118,18 @@ host has JDK 17 and no Gradle toolchain resolver. Stockfish is not installed on 
 - Tenacity's 3 retries sit inside a 3-pass loop, so one review can call Ollama up to 9 times.
   The doc says 3.
 
+**F7 status: fixed 2026-11-29 (`64a1092`).** All five rules are implemented, with per-ply SAN and
+better-move checks, best SAN in the facts, and at most 3 Ollama calls. The prompt is now `v3`.
+`tenacity` was removed, since it is no longer used.
+
 **F8. The `REVIEW_PROMPT_VERSION` default is overridden in Docker.**
 - `config.py` defaults to `v2`, but `docker-compose.yml` and `.env.example` default to `v1`.
 - Under Compose, reviews are stamped `v1` even though they use the v2 prompt from commit
   `8e0bf5b`. Versioning is silently wrong.
+
+**F8 status: fixed 2026-11-29 (`1fa5c47`).** The version is the code constant
+`llm.REVIEW_PROMPT_VERSION`, and the env var is gone. The 20 live reviews stamped `v1` (made by
+the v2 prompt) are left as they are.
 
 **F9. Derived-data versioning is incomplete.**
 - `reclassify.py` updates `mistakes` in place with no classifier version recorded.
@@ -423,9 +431,8 @@ In priority order. Fixes that touch live data use additive migrations and take a
      and re-derive mistakes through versioned re-analysis.
 2. **F16 and F19: allow repeat attempts and map conflicts to 409.** **Done** (2026-11-29).
 3. **F9 and F20: version derived data.** **Done** (2026-11-29, V12), together with F23.
-4. **F7: LLM validation to spec.** Remove the nested retry, and pass best SAN instead of UCI in the
-   facts.
-5. **F8:** take `REVIEW_PROMPT_VERSION` from a single source. **F18:** add the `created_at <= now()`
+4. **F7: LLM validation to spec.** **Done** (2026-11-29).
+5. **F8:** take `REVIEW_PROMPT_VERSION` from a single source. **Done** (2026-11-29). **F18:** add the `created_at <= now()`
    check to the claim.
 6. **F15:** filtered paging totals. **F17:** check `back_rank` before `missed_check`. Pass the LC0
    and MAIA variables through Compose.
