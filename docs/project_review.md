@@ -432,7 +432,21 @@ Original scope:
 **Accept when:** every table, dependency, and service in the code is either in `plan.md` or covered
 by an ADR.
 
-### S5. Test debt for the completed phases
+### S5. Test debt for the completed phases — DONE (2026-11-29), one Phase 4 check open
+
+Added: `test_analysis.py` with real Stockfish against `fixtures/expected/` (plus the new fixture
+`middlegame_errors.pgn` and `scripts/update_fixtures.sh`), `test_puzzles.py`, `test_db.py` with
+`make test-worker-db` (throwaway Postgres; owner chose plain-SQL schema setup),
+`PgnUploadIntegrationTest`, and `test_clocks.py`. Engine tests run in the worker container.
+Found along the way: F24 (opening blunders never flagged) and F25 (analysis depends on the
+previous game).
+The acceptance checks for Phases 1–3 all pass. Phase 4's "every analyzed game has a stored
+review" is still open: reviews are throttled to one per 5 analyses (F21), so coverage arrives only
+as the backlog drains. That is operational, not a code gap.
+Verified from a clean clone: `make test`, `make lint`, and a cold `docker compose up --build`
+(isolated project, tmpfs, no ports).
+
+Original scope:
 - Generate `fixtures/expected/*.json` at depth 5 and add `test_analysis.py` (engine-marked) to
   close Phase 2.
 - Add `test_puzzles.py` for the uniqueness, decided-position, and dedup filters (Phase 3).

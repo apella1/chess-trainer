@@ -225,9 +225,9 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 |---|---|---|
 | 0 | [Walking skeleton](plan/phase-0-walking-skeleton.md) | Done |
 | 1 | [Game library](plan/phase-1-game-library.md) | Done |
-| 2 | [Engine analysis and mistake flagging](plan/phase-2-engine-analysis.md) | Built; acceptance gaps (S5, S6) |
-| 3 | [Puzzles from your mistakes](plan/phase-3-puzzles.md) | Built; acceptance gaps (S5, S6) |
-| 4 | [Local LLM game reviews](plan/phase-4-game-reviews.md) | Built; acceptance gaps (S5, S6) |
+| 2 | [Engine analysis and mistake flagging](plan/phase-2-engine-analysis.md) | Done (2026-11-29, after S5/S6) |
+| 3 | [Puzzles from your mistakes](plan/phase-3-puzzles.md) | Done (2026-11-29, after S5/S6) |
+| 4 | [Local LLM game reviews](plan/phase-4-game-reviews.md) | Built; one check open: review coverage, throttled by design until the analysis backlog drains (F21) |
 | 5 | [Level-aware weakness profile](plan/phase-5-weakness-profile.md) | Done |
 | 6a | [Practice sessions end to end](plan/phase-6a-practice-sessions.md) | In progress |
 | 6b | [Difficulty calibration and timed drills](plan/phase-6b-calibration-drills.md) | Planned |
