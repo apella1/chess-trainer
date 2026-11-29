@@ -45,6 +45,9 @@ class GameEntity(
     val openingName: String? = null,
     @Column(name = "analysis_status", nullable = false)
     var analysisStatus: String = "none",
+    /** The analysis run readers use: the latest completed one (V12). Written by the worker. */
+    @Column(name = "current_run_id")
+    val currentRunId: UUID? = null,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
 )

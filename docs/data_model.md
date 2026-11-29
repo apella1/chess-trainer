@@ -34,8 +34,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 | V9 | `V9__game_reviews.sql` | `game_reviews` |
 | V10 | `V10__weakness_index.sql` | index `mistakes (user_id, type, phase)` |
 | V11 | `V11__sessions.sql` | `review_schedule`, `practice_sessions` |
+| V12 | `V12__analysis_run_versioning.sql` | `analysis_runs.classifier_version`, `games.current_run_id` (backfilled), indexes on runs and evals |
 
-Next migration: **V12**. Name it `V{n}__snake_case_description.sql`.
+Next migration: **V13**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -83,7 +84,8 @@ One row per imported game. Re-syncing never duplicates rows (unique constraint).
 | opp_username    | text        | |
 | eco             | text        | From the PGN header |
 | opening_name    | text        | From the PGN header |
-| analysis_status | text        | NOT NULL, default `none`. Written values: `none` → `running` → `done`. `queued` and `failed` are never set; a failed analysis leaves `running` (S6 follow-up) |
+| analysis_status | text        | NOT NULL, default `none`. Written values: `none` → `running` → `done`, or `failed` when the latest attempt failed (it returns to `running` on retry). `queued` is never set |
+| current_run_id  | uuid        | → `analysis_runs.id`, on delete set null (V12). The run every reader uses: the latest completed one. Set by the worker when a run completes; a failed re-analysis leaves it on the previous run |
 | created_at      | timestamptz | NOT NULL, default `now()` |
 
 Unique: `(user_id, source, external_id)`.
@@ -140,8 +142,10 @@ One row per ply, written by the worker during analysis.
 
 Unique: `(game_id, ply)`. Index: `(game_id, ply)`.
 
-### analysis_runs (V4)
-Engine settings used for one analysis of one game. Re-analysis creates a new run.
+### analysis_runs (V4, V12)
+Engine and classifier settings used for one analysis of one game. Re-analysis creates a new run;
+earlier runs, with their evals and mistakes, are kept as history and never rewritten (plan decision
+7). **Readers use only `games.current_run_id`**: join `move_evals.run_id = games.current_run_id`.
 
 | Column         | Type        | Notes |
 |----------------|-------------|-------|
@@ -151,8 +155,11 @@ Engine settings used for one analysis of one game. Re-analysis creates a new run
 | engine_version | text        | |
 | depth          | integer     | NOT NULL |
 | multipv        | integer     | NOT NULL |
-| status         | text        | NOT NULL, default `running`. `running`, `done`, `failed` |
+| classifier_version | text    | V12. `classify.CLASSIFIER_VERSION` that produced the run's mistakes. NULL = before versioning |
+| status         | text        | NOT NULL, default `running`. `running`, `done`, `failed` (also used for runs a crashed attempt left unfinished) |
 | created_at     | timestamptz | NOT NULL, default `now()` |
+
+Indexes: `(game_id, created_at DESC)` (V12).
 
 ### move_evals (V4, V5)
 Engine evaluation per move. **All values are from the mover's perspective** (ADR 0004).
@@ -175,7 +182,7 @@ Engine evaluation per move. **All values are from the mover's perspective** (ADR
 | win_pct_loss        | double precision | `before − after`; positive means the move lost winning chances |
 | classification      | text             | `book`, `best`, `good`, `inaccuracy`, `mistake`, `blunder` |
 
-Index: `(move_id)`.
+Indexes: `(move_id)`, `(run_id)` (V12).
 
 ### mistakes (V4, V5, V10)
 A move classified `inaccuracy`, `mistake`, or `blunder`, with a mistake type.
@@ -195,11 +202,14 @@ A move classified `inaccuracy`, `mistake`, or `blunder`, with a mistake type.
 
 Indexes: `(user_id, type)`, `(game_id)`, `(user_id, type, phase)`.
 
-> **Legacy rows (F14):** games analyzed before commit `dc39e31` also have rows for the
-> **opponent's** moves, all `kind = 'mistake'`. Always filter by owner: join `moves` and require
-> `moves.color = games.user_color`, as `StatsService` and `classify.users_own_mistakes` do. Since
-> `dc39e31`, only the user's moves are written, and `kind` distinguishes `missed_opportunity`
-> (see `chess_analysis.md`).
+> **Reading mistakes:** always apply both filters.
+> 1. **Current run:** `move_evals.run_id = games.current_run_id`. Older runs are history.
+> 2. **Owner:** `moves.color = games.user_color`. Runs with `classifier_version` NULL (before
+>    commit `dc39e31`) also have rows for the **opponent's** moves, all `kind = 'mistake'`.
+>
+> `StatsService` and the worker's `db.fetch_mistakes_*` / `classify.users_own_mistakes` do both.
+> From classifier version `2`, only the user's moves are written, and `kind` distinguishes
+> `missed_opportunity` (see `chess_analysis.md`).
 
 ### puzzles (V6, V7, V8)
 Generated from mistakes by the `generate_puzzles` job. Deduplicated by FEN per user.
