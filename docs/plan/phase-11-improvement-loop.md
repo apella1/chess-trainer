@@ -1,23 +1,48 @@
 # Phase 11: Evidence-based improvement loop
 
-Close the coaching loop by rigorously measuring whether deliberate practice on specific weaknesses translates into measurable error reduction in subsequent real games.
+**Goal:** show honestly whether practising a weakness is followed by fewer of those mistakes in
+real games, and adapt practice to match.
+**Depends on:** Phases 6a and 6b (trends, sessions), and classifier versioning (S6, F9). Rates
+must only be compared within one classifier version.
+**Status:** planned.
+
+## Relationship to Phase 6
+Phase 6a shows the **raw** monthly rate per type. Phase 11 adds baselines, sample-size gates,
+practice-versus-game comparison, and methodology notes on top of it. It does not rebuild the trend
+pipeline.
 
 ## Deliverables
+- **Baselines:** a per-weakness baseline rate (mistakes per 100 user moves) over a historical
+  window, recorded when focused practice on that weakness starts.
+- **Comparison:** the baseline compared with the rate in games played after practice began,
+  using only one classifier version.
+- **Evidence gates:** a minimum number of games and moves before any trend direction is shown.
+  Below that, show "not enough data yet" explicitly.
+- **Correlation view:** puzzle accuracy per theme next to the in-game rate for that theme.
+  It is labelled as correlation, never as cause.
+- **Adaptive priority:** weaknesses that persist in recent games despite practice move up in
+  session composition.
+- **Progress Report page** with methodology notes.
 
-- Statistical baseline calculation per weakness using normalized error rates (mistakes per 100 moves) across historical game windows.
-- Longitudinal comparison engine contrasting pre-practice baseline rates against post-practice performance in new games.
-- Sample-size and statistical confidence indicators ensuring trends are not claimed on insufficient game data.
-- Correlation tracking comparing puzzle practice success with subsequent in-game mistake reduction for practiced themes.
-- Dynamic training priority adjustment elevating weaknesses that persist in recent games despite practice.
-- Progress Report dashboard presenting observed changes with clear methodology notes (avoiding false causal claims).
+## Out of scope
+- Causal inference.
+- Cross-user comparisons.
+
+## Contract changes
+- New stats endpoints (document them in `api_design.md`).
+- Possibly a baselines table (additive migration and `data_model.md`).
+
+## Tests
+- API: rates are normalized per 100 moves, the gates hide trends below the thresholds, and versions
+  are never mixed.
+- Web: the insufficient-data state renders.
 
 ## Demo
-
-Review the Progress dashboard showing your pre-training baseline error rate for "Hanging Pieces", observe the error rate trend line over subsequent games, and see updated practice recommendations reflecting your real progress.
+1. Open **Progress** and look at the "Hanging piece" baseline and its rate since practice began.
+2. See the practice recommendations update.
 
 ## Acceptance checks
-
-- All mistake rates are strictly normalized per 100 moves (never raw mistake counts).
-- Sample size requirements must be met before displaying trend directions; insufficient data states are explicitly communicated.
-- Practice recommendations adapt based on both puzzle accuracy and subsequent game performance.
-- Reports clearly state observed statistical changes without claiming unverified causal attribution.
+- [ ] Every rate is normalized per 100 moves.
+- [ ] No trend direction is shown below the sample-size thresholds, and this is stated explicitly.
+- [ ] Recommendations adapt to both puzzle accuracy and later game performance.
+- [ ] Reports state observed changes without causal claims.

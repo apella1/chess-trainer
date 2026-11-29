@@ -1,23 +1,45 @@
 # Phase 10: Guided first-value onboarding
 
-Lead a new player from registration directly through game import and initial analysis to their very first AI game review and personalized puzzle in under two minutes.
+**Goal:** a new player goes from sign-up to their first review and first personal puzzle in about
+two minutes, without ever seeing an empty screen.
+**Depends on:** Phases 8 and 9.
+**Status:** planned.
 
 ## Deliverables
+- **Fast first pass (the key design decision):**
+  - On first sync, analyze the **most recent N games first** (for example N = 10) at a reduced
+    first-pass depth.
+  - Then backfill the rest of the archive and re-analyze at full depth as new, versioned runs.
+  - N and the depth are config values.
+  - Without this, analyzing a full archive at depth 14 cannot meet the time target.
+- **Onboarding wizard:** shown on first login. It asks for the chess.com username and shows
+  progress by stage (fetching archives, analyzing, writing the review) with realistic time
+  estimates.
+- **First value:** redirect to the most instructive analyzed game with its worst user mistake
+  highlighted, then prompt the user to solve the first puzzle generated from that game.
+- **Empty states:** guidance for accounts with no recent games or no qualifying mistakes, with a
+  sample-game fallback that uses fixture data.
+- An explainer that links game evidence, weakness classification, and the recommended practice.
 
-- Interactive Onboarding Wizard modal and stepped walkthrough triggered upon first login.
-- Real-time sync and analysis progress tracker with clear stage updates (fetching archives -> running Stockfish -> generating review).
-- Instant First Value: Automatic redirection to the player's most instructive analyzed game with highlighted blunder.
-- First Training Recommendation: Immediate prompt to solve the first generated puzzle from that game.
-- Graceful empty states with helpful guidance when an account has no recent games or no qualifying blunders (including sample game demo fallback).
-- Contextual explainer bridging game evidence, weakness classification, and practice recommendations.
+## Out of scope
+- Statistical progress reporting (Phase 11).
+
+## Contract changes
+- A job priority or ordering field for first-pass jobs (additive migration).
+- Onboarding state on the account.
+- Document the new env vars.
+
+## Tests
+- Worker: recent-first ordering. The first-pass run is versioned and a full-depth run supersedes it
+  without deleting it.
+- Web: the wizard walks through every state, including empty states.
 
 ## Demo
-
-Sign up as a new user, enter a Chess.com username, follow the guided progress bar, view your first analyzed game review, and solve your first personal puzzle without ever hitting an empty screen.
+1. Sign up and enter a chess.com username.
+2. Follow the progress, read the first review, and solve the first puzzle, with no dead ends.
 
 ## Acceptance checks
-
-- A new user reaches their first actionable coaching result (review and puzzle) seamlessly from sign-up.
-- Loading states provide clear progress indicators and realistic time estimates.
-- Accounts with zero games or low game counts receive constructive guidance and an option to load sample games.
-- No dead ends or empty dashboards during the onboarding experience.
+- [ ] A new user reaches a review and a puzzle from sign-up without manual steps.
+- [ ] Progress indicators show stages and realistic estimates.
+- [ ] Zero-game and low-game accounts get guidance and a sample-game option.
+- [ ] No empty dashboards appear during onboarding.

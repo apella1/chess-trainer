@@ -1,24 +1,46 @@
-# Phase 12: Extensions and ecosystem integrations
+# Phase 12: Optional extensions
 
-Expand platform capabilities with supplementary puzzle databases, opening exploration, cross-platform import, and automated data management.
+**Goal:** expand the product with independent, optional modules.
+**Depends on:** Phase 8 at minimum, because each module assumes accounts.
+**Status:** planned.
 
-## Deliverables
+Each module below is **independent**. It can be built, shipped, and demoed on its own, in any
+order, and each one is a separate unit of work under AGENTS rule 1. Before starting a module,
+move it into its own `phase-12x-*.md` file using the template in `project_review.md` §6.
 
-- Lichess puzzle database integration to supplement rare mistake types and provide warmup drills.
-- Rating-band opening explorer (filtered to 1000–1400 games) showing common amateur mistakes by opening variation.
-- Lichess account synchronization alongside Chess.com.
-- Interactive LLM puzzle explanations providing conversational hints and coaching commentary during drills.
-- One-click account data export (PGNs, analysis, puzzle attempt history) and automated database backup tooling.
-- Formal open-source licensing and packaging audit ensuring strict compliance with Stockfish and python-chess GPL-3.0 requirements.
+## 12a. Lichess puzzle supplement
+- **Goal:** supplementary puzzles for mistake types that the user's own games cover thinly, plus
+  warm-up drills.
+- **Deliverables:**
+  - An importer for a filtered subset of the Lichess puzzle database (CC0), stored with
+    `source = 'lichess'` and `user_id = NULL`.
+  - A theme mapping to this project's mistake types.
+- **Acceptance:** supplementary puzzles are clearly labelled and never mixed into weakness
+  statistics.
 
-## Demo
+## 12b. Rating-band opening explorer
+- **Goal:** common amateur mistakes by opening variation for 1000–1400 games.
+- **Acceptance:** statistics are aggregated only within the target rating band, and the data
+  source is documented in an ADR.
 
-Sync games from both Chess.com and Lichess, explore common amateur pitfalls in the Sicilian Defense via the Opening Explorer, solve a supplementary Lichess puzzle when your local blunder queue is empty, and export your complete training archive to JSON/PGN.
+## 12c. Lichess account sync
+- **Goal:** import Lichess games alongside chess.com games.
+- **Deliverables:** a Lichess client (`source = 'lichess'`) that reuses the analysis pipeline.
+- **Acceptance:** it respects the Lichess API terms and rate limits, imports are idempotent, and
+  the tests use fixtures.
 
-## Acceptance checks
+## 12d. LLM puzzle hints
+- **Goal:** conversational hints during drills.
+- **Rule:** hints are built only from the stored engine line and mistake type (AGENTS rule 5) and
+  are validated like reviews.
+- **Acceptance:** a hint never reveals a move or an evaluation that is not in the facts.
 
-- Supplementary puzzles are clearly differentiated from personal blunder puzzles.
-- Opening explorer aggregates stats exclusively within the target rating band.
-- Lichess game import respects API terms and rate limits.
-- Account export generates valid, downloadable PGN and JSON archives.
-- Open-source distribution documentation complies with GPL-3.0.
+## 12e. Data export and backup tooling
+- **Goal:** one-click export of a user's PGNs, analysis, and attempt history, plus scheduled
+  backups.
+- **Acceptance:** exports are valid PGN and JSON, and backups build on `make backup`.
+
+## 12f. GPL-3.0 distribution audit
+- **Goal:** document what distributing images would require for Stockfish and python-chess.
+- **Acceptance:** licensing documentation complies with GPL-3.0, and the attribution matches
+  Phase 9's footer.

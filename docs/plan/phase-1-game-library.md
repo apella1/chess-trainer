@@ -1,21 +1,44 @@
 # Phase 1: Game library
 
-## Deliverables
+**Goal:** the user's chess.com games are imported and can be browsed and replayed.
+**Depends on:** Phase 0.
+**Status:** done.
 
-- Sync feature with a chess.com archives client that sets a User-Agent, fetches archives sequentially, and respects rate limits.
-- Games migration.
-- PGN upload.
-- Games list with filters.
-- Game viewer that replays stored PGNs client-side with chess.js.
-- ECO and opening name taken from PGN headers.
+## Deliverables
+- **DB:** V2 `games` and V3 `synced_archives`.
+- **API:** the chess.com archives client sends a User-Agent with a contact address and fetches
+  archives one at a time. Incremental sync skips archives that are already imported, except the
+  latest. Also `POST /api/sync`, `GET /api/sync/{id}`, `POST /api/games/upload`, `GET /api/games`
+  (filters and paging), `GET /api/games/{id}`, and `GET /api/users`.
+- **Web:** Games page (username picker, filters, pagination, PGN upload) and a game viewer that
+  replays the stored PGN with chess.js.
+- ECO code and opening name come from the PGN headers.
+
+## Out of scope
+- Engine analysis (Phase 2).
+- Lichess import (Phase 12c).
+
+## Contract changes
+- Tables `games` and `synced_archives`.
+- The sync, games, and users endpoints (`api_design.md`).
+- Env var `CHESSCOM_USER_AGENT`.
+
+## Tests
+- `SyncIntegrationTest`: "sync imports games and re-sync is idempotent" and "malformed archive
+  is handled gracefully". Both use fixture JSON and make no network calls.
+- `Pagination.test.tsx` (added in S2).
 
 ## Demo
-
-Enter a username, watch games appear, open a game, and step through it on the board.
+1. On the Games page, enter a chess.com username and start a sync. Games appear as archives are
+   fetched.
+2. Open a game and step through it on the board.
 
 ## Acceptance checks
+- [x] Re-sync adds only new games (`SyncIntegrationTest`).
+- [x] Malformed or empty months are handled (`SyncIntegrationTest`).
+- [ ] A PGN with clock comments loads. This has been checked manually, but no test uses
+      `fixtures/pgn/clock_game.pgn` (S5).
+- [x] Testcontainers tests cover sync and idempotency with fixture JSON and no live network
+      calls.
 
-- Re-sync adds only new games.
-- Malformed or empty months are handled.
-- A PGN with clock comments loads.
-- Testcontainers tests cover sync and idempotency using fixture JSON; tests make no live network calls.
+Known gap: when filters are applied, the paging totals ignore them (S6).
