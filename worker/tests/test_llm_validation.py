@@ -136,7 +136,8 @@ class TestGenerateReview:
         assert len(calls) == llm.MAX_REVIEW_ATTEMPTS == 3
         assert review["summary"].startswith("You dropped")
 
-    def test_network_errors_count_toward_the_same_three_attempts(self, monkeypatch):
+    def test_no_output_at_all_raises_so_the_job_is_retried(self, monkeypatch):
+        """F26: an Ollama outage is not a review. Nothing is stored; the claim loop retries."""
         calls = []
 
         def boom(prompt):
@@ -144,9 +145,24 @@ class TestGenerateReview:
             raise ConnectionError("ollama down")
 
         monkeypatch.setattr(llm, "call_ollama", boom)
-        _, status = llm.generate_review(_facts())
-        assert status == "flagged"
+        with pytest.raises(llm.ReviewUnavailableError, match="ollama down"):
+            llm.generate_review(_facts())
         assert len(calls) == 3
+
+    def test_network_errors_and_invalid_output_share_the_three_attempts(self, monkeypatch):
+        """If any output was received, the last one is stored as flagged."""
+        outputs = iter([ConnectionError("blip"), _review(summary="+1.5 to -2.3"), ConnectionError("blip")])
+
+        def flaky(prompt):
+            item = next(outputs)
+            if isinstance(item, Exception):
+                raise item
+            return item
+
+        monkeypatch.setattr(llm, "call_ollama", flaky)
+        review, status = llm.generate_review(_facts())
+        assert status == "flagged"
+        assert review["summary"] == "+1.5 to -2.3"
 
     def test_call_ollama_has_no_inner_retry(self):
         assert not hasattr(llm.call_ollama, "retry")

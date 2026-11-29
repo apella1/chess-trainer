@@ -279,3 +279,24 @@ class TestAnalysisRuns:
 
         assert first == second
         assert conn.execute("SELECT count(*) AS n FROM moves WHERE game_id = %s", (gid,)).fetchone()["n"] == 1
+
+
+class TestReviews:
+    def _review(self, conn, gid: str, review_json: str | None) -> None:
+        conn.execute(
+            """INSERT INTO game_reviews (game_id, model, prompt_version, facts_json, review_json, validation_status)
+               VALUES (%s, 'm', 'v3', '{}'::jsonb, %s::jsonb, 'flagged')""",
+            (gid, review_json),
+        )
+
+    @pytest.mark.parametrize("empty", [None, "{}", "null"])
+    def test_an_empty_outage_row_does_not_count_as_a_review(self, conn, empty):
+        """F26: rows an Ollama outage left behind (no output) must not block a real review."""
+        gid = _game(conn, _user(conn))
+        self._review(conn, gid, empty)
+        assert db.review_exists(gid, "m", "v3") is False
+
+    def test_a_review_with_content_counts(self, conn):
+        gid = _game(conn, _user(conn))
+        self._review(conn, gid, '{"summary": "x"}')
+        assert db.review_exists(gid, "m", "v3") is True

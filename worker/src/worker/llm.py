@@ -204,15 +204,21 @@ def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     return errors
 
 
+class ReviewUnavailableError(RuntimeError):
+    """No Ollama output in any attempt (an outage, not a review). The job is retried (F26)."""
+
+
 def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
     """
     Generate and validate a review for a game.
 
     Returns (review_json, validation_status): 'ok', or 'flagged' after MAX_REVIEW_ATTEMPTS
     failed calls (invalid output or network errors), with the last output that was received.
+    Raises ReviewUnavailableError if no call returned any output, so nothing is stored and the
+    claim loop retries the job with backoff (F26).
     """
     prompt = build_prompt(facts)
-    last_review: dict[str, Any] = {}
+    last_review: dict[str, Any] | None = None
     last_errors: list[str] = []
 
     for attempt in range(1, MAX_REVIEW_ATTEMPTS + 1):
@@ -228,5 +234,9 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
         last_review, last_errors = review, errors
         log.warning("Review validation failed (attempt %d/%d): %s", attempt, MAX_REVIEW_ATTEMPTS, "; ".join(errors))
 
+    if last_review is None:
+        raise ReviewUnavailableError(
+            f"no Ollama output after {MAX_REVIEW_ATTEMPTS} attempts: {'; '.join(last_errors)}"
+        )
     log.error("Review stored as flagged after %d attempts: %s", MAX_REVIEW_ATTEMPTS, "; ".join(last_errors))
     return last_review, "flagged"

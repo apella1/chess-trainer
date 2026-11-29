@@ -258,6 +258,14 @@ Phase 5's "deterministic across re-runs" check is therefore not strictly true. F
 game with `ucinewgame`, for example via python-chess `analyse(..., game=<id>)`, or clear the hash.
 That is an engine-settings change, so record it on the run.
 
+**F26. An Ollama outage was stored as a review.** (Found 2026-11-29. **Fixed the same day.**)
+When all three Ollama calls failed with network errors, `generate_review` stored an empty review
+as `flagged` and the job completed, so the game was never reviewed. After a Docker/host restart
+left Ollama down, 124 of 154 v3 reviews were such empty rows. Now no output means
+`ReviewUnavailableError`, so the claim loop retries and nothing is stored, and
+`db.review_exists` ignores the old empty rows. Remediation for the existing rows: requeue them
+with the regenerate endpoint once Ollama is back.
+
 ### Medium (toolchain and operations)
 
 **F10. Makefile.**

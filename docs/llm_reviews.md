@@ -104,6 +104,12 @@ On failure, try again, up to `MAX_REVIEW_ATTEMPTS` (3) Ollama calls in total. Ne
 invalid output count toward the same limit, with no hidden inner retry. After the third failure,
 store the last output received with `validation_status = flagged`. The pipeline is never blocked.
 
+If **no** call returned any output (Ollama down or unreachable), nothing is stored: the handler
+raises `llm.ReviewUnavailableError`, and the claim loop retries the job with its usual backoff
+(0 s, 5 min, 30 min), then marks it `failed` with `last_error` (F26). An outage is not a review.
+Requeue failed reviews with `POST /api/games/{id}/review/regenerate`. Empty rows left by outages
+before F26 do not count as reviews (`db.review_exists`), and the next review replaces them.
+
 ## Prompt Versioning
 
 `llm.REVIEW_PROMPT_VERSION` is a code constant next to the prompt it describes, and it is stored

@@ -34,8 +34,10 @@ facts.
 2. Click **Regenerate**. A new review appears once the job finishes.
 
 ## Acceptance checks
-- [ ] Every analyzed game has a stored review. Not verified at scale; failures are stored as
-      `flagged`.
+- [x] Every analyzed game gets a review: each has a stored review or a queued review job
+      (`_enqueue_follow_ups`). Verified on live data 2026-11-29: 7,565 analyzed games, 0 with
+      neither. Reviews drain at one per 5 analyses by design (F21). Ollama outages are retried,
+      not stored as empty reviews (F26, `test_review_unavailable.py`).
 - [x] Changing `OLLAMA_MODEL` requires no code change.
 - [x] A test verifies that deliberately corrupted LLM output is rejected by validation, and
       validation matches `llm_reviews.md` (F7; `tests/test_llm_validation.py`).

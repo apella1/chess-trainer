@@ -557,11 +557,21 @@ def get_latest_analysis_run_id(game_id: str) -> str | None:
 
 
 def review_exists(game_id: str, model: str, prompt_version: str) -> bool:
-    """Check if a review already exists for this (game, model, prompt_version)."""
+    """
+    Check if a review with content exists for this (game, model, prompt_version).
+    Rows with no review content (left by Ollama outages before F26) do not count, so the game
+    still gets a real review; insert_review then replaces that empty row.
+    """
     try:
         with get_conn() as conn:
             row = conn.execute(
-                "SELECT 1 FROM game_reviews WHERE game_id=%s AND model=%s AND prompt_version=%s LIMIT 1",
+                """
+                SELECT 1 FROM game_reviews
+                WHERE game_id=%s AND model=%s AND prompt_version=%s
+                  AND review_json IS NOT NULL
+                  AND review_json NOT IN ('null'::jsonb, '{}'::jsonb)
+                LIMIT 1
+                """,
                 (game_id, model, prompt_version),
             ).fetchone()
         return row is not None
