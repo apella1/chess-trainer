@@ -108,9 +108,9 @@ fails immediately and is not retried.
 - Jobs check for existing work before writing. Re-running a completed job does not create
   duplicate rows.
 - `analyze_game` is only enqueued once per game by the API (`JobService.enqueueAnalysis`).
-- Design rule: re-analysis creates a new `analysis_runs` row instead of overwriting history.
-  Current code clears the previous analysis first (`clear_game_analysis`), which conflicts with
-  plan decision 7 (S6).
+- Re-analysis creates a new `analysis_runs` row instead of overwriting history (V12). A retried
+  `analyze_game` marks the crashed attempt's run `failed` and starts a new one. A job for a game
+  whose current run already has the same settings is a no-op (`chess_analysis.md`).
 - Retention: `done` jobs accumulate. Cleanup is planned in Phase 7 (ADR 0002).
 
 ## Resource Constraint

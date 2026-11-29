@@ -14,12 +14,13 @@ from worker.classify import classify_mistake, determine_phase_from_fen
 log = logging.getLogger(__name__)
 
 
-def reclassify_game(game_id: str) -> None:
+def reclassify_game(game_id: str, run_id: str) -> None:
     """
-    Update type, phase, and tags for all mistakes in an analyzed game.
-    Safe to call multiple times — always overwrites with the latest classification.
+    Update type, phase, and tags for the mistakes of one run while that run is being built
+    (before it completes and becomes current). Completed runs are never rewritten: a classifier
+    change produces a new run with a new CLASSIFIER_VERSION (F9).
     """
-    mistakes = db.fetch_mistakes_for_reclassify(game_id)
+    mistakes = db.fetch_mistakes_for_reclassify(game_id, run_id)
     if not mistakes:
         log.debug("No mistakes to reclassify for game %s", game_id)
         return

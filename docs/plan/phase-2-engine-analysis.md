@@ -37,9 +37,9 @@ chances.
 
 ## Acceptance checks
 - [x] A full account analyzes unattended.
-- [ ] Killing the worker mid-game and restarting resumes cleanly with no duplicate rows. Re-analysis
-      currently deletes the previous analysis (`clear_game_analysis`) instead of adding a new run, which
-      conflicts with plan decision 7 (S6). There is no test (S5).
+- [x] Killing the worker mid-game and restarting resumes cleanly with no duplicate rows. The
+      unfinished run is marked `failed` and kept, a new run is added, and readers use only
+      `games.current_run_id` (F9/F20, V12; `tests/test_analysis_runs.py`).
 - [ ] Fixture games produce the expected classifications in `fixtures/expected/`. The directory
       has no JSON yet (S5).
 - [x] Clock data appears on moves.

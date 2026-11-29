@@ -254,27 +254,67 @@ def create_analysis_run(
     engine_version: str,
     depth: int,
     multipv: int,
+    classifier_version: str,
 ) -> str:
-    """Create an analysis_runs row and return its ID."""
+    """Create an analysis_runs row (status 'running') and return its ID."""
     with get_conn() as conn:
         row = conn.execute(
             """
-            INSERT INTO analysis_runs (game_id, engine_name, engine_version, depth, multipv, status)
-            VALUES (%s, %s, %s, %s, %s, 'running')
+            INSERT INTO analysis_runs
+                (game_id, engine_name, engine_version, depth, multipv, classifier_version, status)
+            VALUES (%s, %s, %s, %s, %s, %s, 'running')
             RETURNING id
             """,
-            (game_id, engine_name, engine_version, depth, multipv),
+            (game_id, engine_name, engine_version, depth, multipv, classifier_version),
         ).fetchone()
     return str(row["id"])
 
 
-def complete_analysis_run(run_id: str) -> None:
-    """Mark an analysis run as done."""
+def get_current_run(game_id: str) -> dict[str, Any] | None:
+    """The game's current analysis run (games.current_run_id) with its settings, or None."""
     with get_conn() as conn:
-        conn.execute(
-            "UPDATE analysis_runs SET status = 'done' WHERE id = %s",
-            (run_id,),
+        row = conn.execute(
+            """
+            SELECT r.id, r.engine_name, r.engine_version, r.depth, r.multipv, r.classifier_version
+            FROM games g JOIN analysis_runs r ON r.id = g.current_run_id
+            WHERE g.id = %s
+            """,
+            (game_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def fail_unfinished_runs(game_id: str) -> int:
+    """
+    Mark runs left 'running' by a crashed attempt as 'failed'. Their rows are kept as history and
+    are never read, because readers use games.current_run_id. Returns the number of runs marked.
+    """
+    with get_conn() as conn:
+        cur = conn.execute(
+            "UPDATE analysis_runs SET status = 'failed' WHERE game_id = %s AND status = 'running'",
+            (game_id,),
         )
+        return cur.rowcount
+
+
+def complete_analysis_run(run_id: str, game_id: str) -> None:
+    """Mark a run done and make it the game's current run, in one transaction."""
+    with get_conn() as conn:
+        conn.execute("UPDATE analysis_runs SET status = 'done' WHERE id = %s", (run_id,))
+        conn.execute(
+            "UPDATE games SET current_run_id = %s, analysis_status = 'done' WHERE id = %s",
+            (run_id, game_id),
+        )
+
+
+def fail_analysis_run(run_id: str, game_id: str) -> None:
+    """
+    Mark a run failed and the game's analysis failed (F20). The previous current run, if any,
+    stays current, so readers keep showing the last good analysis.
+    """
+    with get_conn() as conn:
+        conn.execute("UPDATE analysis_runs SET status = 'failed' WHERE id = %s", (run_id,))
+        conn.execute("UPDATE games SET analysis_status = 'failed' WHERE id = %s", (game_id,))
 
 
 def insert_move(
@@ -288,12 +328,16 @@ def insert_move(
     clock_ms: int | None,
     time_spent_ms: int | None,
 ) -> str:
-    """Insert a move row and return its ID."""
+    """
+    Insert a move row, or reuse the existing one for (game_id, ply), and return its ID.
+    Moves are facts of the game and are shared by every analysis run; evals are per run.
+    """
     with get_conn() as conn:
         row = conn.execute(
             """
             INSERT INTO moves (game_id, ply, color, san, uci, fen_before, fen_after, clock_ms_remaining, time_spent_ms)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (game_id, ply) DO UPDATE SET game_id = EXCLUDED.game_id
             RETURNING id
             """,
             (game_id, ply, color, san, uci, fen_before, fen_after, clock_ms, time_spent_ms),
@@ -369,25 +413,6 @@ def get_move_eval_id(run_id: str, move_id: str) -> str | None:
     return str(row["id"]) if row else None
 
 
-def clear_game_analysis(game_id: str) -> None:
-    """
-    Delete all analysis data for a game (mistakes, move_evals, moves, runs).
-    Called before re-analysis to ensure no duplicate rows on restart.
-    Safe to call even if no analysis data exists yet.
-    """
-    try:
-        with get_conn() as conn:
-            conn.execute("DELETE FROM mistakes WHERE game_id = %s", (game_id,))
-            conn.execute(
-                "DELETE FROM move_evals WHERE run_id IN (SELECT id FROM analysis_runs WHERE game_id = %s)",
-                (game_id,),
-            )
-            conn.execute("DELETE FROM moves WHERE game_id = %s", (game_id,))
-            conn.execute("DELETE FROM analysis_runs WHERE game_id = %s", (game_id,))
-    except psycopg.errors.UndefinedTable:
-        log.debug("clear_game_analysis skipped: tables do not exist yet")
-
-
 # ---------------------------------------------------------------------------
 # Puzzle functions (Phase 3+)
 # ---------------------------------------------------------------------------
@@ -408,7 +433,9 @@ def fetch_mistakes_with_evals(game_id: str) -> list[dict[str, Any]]:
                 FROM mistakes m
                 JOIN move_evals me ON m.move_eval_id = me.id
                 JOIN moves mo ON me.move_id = mo.id
+                JOIN games g ON g.id = m.game_id
                 WHERE m.game_id = %s
+                  AND me.run_id = g.current_run_id
                 ORDER BY mo.ply
                 """,
                 (game_id,),
@@ -502,7 +529,8 @@ def fetch_moves_with_evals(game_id: str) -> list[dict[str, Any]]:
                        me.classification, me.win_pct_before, me.win_pct_after, me.win_pct_loss,
                        me.best_uci, me.best_eval_cp
                 FROM moves mo
-                LEFT JOIN move_evals me ON me.move_id = mo.id
+                JOIN games g ON g.id = mo.game_id
+                LEFT JOIN move_evals me ON me.move_id = mo.id AND me.run_id = g.current_run_id
                 WHERE mo.game_id = %s
                 ORDER BY mo.ply
                 """,
@@ -518,17 +546,13 @@ def fetch_moves_with_evals(game_id: str) -> list[dict[str, Any]]:
 # ---------------------------------------------------------------------------
 
 def get_latest_analysis_run_id(game_id: str) -> str | None:
-    """Get the most recent completed analysis run for a game."""
+    """The game's current analysis run (games.current_run_id), or None."""
     with get_conn() as conn:
         row = conn.execute(
-            """
-            SELECT id FROM analysis_runs
-            WHERE game_id = %s AND status = 'done'
-            ORDER BY created_at DESC LIMIT 1
-            """,
+            "SELECT current_run_id FROM games WHERE id = %s AND current_run_id IS NOT NULL",
             (game_id,),
         ).fetchone()
-    return str(row["id"]) if row else None
+    return str(row["current_run_id"]) if row else None
 
 
 def review_exists(game_id: str, model: str, prompt_version: str) -> bool:
@@ -597,9 +621,10 @@ def get_review(game_id: str) -> dict[str, Any] | None:
 # Reclassification (Phase 5+)
 # ---------------------------------------------------------------------------
 
-def fetch_mistakes_for_reclassify(game_id: str) -> list[dict[str, Any]]:
+def fetch_mistakes_for_reclassify(game_id: str, run_id: str) -> list[dict[str, Any]]:
     """
-    Fetch all mistakes for a game with the data needed for classify.py.
+    Fetch the mistakes of one analysis run (the run being built) with the data needed for
+    classify.py.
     Includes fen_before, fen_after, played uci, best_uci, win_pct values,
     ply, clock, and time_control.
     """
@@ -617,10 +642,10 @@ def fetch_mistakes_for_reclassify(game_id: str) -> list[dict[str, Any]]:
                 JOIN move_evals me ON m.move_eval_id = me.id
                 JOIN moves mo ON me.move_id = mo.id
                 JOIN games g ON m.game_id = g.id
-                WHERE m.game_id = %s
+                WHERE m.game_id = %s AND me.run_id = %s
                 ORDER BY mo.ply
                 """,
-                (game_id,),
+                (game_id, run_id),
             ).fetchall()
         return [dict(r) for r in rows]
     except psycopg.errors.UndefinedTable:

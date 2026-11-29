@@ -20,7 +20,12 @@ import chess
 import chess.pgn
 
 from worker import db, winprob
-from worker.classify import classify_mistake, determine_phase_from_fen, mistake_kind
+from worker.classify import (
+    CLASSIFIER_VERSION,
+    classify_mistake,
+    determine_phase_from_fen,
+    mistake_kind,
+)
 from worker.config import settings
 from worker.engine import EngineWrapper
 
@@ -52,9 +57,13 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     if game is None:
         raise ValueError(f"Failed to parse PGN for game {game_id}")
 
-    # Check if already analyzed (idempotency)
-    # If analysis_status is already 'done', skip
-    # (the job will be claimed but we check before doing work)
+    # Idempotency: a current run with the same engine and classifier settings is the same work.
+    # Skip it, but make sure the follow-up jobs exist (a previous attempt may have crashed after
+    # completing the run and before enqueueing them).
+    if _current_run_matches(db.get_current_run(game_id), engine):
+        log.info("Game %s already analyzed with these settings; skipping", game_id)
+        _enqueue_follow_ups(user_id, game_id)
+        return
 
     # Whose moves are the user's (plan decision 11). Unknown colour: moves and evals are still
     # stored, but no mistakes are recorded, because ownership cannot be established.
@@ -62,19 +71,61 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     if user_color is None:
         log.warning("Game %s has no user_color; no mistakes will be recorded", game_id)
 
-    # Clean up any partial analysis from a previous run (crash recovery)
-    db.clear_game_analysis(game_id)
+    # Crash recovery: runs a previous attempt left 'running' are marked failed and kept (F20).
+    # Nothing is deleted; readers only ever use games.current_run_id.
+    if db.fail_unfinished_runs(game_id):
+        log.info("Game %s: marked unfinished run(s) from an earlier attempt as failed", game_id)
 
-    # Create analysis run
     run_id = db.create_analysis_run(
         game_id=game_id,
         engine_name=engine.name,
         engine_version=engine.version or "",
         depth=settings.analysis_depth,
         multipv=settings.analysis_multipv,
+        classifier_version=CLASSIFIER_VERSION,
     )
 
     db.update_game_analysis_status(game_id, "running")
+    try:
+        _analyze_into_run(game, game_id, user_id, user_color, run_id, engine)
+    except Exception:
+        # F20: the run and the game are marked failed; the main loop decides whether to retry.
+        db.fail_analysis_run(run_id, game_id)
+        raise
+
+    db.complete_analysis_run(run_id, game_id)
+    log.info("Analysis complete for game %s", game_id)
+    _enqueue_follow_ups(user_id, game_id)
+
+
+def _current_run_matches(current: dict[str, Any] | None, engine: EngineWrapper) -> bool:
+    """True if the current run used the same engine, depth, multi-PV, and classifier version."""
+    if current is None:
+        return False
+    return (
+        current.get("engine_name") == engine.name
+        and (current.get("engine_version") or "") == (engine.version or "")
+        and current.get("depth") == settings.analysis_depth
+        and current.get("multipv") == settings.analysis_multipv
+        and current.get("classifier_version") == CLASSIFIER_VERSION
+    )
+
+
+def _enqueue_follow_ups(user_id: str, game_id: str) -> None:
+    """Enqueue puzzle generation and review for the game (enqueue_job is idempotent)."""
+    db.enqueue_job(user_id, game_id, "generate_puzzles")
+    db.enqueue_job(user_id, game_id, "review_game")
+
+
+def _analyze_into_run(
+    game: chess.pgn.Game,
+    game_id: str,
+    user_id: str,
+    user_color: str | None,
+    run_id: str,
+    engine: EngineWrapper,
+) -> None:
+    """Evaluate every ply into the given run and write moves, evals, and mistakes."""
 
     board = game.board()
     prev_clocks: dict[str, int | None] = {"white": None, "black": None}
@@ -222,15 +273,6 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
             classification.classification, classification.win_pct_loss,
         )
 
-    # Reclassify mistakes with proper heuristics (ensures completeness)
+    # Reclassify this run's mistakes with the full heuristics before the run completes
     from worker.reclassify import reclassify_game
-    reclassify_game(game_id)
-
-    # --- Complete ---
-    db.complete_analysis_run(run_id)
-    db.update_game_analysis_status(game_id, "done")
-    log.info("Analysis complete for game %s", game_id)
-
-    # Enqueue puzzle generation and review for this game
-    db.enqueue_job(user_id, game_id, "generate_puzzles")
-    db.enqueue_job(user_id, game_id, "review_game")
+    reclassify_game(game_id, run_id)

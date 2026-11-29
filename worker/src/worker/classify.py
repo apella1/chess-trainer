@@ -51,6 +51,12 @@ TIME_PRESSURE_SECONDS = 30
 TIME_PRESSURE_PCT = 0.10
 
 
+# Version of the mistake rules in this module (kind, type, tags, phase), stored on every
+# analysis_runs row (V12, F9). Bump it whenever those rules change, and note it in the commit body.
+# History: NULL = runs before versioning (both colours recorded, F14);
+#          "2" = user's own moves only, with missed opportunities (F14 fix).
+CLASSIFIER_VERSION = "2"
+
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).
 PUNISHABLE_CLASSIFICATIONS = ("mistake", "blunder")

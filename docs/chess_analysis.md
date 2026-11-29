@@ -62,12 +62,13 @@ The checks run in this order, and the first match wins:
 
 **Legacy rows:** games analyzed before `dc39e31` also have rows for the opponent's moves, all with
 `kind = 'mistake'`. On 2026-11-29 that was 42,795 opponent rows and 42,356 user rows, across 6,668
-analyzed games. They are kept rather than deleted (AGENTS rule 11). Every consumer filters by colour:
-- the stats SQL,
+analyzed games. They are kept rather than deleted (AGENTS rule 11). Every consumer filters by colour and by the
+game's current run (`data_model.md`, "Reading mistakes"):
+- the weakness and trend SQL in `StatsService` (fixed in F23; before that it counted these rows),
 - `classify.users_own_mistakes` in puzzles and facts.
 
-New code reading `mistakes` must filter the same way, and must not rely on `kind` for games from
-before the fix until they are re-analyzed under a classifier version (F9).
+New code reading `mistakes` must filter the same way. Do not rely on `kind` for runs with
+`classifier_version` NULL; re-analyzing such a game adds a version `2` run.
 
 ## Mistake types (`classify.classify_mistake`)
 
@@ -96,8 +97,9 @@ type.
 | `time_pressure` | Clock under 30 s, or under 10% of the base time from `TimeControl` |
 | `rating_characteristic` | Optional. Maia (lc0 plus weights) predicts the same move, so it is typical for the rating band. Skipped silently if Maia is not installed |
 
-`reclassify.py` re-runs these rules on a game's existing mistakes after analysis. It overwrites
-`type`, `tags`, and `phase` in place, with no classifier version recorded (F9, S6).
+`reclassify.py` re-runs these rules on the mistakes of the run being built, before it completes.
+Completed runs are never rewritten. A rule change bumps `classify.CLASSIFIER_VERSION`, which is
+stored on every run; re-analysis then adds a new run (F9).
 
 ## Game phase (`classify.determine_phase_from_fen`)
 
@@ -137,15 +139,21 @@ Puzzles are built only from `users_own_mistakes(...)`, with `side_to_move` set t
 
 ## Analysis pipeline per game (`analysis.py`)
 
-1. Mark the game `running`. Clear any previous analysis of the game (`clear_game_analysis`).
-   This deletes history instead of adding a new run, which conflicts with plan decision 7 (S6).
-2. Create an `analysis_runs` row with the engine settings.
+1. If the game's current run has the same engine, depth, multi-PV, and classifier version, skip
+   (only make sure the follow-up jobs exist).
+2. Mark runs a crashed attempt left `running` as `failed` (kept, never read). Create an
+   `analysis_runs` row with the engine settings and `CLASSIFIER_VERSION`, and mark the game
+   `running`. Nothing is deleted.
 3. For each ply:
    - Write `moves` (SAN, UCI, FENs, clock).
    - Evaluate with Stockfish (depth and multi-PV as configured).
    - Write `move_evals`.
    - Write `mistakes` for the user's inaccuracies and worse (`mistake_kind`).
-4. Reclassify the game's mistakes, complete the run, and mark the game `done`.
+   Moves are shared by all runs (`ON CONFLICT (game_id, ply)` reuses them); evals and mistakes
+   belong to the run.
+4. Reclassify the run's mistakes. Complete the run, make it `games.current_run_id`, and mark the
+   game `done`, in one transaction. On any error the run and the game are marked `failed`, the
+   previous current run stays current, and the main loop retries.
 5. Enqueue `generate_puzzles` and `review_game`.
 
 ## Stockfish in the container
