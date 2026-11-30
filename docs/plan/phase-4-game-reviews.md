@@ -39,9 +39,11 @@ grounded in engine facts, generated on demand (ADR 0014).
 2. Click **Regenerate**. A new review appears once the job finishes.
 
 ## Acceptance checks
-- [ ] Opening an analyzed game's page produces its review on demand, and only while the page is
+- [x] Opening an analyzed game's page produces its review on demand, and only while the page is
       visible (ADR 0014). Analysis no longer queues reviews. Ollama outages are retried, not
-      stored as empty reviews (F26, `test_review_unavailable.py`).
+      stored as empty reviews (F26, `test_review_unavailable.py`). Verified live 2026-11-30:
+      `POST /review` gave QUEUED, then PENDING, and an `ok` review arrived 25 s later, ahead of
+      the analysis backlog; afterwards it gave EXISTS. Visibility gating: `ReviewPanel.test.tsx`.
 - [x] Changing `OLLAMA_MODEL` requires no code change.
 - [x] A test verifies that deliberately corrupted LLM output is rejected by validation, and
       validation matches `llm_reviews.md` (F7; `tests/test_llm_validation.py`).
