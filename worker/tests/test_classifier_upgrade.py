@@ -56,3 +56,45 @@ def test_a_failure_is_retried_after_the_delay_and_never_raises(monkeypatch):
     clock.now += 1
     u.run_if_due()
     assert calls["n"] == 2 and u.done
+
+
+def test_the_thread_body_waits_out_a_failure_then_finishes(monkeypatch):
+    import threading
+
+    calls = {"n": 0}
+
+    def refresh():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError("not migrated yet")
+        return 0
+
+    monkeypatch.setattr(db, "refresh_rating_bands", refresh)
+    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
+    clock = FakeClock()
+    stop = threading.Event()
+    waits: list[float] = []
+
+    def wait(seconds):
+        waits.append(seconds)
+        clock.now += seconds
+        return False
+
+    monkeypatch.setattr(stop, "wait", wait)
+    u = main.ClassifierUpgrade(clock=clock)
+
+    u.run_until_done(stop)
+
+    assert u.done and calls["n"] == 2 and waits == [main.BACKFILL_RETRY_SECONDS]
+
+
+def test_the_thread_body_stops_when_asked(monkeypatch):
+    import threading
+
+    monkeypatch.setattr(db, "refresh_rating_bands", lambda: 0)
+    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
+    stop = threading.Event()
+    stop.set()
+    u = main.ClassifierUpgrade(clock=FakeClock())
+    u.run_until_done(stop)
+    assert not u.done

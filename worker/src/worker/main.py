@@ -218,8 +218,7 @@ class DifficultyBackfill:
             log.warning("Difficulty backfill failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
 
 
-# Seconds of re-derivation per pass of the claim loop: long enough to finish the upgrade in
-# minutes, short enough that a queued job waits at most this long (ADR 0018).
+# Seconds of re-derivation per call of ClassifierUpgrade.run_if_due (ADR 0018).
 UPGRADE_TIME_BUDGET_SECONDS = 5.0
 
 
@@ -228,8 +227,8 @@ class ClassifierUpgrade:
     Brings existing games to the current classifier version without the engine (ADR 0018):
     refreshes the users.rating_band cache once, then re-derives batches of REDERIVE_BATCH_SIZE
     games from their stored evals for up to UPGRADE_TIME_BUDGET_SECONDS per call, until none are
-    left. Called between job claims. Never raises, so the claim loop never crashes; a failure is
-    retried after BACKFILL_RETRY_SECONDS.
+    left. Runs in its own thread (run_until_done), beside the claim loop, because it never needs
+    the engine. Never raises; a failure is retried after BACKFILL_RETRY_SECONDS.
     """
 
     def __init__(self, clock=time.monotonic) -> None:
@@ -273,6 +272,13 @@ class ClassifierUpgrade:
             log.warning("Classifier upgrade failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
             return 0
 
+    def run_until_done(self, stop_event: threading.Event) -> None:
+        """Thread body: call run_if_due until done or stopped, waiting out retry delays."""
+        while not self.done and not stop_event.is_set():
+            self.run_if_due()
+            if not self.done and self._clock() < self._next_try:
+                stop_event.wait(self._next_try - self._clock())
+
 
 def main() -> None:
     instance_id = get_instance_id()
@@ -306,8 +312,11 @@ def main() -> None:
     backfill = DifficultyBackfill()
     backfill.run_if_due()
     retention = JobRetention()
-    # Rating bands and re-derivation of older runs (ADR 0018), in batches between claims.
+    # Rating bands and re-derivation of older runs (ADR 0018), beside the claim loop.
     upgrade = ClassifierUpgrade()
+    threading.Thread(
+        target=upgrade.run_until_done, args=(stop_event,), daemon=True, name="classifier-upgrade"
+    ).start()
 
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
@@ -315,7 +324,6 @@ def main() -> None:
         while True:
             backfill.run_if_due()
             retention.run_if_due()
-            upgrade.run_if_due()
             try:
                 job = claim_job(instance_id)
             except Exception as exc:

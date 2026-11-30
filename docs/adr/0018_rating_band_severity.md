@@ -36,7 +36,8 @@ rules (for example opponent moves recorded as mistakes, F14).
   (the lowest rating of the band used, NULL for the standard fallback) and
   `analysis_runs.derived_from_run_id`.
 - **Re-derivation from stored evals.** On start, the worker re-derives every game whose current
-  run is `done` with another classifier version, in small batches between job claims. For each game
+  run is `done` with another classifier version, in batches on its own thread beside the claim loop
+(it never needs the engine). For each game
   it builds a new run from the current run's stored evaluations: same engine fields, new
   classifications, new mistakes (same rules and code path as engine analysis), and
   `derived_from_run_id` pointing at the source run. Everything is written in one transaction and
@@ -60,3 +61,7 @@ rules (for example opponent moves recorded as mistakes, F14).
 - The database grows by one copy of the current runs' evals (about 543k rows live).
 - Weakness counts drop for low-rated players. That is the intended effect.
 - Retiring puzzles whose source move is no longer an error at the player's band is a follow-up.
+- Implementation note: the first version ran one batch between job claims. Live, each claim was
+  a minutes-long Stockfish analysis, so the upgrade would have taken hours. It now runs on its own
+  thread. A re-derived run only becomes current while its source is still current (row lock), so
+  it cannot overwrite a newer analysis.
