@@ -10,6 +10,7 @@ import logging
 from typing import NamedTuple
 
 import chess
+import psycopg
 
 from worker import db, winprob
 from worker.classify import (
@@ -167,11 +168,19 @@ def rederive_game(game_id: str) -> str | None:
     return db.write_derived_run(game_id, str(source["id"]), run, evals, mistakes)
 
 
+def _is_schema_error(exc: Exception) -> bool:
+    """SQLSTATE class 42 (undefined column or table, ...). psycopg 3 maps each SQLSTATE to its own
+    class under ProgrammingError, not under the class-42 exception, so the code is checked."""
+    return isinstance(exc, psycopg.Error) and (exc.sqlstate or "").startswith("42")
+
+
 def rederive_batch(limit: int = REDERIVE_BATCH_SIZE, skip: set[str] | None = None) -> tuple[int, int]:
     """
     Re-derive up to `limit` games not on the current classifier version, leaving out `skip`.
     A game that fails is logged and added to `skip`, so it cannot block later batches (it is tried
-    again after a restart). Returns (games fetched, runs created).
+    again after a restart). A schema error (SQLSTATE class 42, for example a worker that started
+    before Flyway applied V16) is not about one game: it is raised, so the caller retries the batch
+    later. Returns (games fetched, runs created).
     """
     skip = skip if skip is not None else set()
     game_ids = db.fetch_games_to_rederive(CLASSIFIER_VERSION, limit, sorted(skip))
@@ -181,6 +190,8 @@ def rederive_batch(limit: int = REDERIVE_BATCH_SIZE, skip: set[str] | None = Non
             if rederive_game(game_id):
                 created += 1
         except Exception as exc:
+            if _is_schema_error(exc):
+                raise
             skip.add(game_id)
             log.warning("Re-derivation failed for game %s: %s", game_id, exc)
     return len(game_ids), created

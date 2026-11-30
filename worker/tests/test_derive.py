@@ -107,3 +107,21 @@ def test_a_failing_game_is_skipped_and_the_rest_continue(monkeypatch):
     assert derive.rederive_batch(10, skip) == (2, 1)
     assert seen["exclude"] == ["older-bad"]
     assert skip == {"older-bad", "bad"}
+
+
+def test_a_schema_error_is_raised_not_skipped(monkeypatch):
+    """Live upgrade 2026-11-30: the worker started before Flyway applied V16, and every game was
+    skipped. A missing column must make the caller retry the batch, not skip each game."""
+    import psycopg
+
+    monkeypatch.setattr(db, "fetch_games_to_rederive", lambda version, limit, exclude: ["g1", "g2"])
+
+    def rederive(gid):
+        raise psycopg.errors.UndefinedColumn('column "rating_band" of relation "analysis_runs" does not exist')
+
+    monkeypatch.setattr(derive, "rederive_game", rederive)
+    skip: set[str] = set()
+
+    with pytest.raises(psycopg.errors.UndefinedColumn):
+        derive.rederive_batch(10, skip)
+    assert skip == set()
