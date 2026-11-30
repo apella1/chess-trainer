@@ -22,6 +22,12 @@ def review_game(job: dict[str, Any]) -> None:
     - game_id: UUID of the analyzed game to review
     """
     game_id = str(job["game_id"])
+    job_id = str(job["id"]) if job.get("id") else None
+
+    # A retry of a job that already stored its review does nothing (ADR 0020).
+    if job_id and db.review_exists_for_job(job_id):
+        log.info("Review job %s already stored its review, skipping", job_id)
+        return
 
     # Skip if review already exists for this model/prompt version (unless regenerate is requested)
     payload = job.get("payload") or {}
@@ -59,6 +65,7 @@ def review_game(job: dict[str, Any]) -> None:
         review_json=review_json,
         review_text=review_text,
         validation_status=validation_status,
+        job_id=job_id,
     )
 
     log.info(

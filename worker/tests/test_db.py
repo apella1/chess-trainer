@@ -328,17 +328,47 @@ class TestReviews:
         self._review(conn, gid, '{"summary": "x"}')
         assert db.review_exists(gid, "m", "v3") is True
 
-    def test_a_real_review_replaces_an_empty_outage_row(self, conn):
-        """F26 remediation: the requeued review overwrites the empty row (unique per model/prompt)."""
+    def _insert(self, gid: str, text: str, job_id: str | None = None) -> None:
+        db.insert_review(game_id=gid, run_id=None, model="m", prompt_version="v3", facts_json={},
+                         review_json={"summary": text}, review_text=text, validation_status="ok", job_id=job_id)
+
+    def _rows(self, conn, gid: str):
+        return conn.execute(
+            "SELECT revision, review_text, job_id::text AS job_id FROM game_reviews WHERE game_id = %s ORDER BY revision",
+            (gid,),
+        ).fetchall()
+
+    def test_a_real_review_after_an_empty_outage_row_is_a_new_revision(self, conn):
+        """F26 rows stay as history (ADR 0020); the real review is the next revision and counts."""
         gid = _game(conn, _user(conn))
         self._review(conn, gid, "{}")
 
-        db.insert_review(game_id=gid, run_id=None, model="m", prompt_version="v3", facts_json={},
-                         review_json={"summary": "real"}, review_text="real", validation_status="ok")
+        self._insert(gid, "real")
 
-        rows = conn.execute("SELECT review_json, validation_status FROM game_reviews WHERE game_id = %s", (gid,)).fetchall()
-        assert [(r["review_json"], r["validation_status"]) for r in rows] == [({"summary": "real"}, "ok")]
+        assert [(r["revision"], r["review_text"]) for r in self._rows(conn, gid)] == [(1, None), (2, "real")]
         assert db.review_exists(gid, "m", "v3") is True
+
+    def test_regenerating_keeps_the_earlier_review(self, conn):
+        """A10 / AGENTS rule 11: a regenerated review is a new revision, never an overwrite."""
+        uid = _user(conn)
+        gid = _game(conn, uid)
+        self._insert(gid, "first", job_id=_job(conn, uid, "review_game", game_id=gid))
+        self._insert(gid, "second", job_id=_job(conn, uid, "review_game", game_id=gid))
+
+        assert [(r["revision"], r["review_text"]) for r in self._rows(conn, gid)] == [(1, "first"), (2, "second")]
+
+    def test_a_retried_job_writes_its_review_once(self, conn):
+        """Handlers must be idempotent (AGENTS 3.2): the job's own row is found and kept."""
+        uid = _user(conn)
+        gid = _game(conn, uid)
+        jid = _job(conn, uid, "review_game", game_id=gid)
+        assert db.review_exists_for_job(jid) is False
+
+        self._insert(gid, "once", job_id=jid)
+        self._insert(gid, "again", job_id=jid)
+
+        assert [(r["revision"], r["review_text"], r["job_id"]) for r in self._rows(conn, gid)] == [(1, "once", jid)]
+        assert db.review_exists_for_job(jid) is True
 
 
 class TestDifficultyBackfill:

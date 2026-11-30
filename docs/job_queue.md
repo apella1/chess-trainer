@@ -108,7 +108,7 @@ missing handler (`NotImplementedError`) fails immediately and is not retried.
 |-------------------|-------------------------|-----------------------------------------------|
 | analyze_game      | sync / PGN upload       | Runs Stockfish, writes moves, move_evals, mistakes |
 | generate_puzzles  | analyze_game completion | Creates puzzles from qualifying mistakes      |
-| review_game       | `POST /api/games/{id}/review` or `/review/regenerate`, payload `{"on_demand": true}` (ADR 0014) | Builds facts package, calls Ollama, writes review |
+| review_game       | `POST /api/games/{id}/review` or `/review/regenerate`, payload `{"on_demand": true}` (ADR 0014) | Builds facts package, calls Ollama, writes the review as the next revision with its `job_id`; a retry whose review is already stored does nothing (ADR 0020) |
 
 ## Idempotency
 

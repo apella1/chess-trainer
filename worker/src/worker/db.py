@@ -649,6 +649,13 @@ def review_exists(game_id: str, model: str, prompt_version: str) -> bool:
         return False
 
 
+def review_exists_for_job(job_id: str) -> bool:
+    """True when this review_game job already stored its review (a retry must not write again)."""
+    with get_conn() as conn:
+        row = conn.execute("SELECT 1 FROM game_reviews WHERE job_id = %s", (job_id,)).fetchone()
+    return row is not None
+
+
 def insert_review(
     game_id: str,
     run_id: str | None,
@@ -658,25 +665,28 @@ def insert_review(
     review_json: dict,
     review_text: str,
     validation_status: str,
+    job_id: str | None = None,
 ) -> None:
-    """Insert a game review. Uses ON CONFLICT to replace if regenerating."""
+    """
+    Store a review as the next revision for (game, model, prompt version), so regenerating keeps
+    the earlier review (ADR 0020, AGENTS rule 11). With job_id, a second insert by the same job
+    (a retry) does nothing. The unique index on the revision guards against concurrent writers.
+    """
     with get_conn() as conn:
         conn.execute(
             """
             INSERT INTO game_reviews
-                (game_id, run_id, model, prompt_version, facts_json, review_json, review_text, validation_status)
-            VALUES (%s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s)
-            ON CONFLICT (game_id, model, prompt_version)
-            DO UPDATE SET
-                run_id = EXCLUDED.run_id,
-                facts_json = EXCLUDED.facts_json,
-                review_json = EXCLUDED.review_json,
-                review_text = EXCLUDED.review_text,
-                validation_status = EXCLUDED.validation_status,
-                created_at = now()
+                (game_id, run_id, model, prompt_version, facts_json, review_json, review_text,
+                 validation_status, job_id, revision)
+            SELECT %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s,
+                   COALESCE(MAX(revision), 0) + 1
+            FROM game_reviews
+            WHERE game_id = %s AND model = %s AND prompt_version = %s
+            ON CONFLICT (job_id) WHERE job_id IS NOT NULL DO NOTHING
             """,
             (game_id, run_id, model, prompt_version,
-             json.dumps(facts_json), json.dumps(review_json), review_text, validation_status),
+             json.dumps(facts_json), json.dumps(review_json), review_text, validation_status, job_id,
+             game_id, model, prompt_version),
         )
 
 
@@ -690,7 +700,7 @@ def get_review(game_id: str) -> dict[str, Any] | None:
                        review_text, validation_status, created_at
                 FROM game_reviews
                 WHERE game_id = %s
-                ORDER BY created_at DESC LIMIT 1
+                ORDER BY created_at DESC, revision DESC LIMIT 1
                 """,
                 (game_id,),
             ).fetchone()
