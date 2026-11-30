@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–6a are complete. Current work is [Phase 6b](docs/plan/phase-6b-calibration-drills.md).
+Phases 0–6b are complete. Current work is [Phase 7](docs/plan/phase-7-app-shell-navigation.md).
 
 | Phase | Highlights |
 |---|---|
@@ -91,6 +91,7 @@ Phases 0–6a are complete. Current work is [Phase 6b](docs/plan/phase-6b-calibr
 | 4 LLM reviews | Facts package → Ollama → validated JSON review; regenerate; model/prompt tag |
 | 5 Weakness profile | Mistake heuristics, ECO book, phases, rate-per-100 ranking, Train Weakness, optional Maia |
 | 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, falling/rising trends |
+| 6b Calibration and drills | Blended difficulty (engine prior + your results) keeps new puzzles near 70–80% solved; 20 s timed drills |
 
 ## Demos
 
@@ -122,3 +123,12 @@ puzzles from your games.
    move up a box.
 4. **Weakness Trends** shows each mistake type's rate per 100 moves by month, and whether it is
    falling.
+
+### Phase 6b
+1. On **Sessions**, under **Timed Drills**, click **Time-pressure drill**. These are puzzles from
+   moves you made with little time on the clock. Each puzzle has a 20-second countdown. Let one
+   run out: it shows **Time's up**, counts as a miss, and comes back in box 1. Solve another in
+   time.
+2. After 5 or more attempts, **Today's Practice** shows your recent success rate and whether new
+   puzzles are getting easier, getting harder, or staying on target (70–80%). Over several
+   sessions the rate settles in that band.
