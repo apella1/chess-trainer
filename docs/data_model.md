@@ -36,8 +36,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 | V11 | `V11__sessions.sql` | `review_schedule`, `practice_sessions` |
 | V12 | `V12__analysis_run_versioning.sql` | `analysis_runs.classifier_version`, `games.current_run_id` (backfilled), indexes on runs and evals |
 | V13 | `V13__puzzle_difficulty_prior.sql` | `puzzles.difficulty_prior`, `puzzles.difficulty_version`, index on `difficulty_version` (ADR 0015) |
+| V14 | `V14__fail_stale_review_jobs.sql` | Data only: pending `review_game` jobs without `on_demand` become `failed` (ADR 0016) |
 
-Next migration: **V14**. Name it `V{n}__snake_case_description.sql`.
+Next migration: **V15**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
