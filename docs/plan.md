@@ -237,7 +237,7 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 | 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | Done (2026-11-30) |
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Done |
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
-| 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | In progress |
+| 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | Done |
 | 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Deferred (owner, 2026-11-30) |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned |
 | 11 | [Evidence-based improvement loop](plan/phase-11-improvement-loop.md) | Planned |

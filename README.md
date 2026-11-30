@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–8b are complete. Next is [Phase 9](docs/plan/phase-9-landing-page-deployment.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. Next is [Phase 10](docs/plan/phase-10-first-value-onboarding.md).
 
 | Phase | Highlights |
 |---|---|
@@ -180,6 +180,19 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. The earlier results are kept. Every game's previous run, with its mistakes, stays in
    `analysis_runs` (`derived_from_run_id` links the new run to it):
    `docker compose exec postgres psql -U chess_trainer -d chess_trainer -c "SELECT classifier_version, rating_band, count(*) FROM analysis_runs GROUP BY 1, 2 ORDER BY 1, 2"`
+
+### Phase 9
+1. Open http://localhost:5176/ in a private window. The landing page is static: it makes no API
+   calls. Under **Try one now**, find the best move for White (drag or click the knight). A wrong
+   move can be retried; **Hint** marks the piece.
+2. Scroll through **Why Chess Trainer** and the showcase: step through the sample game's replay
+   (it opens on the blunder), the win-probability chart, and the sample review.
+3. In the footer, open **Licenses**: the GPL-3.0 notices for Stockfish and python-chess and the
+   privacy disclosure. Settings → **About** links to the same page.
+4. Click **Analyze my games** to register. After signing in, the landing page's header offers
+   **Open the app**.
+5. Existing games pick up the full Lichess opening book on the next worker start (classifier `7`):
+   `docker compose logs worker | grep "Classifier upgrade"`.
 
 ## License
 

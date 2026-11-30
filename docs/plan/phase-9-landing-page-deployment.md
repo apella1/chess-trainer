@@ -3,7 +3,7 @@
 **Goal:** a polished public front door, clear licensing, and an app that is complete end to end on
 the owner's machine.
 **Depends on:** Phase 8 (ADR 0007).
-**Status:** in progress. Re-scoped on 2026-11-30 by the owner: the app stays self-contained and
+**Status:** done 2026-11-30 (ADR 0019). Re-scoped on 2026-11-30 by the owner: the app stays self-contained and
 local at no cost; production packaging and public deployment move to
 [Phase 9b](phase-9b-production-deployment.md).
 
@@ -48,7 +48,17 @@ local at no cost; production packaging and public deployment move to
 3. Click **Analyze my games** and register.
 
 ## Acceptance checks
-- [ ] The landing page is responsive across mobile, tablet, and desktop.
-- [ ] Logged-out visitors trigger no backend errors and no protected API calls.
-- [ ] GPL-3.0 attribution for Stockfish and python-chess is in the footer.
-- [ ] The project has a license, and every bundled component's license is recorded with its source.
+- [x] The landing page is responsive across mobile, tablet, and desktop. Browser check on the
+  cold-started stack at 375, 768, and 1280 px: no horizontal scroll, the demo board fits (343 px
+  on mobile, 352 px otherwise), the CTA is visible; full-page screenshots reviewed.
+- [x] Logged-out visitors trigger no backend errors and no protected API calls. The landing and
+  licenses pages made **no** `/api/` requests at any size, and there were no console errors
+  (browser check); `LandingPage.test.tsx` asserts `fetch` is never called.
+- [x] GPL-3.0 attribution for Stockfish and python-chess is in the footer, with links to their
+  sources and to `/licenses` (browser check and `LandingPage.test.tsx`).
+- [x] The project has a license, and every bundled component's license is recorded with its source.
+  `LICENSE` (GPL-3.0, canonical text), `THIRD_PARTY_NOTICES.md`, and ADR 0019's audit of the web,
+  worker, API, Stockfish, and opening data. `openings.json` now comes from the CC0 Lichess dataset
+  at a pinned commit (`test_eco.py::TestBundledDataset`); live, 9,525 games were re-derived to
+  classifier `7` after backup `backups/chess_trainer_20261130_220800.dump`, with the earlier runs
+  kept.
