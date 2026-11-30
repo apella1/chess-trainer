@@ -218,12 +218,18 @@ class DifficultyBackfill:
             log.warning("Difficulty backfill failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
 
 
+# Seconds of re-derivation per pass of the claim loop: long enough to finish the upgrade in
+# minutes, short enough that a queued job waits at most this long (ADR 0018).
+UPGRADE_TIME_BUDGET_SECONDS = 5.0
+
+
 class ClassifierUpgrade:
     """
     Brings existing games to the current classifier version without the engine (ADR 0018):
-    refreshes the users.rating_band cache once, then re-derives REDERIVE_BATCH_SIZE games per call
-    from their stored evals until none are left. Called between job claims. Never raises, so the
-    claim loop never crashes; a failure is retried after BACKFILL_RETRY_SECONDS.
+    refreshes the users.rating_band cache once, then re-derives batches of REDERIVE_BATCH_SIZE
+    games from their stored evals for up to UPGRADE_TIME_BUDGET_SECONDS per call, until none are
+    left. Called between job claims. Never raises, so the claim loop never crashes; a failure is
+    retried after BACKFILL_RETRY_SECONDS.
     """
 
     def __init__(self, clock=time.monotonic) -> None:
@@ -246,15 +252,22 @@ class ClassifierUpgrade:
                 updated = db.refresh_rating_bands()
                 self._bands_refreshed = True
                 log.info("Rating bands: %d player(s) updated", updated)
-            fetched, created = rederive_batch(REDERIVE_BATCH_SIZE, self._skipped)
-            self._created += created
-            if fetched < REDERIVE_BATCH_SIZE:
-                self.done = True
-                log.info(
-                    "Classifier upgrade to version %s finished: %d game(s) re-derived, %d skipped after errors",
-                    CLASSIFIER_VERSION, self._created, len(self._skipped),
-                )
-            return created
+            deadline = self._clock() + UPGRADE_TIME_BUDGET_SECONDS
+            created_now = 0
+            while True:
+                fetched, created = rederive_batch(REDERIVE_BATCH_SIZE, self._skipped)
+                created_now += created
+                self._created += created
+                if fetched < REDERIVE_BATCH_SIZE:
+                    self.done = True
+                    log.info(
+                        "Classifier upgrade to version %s finished: %d game(s) re-derived, %d skipped after errors",
+                        CLASSIFIER_VERSION, self._created, len(self._skipped),
+                    )
+                    break
+                if self._clock() >= deadline:
+                    break
+            return created_now
         except Exception as exc:
             self._next_try = self._clock() + BACKFILL_RETRY_SECONDS
             log.warning("Classifier upgrade failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)

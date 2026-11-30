@@ -16,13 +16,20 @@ class FakeClock:
 
 def test_bands_refresh_once_then_batches_run_until_done(monkeypatch):
     refreshes = {"n": 0}
-    batches = iter([(derive.REDERIVE_BATCH_SIZE, 25), (3, 3)])
-    monkeypatch.setattr(db, "refresh_rating_bands", lambda: refreshes.__setitem__("n", refreshes["n"] + 1) or 2)
-    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: next(batches))
-    u = main.ClassifierUpgrade(clock=FakeClock())
+    full = derive.REDERIVE_BATCH_SIZE
+    batches = iter([(full, full), (full, full), (full, full), (3, 3)])
+    clock = FakeClock()
 
-    assert u.run_if_due() == 25 and not u.done
-    assert u.run_if_due() == 3 and u.done
+    def batch(limit, skip):
+        clock.now += main.UPGRADE_TIME_BUDGET_SECONDS / 2  # each batch uses half the budget
+        return next(batches)
+
+    monkeypatch.setattr(db, "refresh_rating_bands", lambda: refreshes.__setitem__("n", refreshes["n"] + 1) or 2)
+    monkeypatch.setattr(derive, "rederive_batch", batch)
+    u = main.ClassifierUpgrade(clock=clock)
+
+    assert u.run_if_due() == 2 * full and not u.done  # stops when the time budget is used
+    assert u.run_if_due() == full + 3 and u.done  # a short batch means none are left
     assert u.run_if_due() == 0  # finished: nothing more in this process
     assert refreshes["n"] == 1
 
