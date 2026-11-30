@@ -47,6 +47,22 @@ interface JobRepository : JpaRepository<JobEntity, UUID> {
         @Param("gameId") gameId: UUID,
     ): Boolean
 
+    /** The pending or running on-demand review job for the game, if any (ADR 0020). */
+    @Query(
+        value = """
+        SELECT id FROM analysis_jobs
+        WHERE game_id = :gameId AND kind = 'review_game'
+          AND status IN ('pending', 'running')
+          AND payload->>'on_demand' = 'true'
+        ORDER BY created_at
+        LIMIT 1
+        """,
+        nativeQuery = true,
+    )
+    fun findActiveReviewJobId(
+        @Param("gameId") gameId: UUID,
+    ): UUID?
+
     /**
      * Check if an analyze_game job already exists for a game.
      * Used by sync to avoid enqueuing duplicate jobs.

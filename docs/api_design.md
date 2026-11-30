@@ -192,12 +192,23 @@ another player is `404`.
 | Method | Path | Response |
 |---|---|---|
 | GET | `/api/games/{gameId}/review` | `ReviewDto` (latest review with content), or 204 if there is none yet. No side effects |
-| POST | `/api/games/{gameId}/review` | Request the review on demand (ADR 0014). `200` `{ status: "EXISTS" }` if a review exists; otherwise `202` `{ status: "QUEUED" }` (enqueued `review_game` with `{"on_demand": true}`) or `202` `{ status: "PENDING" }` (one is already pending or running; nothing enqueued). `409` if the game is not analyzed yet |
-| POST | `/api/games/{gameId}/review/regenerate` | Ask for a new review even if one exists. `202` `{ status: "QUEUED" }` (enqueued with `{"on_demand": true, "regenerate": true}`) or `{ status: "PENDING" }`. `409` if the game is not analyzed yet |
+| POST | `/api/games/{gameId}/review` | Request the review (ADR 0014, ADR 0020). `200` `{ status: "EXISTS", request: null }` if a review exists; otherwise `202` `{ status: "QUEUED" \| "PENDING", request: ReviewRequestDto }`: `QUEUED` enqueued a `review_game` job (`{"on_demand": true}`), `PENDING` joined the one already pending or running. The account's request is recorded; asking again while it is open returns the same request. `409` if the game is not analyzed yet |
+| POST | `/api/games/{gameId}/review/regenerate` | Ask for a new review even if one exists (`{"on_demand": true, "regenerate": true}`). `202` with `QUEUED` or `PENDING` and the request. The earlier review is kept as a lower revision. `409` if the game is not analyzed yet |
+| GET | `/api/review-requests` | The account's open requests, and finished ones from the last 7 days not yet seen, newest first: `ReviewRequestDto[]` |
+| POST | `/api/review-requests/{id}/seen` | Mark a request seen (opened or dismissed). `204`; `404` for another account's request |
 
 Reviews are generated only through these two POSTs; analysis does not queue them. The web app
-calls the first one from the game page, only while the page is visible. Empty review rows left by
-Ollama outages (F26) count as no review.
+calls the first from the game page's **Get an AI review** button and from "Train this game's
+mistakes", never on page load (ADR 0020). Empty review rows left by Ollama outages (F26) count as
+no review.
+
+`ReviewRequestDto` is `{ id, gameId, opponent, playedAt, status, regenerate, createdAt,
+finishedAt, queuePosition, estimateSeconds }`. `status` is derived when read, never stored:
+`QUEUED` (job pending), `WRITING` (running), `READY` or `FLAGGED` (done; the review's validation
+status), `FAILED` (job failed, or done without a stored review). `queuePosition` and
+`estimateSeconds` are null once finished. The estimate is `(review jobs ahead + 1) × typical`
+plus what is left of any running job, where `typical` is the median duration of the last 20
+finished review jobs (60 s with no history).
 
 `ReviewDto` is `{ id, gameId, model, promptVersion, reviewText, reviewJson, validationStatus,
 createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.

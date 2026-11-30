@@ -13,6 +13,7 @@ class ReviewService(
     private val reviewRepository: ReviewRepository,
     private val gameRepository: GameRepository,
     private val jobService: JobService,
+    private val reviewRequests: ReviewRequestService,
 ) {
     /**
      * Get the latest review for a game. Returns null if none exists yet.
@@ -20,25 +21,41 @@ class ReviewService(
     fun getLatestReview(gameId: UUID): ReviewDto? = reviewRepository.findLatestWithContent(gameId)?.toDto()
 
     /**
-     * On-demand review request (ADR 0014), called when the game page is viewed.
-     * Idempotent: queues a job only if the game has no review and no review job in progress.
+     * Explicit review request (ADR 0014, ADR 0020) from the game page's button or the training
+     * bridge. Idempotent: queues a job only if the game has no review and none is in progress,
+     * and records the account's request so it can be followed and announced.
      */
     @Transactional
-    fun requestReview(gameId: UUID): ReviewRequestResponse {
+    fun requestReview(
+        accountId: UUID,
+        gameId: UUID,
+    ): ReviewRequestResponse {
         val game = analyzedGame(gameId)
         if (reviewRepository.findLatestWithContent(gameId) != null) {
             return ReviewRequestResponse(ReviewRequestStatus.EXISTS)
         }
-        val queued = jobService.enqueueReview(game.userId, gameId, regenerate = false)
-        return ReviewRequestResponse(if (queued) ReviewRequestStatus.QUEUED else ReviewRequestStatus.PENDING)
+        return enqueue(accountId, game.userId, gameId, regenerate = false)
     }
 
     /** Explicitly ask for a new review, even if one exists (the Regenerate button). */
     @Transactional
-    fun regenerateReview(gameId: UUID): ReviewRequestResponse {
+    fun regenerateReview(
+        accountId: UUID,
+        gameId: UUID,
+    ): ReviewRequestResponse {
         val game = analyzedGame(gameId)
-        val queued = jobService.enqueueReview(game.userId, gameId, regenerate = true)
-        return ReviewRequestResponse(if (queued) ReviewRequestStatus.QUEUED else ReviewRequestStatus.PENDING)
+        return enqueue(accountId, game.userId, gameId, regenerate = true)
+    }
+
+    private fun enqueue(
+        accountId: UUID,
+        userId: UUID,
+        gameId: UUID,
+        regenerate: Boolean,
+    ): ReviewRequestResponse {
+        val job = jobService.enqueueReview(userId, gameId, regenerate)
+        val request = reviewRequests.record(accountId, gameId, job.jobId, regenerate)
+        return ReviewRequestResponse(if (job.queued) ReviewRequestStatus.QUEUED else ReviewRequestStatus.PENDING, request)
     }
 
     private fun analyzedGame(gameId: UUID) =

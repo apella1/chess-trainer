@@ -119,17 +119,21 @@ class JobService(
         userId: UUID,
         gameId: UUID,
         regenerate: Boolean,
-    ): Boolean {
-        if (jobRepository.hasActiveReviewRequest(gameId)) {
-            return false
-        }
+    ): EnqueuedReview {
+        jobRepository.findActiveReviewJobId(gameId)?.let { return EnqueuedReview(queued = false, jobId = it) }
         val payload = mutableMapOf<String, Any>("on_demand" to true)
         if (regenerate) payload["regenerate"] = true
-        jobRepository.save(JobEntity(userId = userId, gameId = gameId, kind = "review_game", payload = payload))
+        val job = jobRepository.save(JobEntity(userId = userId, gameId = gameId, kind = "review_game", payload = payload))
         log.info("Enqueued on-demand review_game job for game {} (regenerate={})", gameId, regenerate)
-        return true
+        return EnqueuedReview(queued = true, jobId = job.id!!)
     }
 }
+
+/** The review job a request waits on: a new one ([queued]), or one already pending or running. */
+data class EnqueuedReview(
+    val queued: Boolean,
+    val jobId: UUID,
+)
 
 private const val MAX_PAGE_SIZE = 100
 

@@ -37,7 +37,7 @@ class ReviewsController(
     }
 
     /**
-     * POST /api/games/{gameId}/review — request the review on demand (ADR 0014).
+     * POST /api/games/{gameId}/review — request the review explicitly (ADR 0014, ADR 0020).
      * 200 with status EXISTS if a review exists; otherwise 202 with QUEUED or PENDING.
      */
     @PostMapping
@@ -45,7 +45,7 @@ class ReviewsController(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewRequestResponse> {
         access.requireGame(gameId)
-        return accepted(reviewService.requestReview(gameId))
+        return accepted(reviewService.requestReview(access.accountId(), gameId))
     }
 
     /**
@@ -57,7 +57,7 @@ class ReviewsController(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewRequestResponse> {
         access.requireGame(gameId)
-        return accepted(reviewService.regenerateReview(gameId))
+        return accepted(reviewService.regenerateReview(access.accountId(), gameId))
     }
 
     private fun accepted(response: ReviewRequestResponse) =

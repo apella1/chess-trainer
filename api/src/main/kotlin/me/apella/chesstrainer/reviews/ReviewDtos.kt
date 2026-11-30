@@ -38,6 +38,32 @@ enum class ReviewRequestStatus {
     PENDING,
 }
 
+/** A review request as the player sees it (ADR 0020). Status is derived from the job and review. */
+enum class ReviewRequestState {
+    QUEUED,
+    WRITING,
+    READY,
+    FLAGGED,
+    FAILED,
+}
+
+data class ReviewRequestDto(
+    val id: UUID,
+    val gameId: UUID,
+    val opponent: String?,
+    val playedAt: Instant?,
+    val status: ReviewRequestState,
+    val regenerate: Boolean,
+    val createdAt: Instant,
+    val finishedAt: Instant?,
+    /** Jobs ahead of this one (queued) or 0 (writing); null when finished. */
+    val queuePosition: Int?,
+    /** Approximate seconds until the review is ready; null when finished. */
+    val estimateSeconds: Int?,
+)
+
 data class ReviewRequestResponse(
     val status: ReviewRequestStatus,
+    /** The recorded request; null when the review already exists (EXISTS). */
+    val request: ReviewRequestDto? = null,
 )
