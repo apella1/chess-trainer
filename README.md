@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. Next is [Phase 10](docs/plan/phase-10-first-value-onboarding.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. Next is workstream S7 (UX defects), then Phase 9c and Phase 10; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|

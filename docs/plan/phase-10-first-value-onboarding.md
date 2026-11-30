@@ -2,8 +2,9 @@
 
 **Goal:** a new player goes from sign-up to their first review and first personal puzzle in about
 two minutes, without ever seeing an empty screen.
-**Depends on:** Phases 8 and 9.
-**Status:** planned.
+**Depends on:** Phases 8 and 9, workstream S7 (shared components), and Phase 9c (review
+requests and notifications).
+**Status:** planned. Ordered after S7 and 9c on 2026-11-30 ([`improvement_plan.md`](../improvement_plan.md)).
 
 ## Deliverables
 - **Fast first pass (the key design decision):**
@@ -12,7 +13,9 @@ two minutes, without ever seeing an empty screen.
   - Then backfill the rest of the archive and re-analyze at full depth as new, versioned runs.
   - N and the depth are config values.
   - Without this, analyzing a full archive at depth 14 cannot meet the time target.
-- **Onboarding wizard:** shown on first login. It asks for the chess.com username and shows
+- **Onboarding wizard:** shown on first login. It requests the first review through Phase 9c's
+  request flow and uses its estimates and notifications; it adds no indicator of its own to the
+  header. It asks for the chess.com username and shows
   progress by stage (fetching archives, analyzing, writing the review) with realistic time
   estimates.
 - **First value:** redirect to the most instructive analyzed game with its worst user mistake
@@ -43,3 +46,4 @@ two minutes, without ever seeing an empty screen.
 - [ ] Progress indicators show stages and realistic estimates.
 - [ ] Zero-game and low-game accounts get guidance and a sample-game option.
 - [ ] No empty dashboards appear during onboarding.
+- [ ] Onboarding uses S7's buttons and dialogs and 9c's review states (no one-off variants).

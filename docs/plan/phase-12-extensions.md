@@ -8,7 +8,7 @@ Each module below is **independent**. It can be built, shipped, and demoed on it
 order, and each one is a separate unit of work under AGENTS rule 1. Before starting a module,
 move it into its own `phase-12x-*.md` file using the template in `project_review.md` §6.
 
-## 12a. Lichess puzzle supplement
+## 12a. Lichess puzzle supplement — moved to [Phase 10c](phase-10c-training-ground.md) (2026-11-30)
 - **Goal:** supplementary puzzles for mistake types that the user's own games cover thinly, plus
   warm-up drills.
 - **Deliverables:**
@@ -29,7 +29,7 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
 - **Acceptance:** it respects the Lichess API terms and rate limits, imports are idempotent, and
   the tests use fixtures.
 
-## 12d. LLM puzzle hints
+## 12d. LLM puzzle hints — moved to [Phase 10b](phase-10b-ai-coach.md) (2026-11-30)
 - **Goal:** conversational hints during drills.
 - **Rule:** hints are built only from the stored engine line and mistake type (AGENTS rule 5) and
   are validated like reviews.
