@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
 import { fetchPuzzleSolution, submitAttempt } from "@/api/puzzles";
 import { useTheme } from "@/hooks/useTheme";
 import { getBoardTheme } from "@/lib/theme";
+import { usePreferences } from "@/lib/preferences";
+import { playSound } from "@/lib/sound";
 import { symbolPieces } from "@/components/chess-pieces";
 import type { PuzzleDto } from "@/types/puzzles";
 
@@ -82,6 +85,7 @@ export default function PuzzleBoard({
   const { settings } = useTheme();
   const boardTheme = getBoardTheme(settings.boardThemeId);
   const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
+  const { coordinates } = usePreferences();
 
   const attemptMutation = useMutation({
     mutationFn: (p: { solved: boolean; moves: string[]; hints: number; timeMs: number }) =>
@@ -114,9 +118,11 @@ export default function PuzzleBoard({
     setSelectedSquare(null);
     setValidMoves([]);
     setHintSquares({});
+    playSound("move");
 
     fetchPuzzleSolution(puzzle.id).then((sol) => {
       const correct = uci === sol.solutionUci[0] && (!timeLimitMs || timeMs <= timeLimitMs);
+      playSound(correct ? "correct" : "wrong");
       setStatus(correct ? "solved" : "failed");
       setSolution(sol.solutionUci);
       submitResult({ solved: correct, moves: newMoves, hints: hintsUsed, timeMs });
@@ -139,6 +145,7 @@ export default function PuzzleBoard({
       clearInterval(timer);
       setRemainingMs(0);
       setTimedOut(true);
+      playSound("timeout");
       setStatus("failed");
       setSelectedSquare(null);
       setValidMoves([]);
@@ -241,6 +248,7 @@ export default function PuzzleBoard({
               darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
               lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
               ...(pieces ? { pieces } : {}),
+              showNotation: coordinates,
               squareStyles,
               onPieceDrop: handlePieceDrop,
               onSquareClick: handleSquareClick,
@@ -320,6 +328,16 @@ export default function PuzzleBoard({
           )}
 
           {actions?.(status)}
+
+          {/* Bridge to the source game, offered once the answer is out so it cannot spoil it. */}
+          {status !== "playing" && puzzle.gameId && (
+            <Link
+              to={`/games/${puzzle.gameId}${puzzle.ply ? `?ply=${puzzle.ply}` : ""}`}
+              className="rounded-lg border px-4 py-2 text-center text-sm transition hover:bg-muted"
+            >
+              View original game{puzzle.ply ? ` at move ${Math.ceil(puzzle.ply / 2)}` : ""} →
+            </Link>
+          )}
         </div>
 
         {footer && <div className="mt-4 text-xs text-muted-foreground">{footer}</div>}

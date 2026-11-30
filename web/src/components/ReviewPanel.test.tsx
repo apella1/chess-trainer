@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import ReviewPanel from "@/components/ReviewPanel";
 import * as reviewsApi from "@/api/reviews";
 
@@ -21,7 +22,9 @@ function renderPanel(analysisStatus = "done") {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ReviewPanel gameId="g-1" analysisStatus={analysisStatus} />
+      <MemoryRouter>
+        <ReviewPanel gameId="g-1" analysisStatus={analysisStatus} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }

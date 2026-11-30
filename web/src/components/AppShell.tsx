@@ -1,0 +1,277 @@
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Keyboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { fetchTodayQueue } from "@/api/sessions";
+import ActivityPill from "@/components/ActivityPill";
+import { useUsername } from "@/hooks/useUsername";
+import { APP, STORAGE_KEYS } from "@/lib/brand";
+import { useStored, writeStored } from "@/lib/clientStore";
+import { NAV_ITEMS, SHORTCUT_TIMEOUT_MS, isTypingOrModified, shortcutTarget } from "@/lib/navigation";
+import { POLLING } from "@/lib/polling";
+import { saveDarkMode, useDarkMode } from "@/lib/preferences";
+
+/** The queue returns at most one session of due reviews, so a full one means "at least". */
+const QUEUE_SIZE = 10;
+
+function useDueReviews(): number | null {
+  const username = useUsername();
+  const { data } = useQuery({
+    queryKey: ["today-queue", username],
+    queryFn: () => fetchTodayQueue(username),
+    enabled: username.length > 0,
+    refetchInterval: POLLING.DUE_REVIEWS,
+  });
+  return data ? data.dueReviews : null;
+}
+
+/** Open or close a native <dialog> as a modal (focus trap, Esc, inert background). */
+function useModal(open: boolean, onClose: () => void) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) {
+      if (typeof d.showModal === "function") d.showModal();
+      else d.setAttribute("open", "");
+    } else if (!open && d.open) {
+      if (typeof d.close === "function") d.close();
+      else d.removeAttribute("open");
+    }
+  }, [open]);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    const handle = () => onClose();
+    d.addEventListener("close", handle);
+    return () => d.removeEventListener("close", handle);
+  }, [onClose]);
+  return ref;
+}
+
+function NavList({ collapsed = false, due, onNavigate }: {
+  collapsed?: boolean;
+  due: number | null;
+  onNavigate?: () => void;
+}) {
+  return (
+    <ul className="flex flex-col gap-1">
+      {NAV_ITEMS.map(({ to, label, key, icon: Icon }) => {
+        const showBadge = to === "/sessions" && due !== null && due > 0;
+        const dueLabel = due !== null && due >= QUEUE_SIZE ? `${QUEUE_SIZE}+` : String(due);
+        return (
+          <li key={to}>
+            <NavLink
+              to={to}
+              onClick={onNavigate}
+              title={`${label} (g then ${key})`}
+              aria-label={showBadge ? `${label}, ${dueLabel} reviews due` : label}
+              className={({ isActive }) =>
+                `relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
+                  isActive
+                    ? "bg-primary/10 text-foreground"
+                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                } ${collapsed ? "justify-center px-2" : ""}`
+              }
+            >
+              {({ isActive }) => (
+                <>
+                  {isActive && <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary" />}
+                  <Icon size={18} aria-hidden className="shrink-0" />
+                  {!collapsed && <span className="flex-1">{label}</span>}
+                  {showBadge && (
+                    <span
+                      aria-hidden
+                      className={`rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-primary-foreground ${
+                        collapsed ? "absolute -right-1 -top-1" : ""
+                      }`}
+                    >
+                      {dueLabel}
+                    </span>
+                  )}
+                </>
+              )}
+            </NavLink>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Brand({ collapsed = false }: { collapsed?: boolean }) {
+  return (
+    <Link to="/" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
+      <span aria-hidden>{APP.icon}</span>
+      {!collapsed && <span>{APP.name}</span>}
+    </Link>
+  );
+}
+
+function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const ref = useModal(open, onClose);
+  return (
+    <dialog
+      ref={ref}
+      aria-labelledby="shortcuts-title"
+      className="m-auto w-[min(24rem,calc(100vw-2rem))] rounded-lg border bg-background p-5 text-foreground shadow-lg backdrop:bg-black/40"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="flex items-center justify-between">
+        <h2 id="shortcuts-title" className="font-semibold">Keyboard shortcuts</h2>
+        <button onClick={onClose} aria-label="Close" className="rounded-md p-1 text-muted-foreground hover:bg-muted">
+          <X size={16} />
+        </button>
+      </div>
+      <p className="mt-1 text-xs text-muted-foreground">Press g, then a key.</p>
+      <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+        {NAV_ITEMS.map((item) => (
+          <div key={item.to} className="contents">
+            <dt><kbd className="rounded border bg-muted px-1.5 font-mono text-xs">g</kbd> <kbd className="rounded border bg-muted px-1.5 font-mono text-xs">{item.key}</kbd></dt>
+            <dd>{item.label}</dd>
+          </div>
+        ))}
+        <dt><kbd className="rounded border bg-muted px-1.5 font-mono text-xs">?</kbd></dt>
+        <dd>This list</dd>
+      </dl>
+    </dialog>
+  );
+}
+
+/** "g" then a key jumps to a section; "?" opens the list. Ignored while typing. */
+function useNavShortcuts(onHelp: () => void) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    let gAt = 0;
+    const onKey = (e: KeyboardEvent) => {
+      if (isTypingOrModified(e)) return;
+      if (e.key === "?") {
+        e.preventDefault();
+        onHelp();
+        return;
+      }
+      if (gAt > 0 && Date.now() - gAt <= SHORTCUT_TIMEOUT_MS) {
+        gAt = 0;
+        const to = shortcutTarget(e.key);
+        if (to) {
+          e.preventDefault();
+          navigate(to);
+        }
+        return;
+      }
+      gAt = e.key === "g" ? Date.now() : 0;
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [navigate, onHelp]);
+}
+
+/**
+ * The app shell: a collapsible sidebar on desktop and a slide-out drawer on mobile, a header with
+ * the background-activity pill, and keyboard shortcuts. Pages render in the <Outlet />.
+ */
+export default function AppShell() {
+  const collapsed = useStored(STORAGE_KEYS.sidebarCollapsed, STORAGE_KEYS.sidebarEvent) === "true";
+  const setCollapsed = (v: boolean) => writeStored(STORAGE_KEYS.sidebarCollapsed, STORAGE_KEYS.sidebarEvent, String(v));
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const dark = useDarkMode();
+  const due = useDueReviews();
+  const location = useLocation();
+
+  const closeDrawer = useRef(() => setDrawerOpen(false)).current;
+  const closeHelp = useRef(() => setHelpOpen(false)).current;
+  const openHelp = useRef(() => setHelpOpen(true)).current;
+  const drawerRef = useModal(drawerOpen, closeDrawer);
+  useNavShortcuts(openHelp);
+
+  // Any navigation closes the drawer (links, shortcuts, back button).
+  useEffect(() => {
+    setDrawerOpen(false);
+  }, [location.pathname]);
+
+  return (
+    <div className="min-h-screen bg-background text-foreground md:flex">
+      {/* Desktop sidebar */}
+      <aside
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r p-3 transition-[width] md:flex ${
+          collapsed ? "w-16" : "w-56"
+        }`}
+        aria-label="Main"
+      >
+        <div className={`mb-6 mt-1 ${collapsed ? "flex justify-center" : "px-3"}`}>
+          <Brand collapsed={collapsed} />
+        </div>
+        <nav aria-label="Sections" className="flex-1">
+          <NavList collapsed={collapsed} due={due} />
+        </nav>
+        <div className={`flex gap-1 ${collapsed ? "flex-col items-center" : ""}`}>
+          <button
+            onClick={() => setCollapsed(!collapsed)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-expanded={!collapsed}
+            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
+          </button>
+          <button
+            onClick={openHelp}
+            aria-label="Keyboard shortcuts"
+            title="Keyboard shortcuts (?)"
+            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <Keyboard size={18} />
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur">
+          <button
+            onClick={() => setDrawerOpen(true)}
+            aria-label="Open menu"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
+            className="-ml-1 rounded-md p-1.5 text-muted-foreground transition hover:bg-muted md:hidden"
+          >
+            <Menu size={20} />
+          </button>
+          <div className="md:hidden"><Brand /></div>
+          <div className="ml-auto flex min-w-0 items-center gap-2">
+            <ActivityPill />
+            <button
+              onClick={() => saveDarkMode(!dark)}
+              aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+            >
+              {dark ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+          </div>
+        </header>
+        <main>
+          <Outlet />
+        </main>
+      </div>
+
+      {/* Mobile drawer */}
+      <dialog
+        ref={drawerRef}
+        aria-label="Menu"
+        className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-72 max-w-[85vw] border-r bg-background p-3 text-foreground backdrop:bg-black/40"
+        onClick={(e) => e.target === e.currentTarget && closeDrawer()}
+      >
+        <div className="mb-6 mt-1 flex items-center justify-between px-3">
+          <Brand />
+          <button onClick={closeDrawer} aria-label="Close menu" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted">
+            <X size={18} />
+          </button>
+        </div>
+        <nav aria-label="Sections">
+          <NavList due={due} onNavigate={closeDrawer} />
+        </nav>
+      </dialog>
+
+      <ShortcutsDialog open={helpOpen} onClose={closeHelp} />
+    </div>
+  );
+}

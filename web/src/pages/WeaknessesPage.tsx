@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { fetchWeaknesses } from "@/api/stats";
 import { fetchUsers } from "@/api/users";
-import { STORAGE_KEYS } from "@/lib/brand";
+import { saveUsername, useUsername } from "@/hooks/useUsername";
 import type { WeaknessEntry } from "@/types/stats";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -120,7 +120,7 @@ function WeaknessCard({
             onClick={() => onTrainClick(entry.type)}
             className="shrink-0 rounded-lg border bg-background px-3 py-1.5 text-xs font-medium transition hover:bg-muted shadow-sm"
           >
-            🎯 Train Weakness
+            🎯 Start focused session
           </button>
         )}
       </div>
@@ -130,8 +130,7 @@ function WeaknessCard({
 
 export default function WeaknessesPage() {
   const navigate = useNavigate();
-  const storedUsername = localStorage.getItem(STORAGE_KEYS.username) ?? "";
-  const [username, setUsername] = useState(storedUsername);
+  const username = useUsername();
   const [phaseFilter, setPhaseFilter] = useState("all");
 
   const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
@@ -165,8 +164,7 @@ export default function WeaknessesPage() {
             <button
               key={u.username}
               onClick={() => {
-                setUsername(u.username);
-                localStorage.setItem(STORAGE_KEYS.username, u.username);
+                saveUsername(u.username);
               }}
               className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
                 u.username === username
@@ -234,7 +232,7 @@ export default function WeaknessesPage() {
                   entry={entry}
                   maxRate={maxRate}
                   onTrainClick={(type) =>
-                    navigate(`/train?theme=${encodeURIComponent(type)}`)
+                    navigate(`/sessions?focus=${encodeURIComponent(type)}`)
                   }
                 />
               ))}

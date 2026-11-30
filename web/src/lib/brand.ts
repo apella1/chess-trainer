@@ -68,6 +68,16 @@ export const FEATURES = [
 // existing browser's saved username and theme. The product name is "Chess Trainer".
 export const STORAGE_KEYS = {
   username: "tempo-username",
+  usernameEvent: "chess-trainer-username-change",
   theme: "tempo-theme",
   themeEvent: "tempo-theme-change",
+  darkMode: "tempo-dark-mode",
+  // Keys added after the rename use the product name.
+  preferences: "chess-trainer-preferences",
+  preferencesEvent: "chess-trainer-preferences-change",
+  sidebarCollapsed: "chess-trainer-sidebar-collapsed",
+  sidebarEvent: "chess-trainer-sidebar-change",
+  /** sessionStorage: the sync this tab started, so the activity pill can follow it anywhere. */
+  activeSync: "chess-trainer-active-sync",
+  activeSyncEvent: "chess-trainer-active-sync-change",
 } as const;

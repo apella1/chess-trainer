@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { fetchReview, regenerateReview, requestReview } from "@/api/reviews";
 import type { KeyMoment } from "@/types/reviews";
 import { POLLING } from "@/lib/polling";
@@ -177,6 +178,13 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
               {rj.practice_suggestion && (
                 <p className="mt-2 text-blue-600 italic">{rj.practice_suggestion}</p>
               )}
+              {/* Bridge: Review → practise the habit, on this game's own mistakes */}
+              <Link
+                to={`/sessions?game=${gameId}`}
+                className="mt-3 inline-block font-medium text-blue-800 underline-offset-2 hover:underline"
+              >
+                Practise it on this game&apos;s mistakes →
+              </Link>
             </div>
           )}
         </>

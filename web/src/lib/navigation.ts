@@ -1,0 +1,35 @@
+import { Activity, CalendarCheck, List, Settings, Target, TrendingDown, type LucideIcon } from "lucide-react";
+
+/** The app's main sections, in sidebar order. `key` is the second key of the "g" shortcut. */
+export interface NavItem {
+  to: string;
+  label: string;
+  key: string;
+  icon: LucideIcon;
+}
+
+export const NAV_ITEMS: NavItem[] = [
+  { to: "/sessions", label: "Sessions", key: "s", icon: CalendarCheck },
+  { to: "/games", label: "Games", key: "g", icon: List },
+  { to: "/train", label: "Train", key: "t", icon: Target },
+  { to: "/weaknesses", label: "Weaknesses", key: "w", icon: TrendingDown },
+  { to: "/status", label: "Status", key: "h", icon: Activity },
+  { to: "/settings", label: "Settings", key: ",", icon: Settings },
+];
+
+/** How long after "g" the second key still counts. */
+export const SHORTCUT_TIMEOUT_MS = 1500;
+
+/** The route for "g" followed by [key], or null. */
+export function shortcutTarget(key: string): string | null {
+  return NAV_ITEMS.find((item) => item.key === key.toLowerCase())?.to ?? null;
+}
+
+/** True when a key press belongs to a text field or uses a modifier, so shortcuts ignore it. */
+export function isTypingOrModified(e: KeyboardEvent): boolean {
+  if (e.ctrlKey || e.metaKey || e.altKey) return true;
+  const el = e.target as HTMLElement | null;
+  if (!el) return false;
+  const tag = el.tagName;
+  return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
+}

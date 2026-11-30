@@ -9,4 +9,8 @@ export const POLLING = {
   JOB_SUMMARY: 3_000,
   /** Sync progress while a sync is running */
   SYNC_PROGRESS: 2_000,
+  /** Activity pill while nothing is running, so it notices new work started elsewhere */
+  ACTIVITY_IDLE: 30_000,
+  /** Due-review badge in the sidebar (reviews become due as time passes) */
+  DUE_REVIEWS: 60_000,
 } as const;

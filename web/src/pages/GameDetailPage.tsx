@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { Chess } from "chess.js";
 import { fetchGame } from "@/api/games";
@@ -10,6 +10,8 @@ import { symbolPieces } from "@/components/chess-pieces";
 import ThemeSelector from "@/components/ThemeSelector";
 import EvalChart from "@/components/EvalChart";
 import ReviewPanel from "@/components/ReviewPanel";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { usePreferences } from "@/lib/preferences";
 import type { MoveWithEval } from "@/types/games";
 
 const CLASSIFICATION_STYLES: Record<string, { bg: string; label: string }> = {
@@ -34,8 +36,17 @@ function MoveBadge({ classification }: { classification: string | null }) {
 
 export default function GameDetailPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const [currentMove, setCurrentMove] = useState(0);
+  const [searchParams, setSearchParams] = useSearchParams();
+  // ?ply=N opens the game at that move (the bridge from a puzzle to its source game).
+  const [currentMove, setCurrentMove] = useState(() => Math.max(0, Number(searchParams.get("ply")) || 0));
+  const { coordinates } = usePreferences();
+
+  // Keep the URL on the move being viewed, so the breadcrumb and a shared link match the board.
+  useEffect(() => {
+    const ply = searchParams.get("ply");
+    const want = currentMove > 0 ? String(currentMove) : null;
+    if (ply !== want) setSearchParams(want ? { ply: want } : {}, { replace: true });
+  }, [currentMove, searchParams, setSearchParams]);
 
   const gameQuery = useQuery({
     queryKey: ["game", id],
@@ -114,7 +125,8 @@ export default function GameDetailPage() {
   if (error) return <div className="p-8 text-sm text-red-600">Error loading game.</div>;
   if (!game) return null;
 
-  const totalMoves = positions.length - 1;
+  const totalMoves = Math.max(0, positions.length - 1);
+  if (currentMove > totalMoves && totalMoves > 0) setCurrentMove(totalMoves);
   const currentFen = positions[currentMove] ?? positions[0];
   const currentMoveData = hasAnalysis ? game.moves[currentMove - 1] : null;
 
@@ -123,14 +135,18 @@ export default function GameDetailPage() {
   const goNext = () => setCurrentMove((m) => Math.min(totalMoves, m + 1));
   const goLast = () => setCurrentMove(totalMoves);
 
+  const userMistakes = hasAnalysis ? game.moves.filter((m) => m.isMistake && m.color === game.userColor).length : 0;
+
   const resultIcon = game.result === "win" ? "🏆" : game.result === "loss" ? "💀" : "🤝";
   const resultLabel = game.result === "win" ? "Won" : game.result === "loss" ? "Lost" : "Draw";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
-      <button onClick={() => navigate("/games")} className="mb-4 text-sm text-muted-foreground transition hover:text-foreground">
-        ← Games
-      </button>
+      <Breadcrumbs items={[
+        { label: "Games", to: "/games" },
+        { label: `vs ${game.oppUsername ?? "Unknown"}`, to: `/games/${game.id}` },
+        ...(currentMove > 0 ? [{ label: `Move ${Math.ceil(currentMove / 2)}${currentMove % 2 === 0 ? "…" : ""}` }] : []),
+      ]} />
 
       {/* Game info header */}
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
@@ -156,6 +172,32 @@ export default function GameDetailPage() {
       )}
       {game.termination && <p className="mb-4 text-xs text-muted-foreground">{game.termination}</p>}
 
+      {/* Bridge: Game → train this game's mistakes */}
+      {hasAnalysis && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          {userMistakes > 0 ? (
+            <>
+              <span>
+                You made <span className="font-semibold">{userMistakes}</span> mistake{userMistakes === 1 ? "" : "s"} in this game.
+              </span>
+              <Link
+                to={`/sessions?game=${game.id}`}
+                className="ml-auto rounded-lg bg-primary px-4 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+              >
+                🎯 Train this game&apos;s mistakes
+              </Link>
+            </>
+          ) : (
+            <>
+              <span className="text-muted-foreground">No mistakes to train in this game.</span>
+              <Link to="/sessions" className="ml-auto text-primary underline-offset-2 hover:underline">
+                Go to today&apos;s session →
+              </Link>
+            </>
+          )}
+        </div>
+      )}
+
       <div className="flex flex-col gap-6 md:flex-row">
         {/* Board column */}
         <div className="flex-1">
@@ -164,6 +206,7 @@ export default function GameDetailPage() {
               position: currentFen,
               boardOrientation: game.userColor === "black" ? "black" : "white",
               allowDragging: false,
+              showNotation: coordinates,
               darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
               lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
               ...(pieces ? { pieces } : {}),

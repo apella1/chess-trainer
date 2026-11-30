@@ -31,14 +31,67 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 
 | Path           | Page          | Phase |
 |----------------|---------------|-------|
-| /              | Landing       | 1 (public landing redesign in Phase 9) |
-| /status        | Status        | 0     |
+| /              | Landing       | 1 (public landing redesign in Phase 9). Plain public header, no app shell |
+| /status        | Status        | 0. Failed jobs and retry since 7 (`#failed-jobs`) |
 | /games         | Games         | 1     |
-| /games/:id     | GameDetail    | 1–4   |
+| /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
 | /weaknesses    | Weaknesses    | 5     |
-| /sessions      | Sessions      | 6a    |
-| /settings      | Settings      | 7 (planned) |
+| /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7) |
+| /settings      | Settings      | 7     |
+
+Every route except `/` renders inside `AppShell` (Phase 7).
+
+## App shell (Phase 7)
+
+- **Sidebar** (desktop, `md` and up): the sections from `src/lib/navigation.ts` in order
+  Sessions, Games, Train, Weaknesses, Status, Settings. The active route is highlighted
+  (`aria-current="page"`). Sessions shows a badge with the due-review count from
+  `/api/sessions/today` (`10+` when a full session is due). It collapses to icons; the choice is
+  remembered.
+- **Drawer** (mobile): the same list in a native `<dialog>` opened as a modal, so focus is
+  trapped, Esc closes it, and the page behind is inert. Any navigation closes it. The project has
+  no Radix packages installed, and the native element gives the same keyboard and ARIA behavior
+  without a new dependency.
+- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `w`, `h` or `,` (Sessions, Games, Train,
+  Weaknesses, Status, Settings). `?` lists them. Ignored while typing or with a modifier key.
+- **Activity pill** (header): sync, analysis, and review progress plus the failed-job count. It
+  polls `/api/jobs/summary`, and follows the sync this tab started (`src/lib/activeSync.ts`, set by
+  the Games page) from any page. It links to `/status`, or to `#failed-jobs` when jobs failed.
+- **Breadcrumbs** on nested views: Games › vs opponent › Move 24.
+
+## Navigation bridges (AGENTS rule 12)
+
+| From | Link | To |
+|---|---|---|
+| Game | Train this game's mistakes | `/sessions?game=<id>` |
+| Review (habit to fix) | Practise it on this game's mistakes | `/sessions?game=<id>` |
+| Weakness card | Start focused session | `/sessions?focus=<type>` |
+| Puzzle (after the answer) | View original game at move N | `/games/<id>?ply=<ply>` |
+| Session summary | Start next session, See your weaknesses | `/sessions`, `/weaknesses` |
+| Failed job | Open game | `/games/<id>` |
+| Settings | Sync another account, today's session | `/games`, `/sessions` |
+
+## Client state (browser storage)
+
+Server data stays in TanStack Query. These are client-only values, shared through
+`src/lib/clientStore.ts` (a `useSyncExternalStore` wrapper that re-renders every subscriber when a
+value changes):
+
+| Value | Module | Storage key |
+|---|---|---|
+| Active username (the Settings switcher until accounts, Phase 8) | `hooks/useUsername.ts` | `tempo-username` |
+| Board theme and pieces | `lib/theme.ts`, `hooks/useTheme.ts` | `tempo-theme` |
+| Dark mode | `lib/preferences.ts` | `tempo-dark-mode` |
+| Coordinates (default on), sound (default off) | `lib/preferences.ts` | `chess-trainer-preferences` |
+| Sidebar collapsed | `components/AppShell.tsx` | `chess-trainer-sidebar-collapsed` |
+| Sync started in this tab | `lib/activeSync.ts` | `chess-trainer-active-sync` (sessionStorage) |
+
+Keys from before the rename keep their `tempo-` prefix so saved settings survive (`lib/brand.ts`).
+
+**Sound** (`lib/sound.ts`): short tones for a move, a correct or wrong answer, and a drill timing
+out, synthesized with the Web Audio API. No audio files and no dependency. They play only when
+the setting is on.
 
 ## Key Components
 
@@ -50,7 +103,12 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | `PageShell`    | Common page layout                                          |
 | `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
 | `ReviewPanel`  | LLM review, model/prompt tag, regenerate. Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
-| `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running |
+| `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running (Games page) |
+| `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`) |
+| `ActivityPill` | Header indicator for background work and failed jobs (tested in `ActivityPill.test.tsx`) |
+| `FailedJobs`   | Status page list of failed jobs with `last_error` and Retry (tested in `FailedJobs.test.tsx`) |
+| `Breadcrumbs`  | Trail for nested views (tested in `Breadcrumbs.test.tsx`) |
+| `Switch`       | On/off setting (`role="switch"`) |
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
 | `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
 | `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`). Also runs timed drills (`timeLimitMs`, `label`); the drill constants live in `src/lib/drills.ts` |
@@ -72,6 +130,8 @@ All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
   still being generated (not while the tab is hidden).
 - `SYNC_PROGRESS`, 2 s: a running sync.
 - `STATUS_PAGE`, 10 s: the Status page.
+- `ACTIVITY_IDLE`, 30 s: the activity pill while nothing is pending or running.
+- `DUE_REVIEWS`, 60 s: the due-review badge in the sidebar.
 
 ## Dev Proxy
 
@@ -88,5 +148,6 @@ The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and
 - Tests sit next to the code as `*.test.ts(x)`. The shared setup is in `src/test/setup.ts`.
 - Brand strings (the product name is **Chess Trainer**) live in `src/lib/brand.ts`.
 - No inline styles. Tailwind utilities only.
-- Accessible by default: shadcn components are built on Radix UI primitives which handle
-  keyboard navigation and ARIA automatically.
+- Accessible by default. No shadcn/Radix components are installed yet. Interactive controls use
+  native elements with the right roles (`<dialog>` for the drawer and dialogs, `role="switch"`
+  for settings toggles).

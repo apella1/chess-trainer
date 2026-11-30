@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, ReferenceLine,
 } from "recharts";
@@ -10,7 +10,8 @@ import {
 import { fetchWeaknesses } from "@/api/stats";
 import { fetchUsers } from "@/api/users";
 import SessionRunner from "@/components/SessionRunner";
-import { STORAGE_KEYS } from "@/lib/brand";
+import { saveUsername, useUsername } from "@/hooks/useUsername";
+import { runFromParams, type Run } from "@/lib/sessionRuns";
 import { CALIBRATION_BAND, DRILL_TIME_LIMIT_MS, TIME_PRESSURE_TAG } from "@/lib/drills";
 import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
 import type { PracticeSessionDto } from "@/types/sessions";
@@ -44,22 +45,15 @@ function label(type: string) {
   return TYPE_LABELS[type] ?? type.replace(/_/g, " ");
 }
 
-/** A session in progress: its own queue snapshot, so refetches never change it mid-run. */
-interface Run {
-  id: number;
-  focus: string[];
-  /** Source-mistake tag filter (drills). */
-  tag?: string;
-  /** Per-puzzle limit for timed drills. */
-  timeLimitMs?: number;
-  /** Header and summary label. */
-  label?: string;
-}
-
 export default function SessionsPage() {
-  const storedUsername = localStorage.getItem(STORAGE_KEYS.username) ?? "";
-  const [username, setUsername] = useState(storedUsername);
-  const [run, setRun] = useState<Run | null>(null);
+  const username = useUsername();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [run, setRunState] = useState<Run | null>(() => runFromParams(searchParams));
+  // Leaving a linked session drops its parameters, so a reload shows the overview.
+  const setRun = (next: Run | null) => {
+    setRunState(next);
+    if (next === null && [...searchParams.keys()].length > 0) setSearchParams({}, { replace: true });
+  };
 
   const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
 
@@ -71,7 +65,7 @@ export default function SessionsPage() {
 
   const runQuery = useQuery({
     queryKey: ["session-run", username, run?.id],
-    queryFn: () => fetchTodayQueue(username, run!.focus, run!.tag),
+    queryFn: () => fetchTodayQueue(username, run!.focus, run!.tag, run!.gameId),
     enabled: username.length > 0 && run !== null,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -97,8 +91,7 @@ export default function SessionsPage() {
   });
 
   const selectUser = (name: string) => {
-    localStorage.setItem(STORAGE_KEYS.username, name);
-    setUsername(name);
+    saveUsername(name);
     setRun(null);
   };
 
@@ -125,6 +118,8 @@ export default function SessionsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {runQuery.isError
                 ? "Check that the API is running."
+                : run.gameId
+                  ? "None of this game's puzzles are due or new right now. Puzzles you have already solved come back when they are due, and some mistakes do not make good puzzles."
                 : run.timeLimitMs
                   ? "No puzzles for this drill are due or new right now. Try another drill, or come back after your due reviews."
                   : run.focus.length > 0
@@ -135,7 +130,9 @@ export default function SessionsPage() {
               <button onClick={() => setRun(null)} className="text-primary underline-offset-2 hover:underline">
                 Back to Sessions
               </button>
-              <Link to="/games" className="text-muted-foreground underline-offset-2 hover:underline">Games</Link>
+              {run.gameId
+                ? <Link to={`/games/${run.gameId}`} className="text-muted-foreground underline-offset-2 hover:underline">Back to the game</Link>
+                : <Link to="/games" className="text-muted-foreground underline-offset-2 hover:underline">Games</Link>}
             </div>
           </div>
         </div>

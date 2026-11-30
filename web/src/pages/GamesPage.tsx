@@ -5,7 +5,8 @@ import { fetchGames } from "@/api/games";
 import { fetchUsers } from "@/api/users";
 import { startSync, fetchSyncProgress } from "@/api/sync";
 import { POLLING } from "@/lib/polling";
-import { STORAGE_KEYS } from "@/lib/brand";
+import { getUsername, saveUsername } from "@/hooks/useUsername";
+import { setActiveSyncId } from "@/lib/activeSync";
 import JobProgress from "@/components/JobProgress";
 import Pagination from "@/components/Pagination";
 import type { GameSummary, PagedGames } from "@/types/games";
@@ -103,17 +104,21 @@ function SyncedUsersDropdown({ onSelect }: { onSelect: (username: string) => voi
   );
 }
 
+/** Pause after typing before the username is shared with the rest of the app. */
+const USERNAME_SAVE_DELAY_MS = 500;
+
 export default function GamesPage() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState(() => localStorage.getItem(STORAGE_KEYS.username) ?? "");
+  const [username, setUsername] = useState(getUsername);
   const [syncId, setSyncId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ result: "", color: "", timeClass: "" });
   const [page, setPage] = useState(0);
 
+  // Share the typed username with the rest of the app once typing pauses.
   useEffect(() => {
-    if (username.trim()) {
-      localStorage.setItem(STORAGE_KEYS.username, username.trim());
-    }
+    if (!username.trim()) return;
+    const t = setTimeout(() => saveUsername(username), USERNAME_SAVE_DELAY_MS);
+    return () => clearTimeout(t);
   }, [username]);
 
   const gamesQuery = useQuery({
@@ -130,7 +135,11 @@ export default function GamesPage() {
 
   const syncMutation = useMutation({
     mutationFn: (name: string) => startSync(name),
-    onSuccess: (res) => setSyncId(res.syncId),
+    onSuccess: (res) => {
+      setSyncId(res.syncId);
+      saveUsername(res.username);
+      setActiveSyncId(res.syncId); // the header activity pill follows it from any page
+    },
   });
 
   const syncProgressQuery = useQuery({

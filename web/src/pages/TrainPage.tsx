@@ -4,13 +4,12 @@ import { Link, useSearchParams } from "react-router-dom";
 import { fetchNextPuzzle, fetchPuzzleThemes } from "@/api/puzzles";
 import { fetchUsers } from "@/api/users";
 import PuzzleBoard from "@/components/PuzzleBoard";
-import { STORAGE_KEYS } from "@/lib/brand";
+import { saveUsername, useUsername } from "@/hooks/useUsername";
 
 export default function TrainPage() {
-  const storedUsername = localStorage.getItem(STORAGE_KEYS.username) ?? "";
   const [searchParams] = useSearchParams();
   const urlTheme = searchParams.get("theme") ?? undefined;
-  const [username, setUsername] = useState(storedUsername);
+  const username = useUsername();
   const [theme, setTheme] = useState<string | undefined>(urlTheme);
 
   const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
@@ -30,8 +29,7 @@ export default function TrainPage() {
   });
 
   const handleSelectUser = (name: string) => {
-    localStorage.setItem(STORAGE_KEYS.username, name);
-    setUsername(name);
+    saveUsername(name);
     setTheme(undefined);
   };
 
