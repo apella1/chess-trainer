@@ -231,7 +231,7 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 | 3 | [Puzzles from your mistakes](plan/phase-3-puzzles.md) | Done (2026-11-29, after S5/S6) |
 | 4 | [Local LLM game reviews](plan/phase-4-game-reviews.md) | Done (2026-11-29, after S5 and F26) |
 | 5 | [Level-aware weakness profile](plan/phase-5-weakness-profile.md) | Done |
-| 6a | [Practice sessions end to end](plan/phase-6a-practice-sessions.md) | In progress |
+| 6a | [Practice sessions end to end](plan/phase-6a-practice-sessions.md) | In progress (code complete 2026-11-30; browser demo pending) |
 | 6b | [Difficulty calibration and timed drills](plan/phase-6b-calibration-drills.md) | Planned |
 | 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | Planned |
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Planned |

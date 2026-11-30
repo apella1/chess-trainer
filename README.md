@@ -90,7 +90,7 @@ Phases 0–5 are complete. Current work is [Phase 6a](docs/plan/phase-6a-practic
 | 3 Puzzles | Quality-filtered puzzles, click-to-move and drag, hints, restart, attempts persisted |
 | 4 LLM reviews | Facts package → Ollama → validated JSON review; regenerate; model/prompt tag |
 | 5 Weakness profile | Mistake heuristics, ECO book, phases, rate-per-100 ranking, Train Weakness, optional Maia |
-| 6a Practice sessions | Leitner scheduling, trends, and history exist; session flow in progress |
+| 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, trends (demo pending) |
 
 ## Demos
 
@@ -111,3 +111,14 @@ puzzles from your games.
 3. Review your recurring flaws ranked by error rate per 100 moves, with frequency percentages and severity breakdowns (blunders, mistakes, inaccuracies).
 4. Filter by game phase (Opening, Middlegame, Endgame) using the phase filter buttons.
 5. Click **Train Weakness** on any weakness card (such as Hanging Piece or Missed Fork) to immediately launch tactical training for that specific category.
+
+### Phase 6a
+1. Open **Sessions** (`http://localhost:5176/sessions`). It shows the due reviews, new puzzles,
+   day streak, and Leitner box distribution.
+2. Click **Start Session**, or **Focus on top weaknesses** to draw only from your top three
+   weakness types. Solve some puzzles and fail some. The bar and "Puzzle n of N" show progress.
+3. Finish, or click **End session**. The summary shows your score, and the session appears under
+   **Recent Sessions**. Failed puzzles are back in box 1 and due again right away. Solved ones
+   move up a box.
+4. **Weakness Trends** shows each mistake type's rate per 100 moves by month, and whether it is
+   falling.

@@ -3,8 +3,8 @@
 **Goal:** the user can run a daily practice session over spaced-repetition reviews and new puzzles,
 and see their history and weakness trends.
 **Depends on:** Phases 3 and 5, and the stabilization fixes for F14 and F16 (S6).
-**Status:** in progress. Scheduling, the trends endpoint, and the history exist. The session flow is a
-placeholder. Repeat attempts now work (F16 fixed).
+**Status:** in progress. Code complete (2026-11-30): the session runner, focus option, and Sessions
+page are built and tested. The acceptance checks that need a browser are waiting on the owner's demo run.
 
 ## Deliverables
 - **DB:** V11 `review_schedule` and `practice_sessions` (exists).
@@ -12,13 +12,20 @@ placeholder. Repeat attempts now work (F16 fixed).
   - 5-box Leitner scheduling, updated on every attempt, including repeat attempts (exists;
     F16 fixed).
   - `GET /api/sessions/today`, `POST /api/sessions`, and `GET /api/sessions` (exist).
+    `/today` also returns the full puzzles, the box distribution, and the day streak.
+  - A due review is an attempted puzzle past its `due_at`. Puzzles the queue hands out stay new
+    until they are attempted (fixed 2026-11-30).
   - `GET /api/stats/trends`: rate per 100 user moves per type per month (exists).
 - **Web:**
-  - **Start Session** runs the daily queue in order, one puzzle at a time on the Train board.
+  - **Start Session** runs the daily queue in order, one puzzle at a time on the Train board
+    (`PuzzleBoard`, shared with `/train`, inside `SessionRunner`). No retry in a session: only the
+    first result counts, so a failed puzzle stays in box 1.
   - Shows progress (n of N).
-  - Records the session on finish or exit (`POST /api/sessions`).
+  - Records the session once on finish or exit (End session, or leaving the page), and only if
+    at least one puzzle was attempted (`POST /api/sessions`).
   - Ends on a summary screen with bridges to Weaknesses and to the next session.
-  - Sessions page: due count, streak, box distribution, session history, and the trend chart.
+  - Sessions page: due count, streak, box distribution, session history, and the trend chart,
+    with each type marked falling or rising from its first to its last month.
 - **Focus option:** start a session limited to the top 3 weakness types (from
   `/api/stats/weaknesses`).
 
@@ -27,9 +34,12 @@ placeholder. Repeat attempts now work (F16 fixed).
 - Statistical significance (Phase 11).
 
 ## Contract changes
-- Possibly a `focus` parameter on `/api/sessions/today`. Document it in `api_design.md` if it is
-  added.
-- No new tables.
+- `GET /api/sessions/today` takes an optional `focus` (comma-separated mistake types). Its
+  response adds `puzzles`, `focusTypes`, `boxes`, and `streakDays`. All additions are additive
+  and documented in `api_design.md`.
+- `POST /api/sessions` derives `startedAt` from `durationMs` and returns 400 for inconsistent
+  counts.
+- No new tables, endpoints, or env vars.
 
 ## Tests
 - API:
@@ -37,6 +47,8 @@ placeholder. Repeat attempts now work (F16 fixed).
   - A repeat attempt is accepted.
   - The queue puts due items before new ones.
 - Web: the session runner advances through the queue and records the session once.
+- Tests: `PracticeQueueIntegrationTest`, `PracticeStreakTest`, `ReviewScheduleRepositoryTest`,
+  and `SessionRunner.test.tsx`.
 
 ## Demo
 1. Open **Sessions** and click **Start Session**.
@@ -44,8 +56,11 @@ placeholder. Repeat attempts now work (F16 fixed).
 3. The next day, the failed puzzles are due again in box 1.
 
 ## Acceptance checks
-- [ ] Failed puzzles return to box 1. Solved puzzles advance to longer intervals. Both happen
-      across repeat attempts.
+- [x] Failed puzzles return to box 1. Solved puzzles advance to longer intervals. Both happen
+      across repeat attempts. *(`PracticeQueueIntegrationTest`: boxes 1→2→3→4→5→5→1, with
+      due-now only in box 1.)*
 - [ ] A session can be started, completed, and recorded with no placeholder UI left (AGENTS rule 14).
-- [ ] A focused session draws puzzles from the user's top weakness types.
+- [x] A focused session draws puzzles from the user's top weakness types. *(Integration test.
+      Against the live data on 2026-11-30, every puzzle in the focused queue for two accounts
+      carried one of that account's top three types.)*
 - [ ] The trend chart shows whether a mistake type's rate is falling across months.
