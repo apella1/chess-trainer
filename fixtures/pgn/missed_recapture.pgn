@@ -1,0 +1,16 @@
+[Event "Live Chess"]
+[Site "Chess.com"]
+[Date "2026.11.30"]
+[White "player_white"]
+[Black "player_black"]
+[Result "0-1"]
+[WhiteElo "1100"]
+[BlackElo "1100"]
+[TimeControl "600"]
+[ECO "B01"]
+[Opening "Scandinavian Defense"]
+[Termination "player_black won by resignation"]
+
+1. e4 d5 2. Nc3 dxe4 3. Nxe4 Bf5 4. Qe2 Nc6 5. Nf3 e5 6. Nxe5 Qe7 7. f4 Nxe5
+8. fxe5 Qxe5 9. Nc3 Bd6 10. d3 Bd7 11. Bf4 Qxe2+ 12. Bxe2 Bxf4 13. Ne4 Be3
+14. Bf3 O-O-O 15. Ke2 Bd4 16. c3 Bf6 0-1

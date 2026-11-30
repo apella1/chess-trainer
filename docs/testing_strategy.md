@@ -119,6 +119,10 @@ without asking the owner first.
 - `opening_only.pgn` — Game that ends in the opening, tests early-termination handling.
 - `middlegame_errors.pgn` — 42 plies; the user plays Black and makes errors after the book
   window. The fixture that exercises classification, mistake kind, and mistake type.
+- `missed_recapture.pgn` — the user (White) recaptures with the wrong piece (`12.Bxe2?`, dropping
+  the f4 bishop). The position before it passes the puzzle filters at production depth
+  (`test_fixture_puzzle.py`, an engine test), so a fresh stack seeded with fixtures gets a real
+  puzzle (finding A12).
 
 `fixtures/expected/`:
 - JSON files matching PGN fixture names, containing expected move classifications.

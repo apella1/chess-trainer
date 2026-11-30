@@ -31,6 +31,9 @@ FIXTURE_USER_COLOR = {
     "clock_game": "black",
     "opening_only": "white",
     "middlegame_errors": "black",
+    # A12: White recaptures with the wrong piece (12.Bxe2?, dropping the f4 bishop). The position
+    # before it passes the puzzle filters, so a fresh stack gets a real puzzle from fixture data.
+    "missed_recapture": "white",
 }
 
 

@@ -1,0 +1,181 @@
+{
+  "engine": "Stockfish 17.1",
+  "engine_depth": 5,
+  "engine_multipv": 3,
+  "classifier_version": "7",
+  "user_color": "white",
+  "moves": [
+    {
+      "ply": 1,
+      "san": "e4",
+      "classification": "book"
+    },
+    {
+      "ply": 2,
+      "san": "d5",
+      "classification": "book"
+    },
+    {
+      "ply": 3,
+      "san": "Nc3",
+      "classification": "book"
+    },
+    {
+      "ply": 4,
+      "san": "dxe4",
+      "classification": "book"
+    },
+    {
+      "ply": 5,
+      "san": "Nxe4",
+      "classification": "book"
+    },
+    {
+      "ply": 6,
+      "san": "Bf5",
+      "classification": "blunder"
+    },
+    {
+      "ply": 7,
+      "san": "Qe2",
+      "classification": "book"
+    },
+    {
+      "ply": 8,
+      "san": "Nc6",
+      "classification": "book"
+    },
+    {
+      "ply": 9,
+      "san": "Nf3",
+      "classification": "book"
+    },
+    {
+      "ply": 10,
+      "san": "e5",
+      "classification": "book"
+    },
+    {
+      "ply": 11,
+      "san": "Nxe5",
+      "classification": "good"
+    },
+    {
+      "ply": 12,
+      "san": "Qe7",
+      "classification": "good"
+    },
+    {
+      "ply": 13,
+      "san": "f4",
+      "classification": "blunder"
+    },
+    {
+      "ply": 14,
+      "san": "Nxe5",
+      "classification": "blunder"
+    },
+    {
+      "ply": 15,
+      "san": "fxe5",
+      "classification": "best"
+    },
+    {
+      "ply": 16,
+      "san": "Qxe5",
+      "classification": "inaccuracy"
+    },
+    {
+      "ply": 17,
+      "san": "Nc3",
+      "classification": "good"
+    },
+    {
+      "ply": 18,
+      "san": "Bd6",
+      "classification": "good"
+    },
+    {
+      "ply": 19,
+      "san": "d3",
+      "classification": "good"
+    },
+    {
+      "ply": 20,
+      "san": "Bd7",
+      "classification": "inaccuracy"
+    },
+    {
+      "ply": 21,
+      "san": "Bf4",
+      "classification": "good"
+    },
+    {
+      "ply": 22,
+      "san": "Qxe2+",
+      "classification": "best"
+    },
+    {
+      "ply": 23,
+      "san": "Bxe2",
+      "classification": "blunder"
+    },
+    {
+      "ply": 24,
+      "san": "Bxf4",
+      "classification": "best"
+    },
+    {
+      "ply": 25,
+      "san": "Ne4",
+      "classification": "good"
+    },
+    {
+      "ply": 26,
+      "san": "Be3",
+      "classification": "good"
+    },
+    {
+      "ply": 27,
+      "san": "Bf3",
+      "classification": "good"
+    },
+    {
+      "ply": 28,
+      "san": "O-O-O",
+      "classification": "inaccuracy"
+    },
+    {
+      "ply": 29,
+      "san": "Ke2",
+      "classification": "best"
+    },
+    {
+      "ply": 30,
+      "san": "Bd4",
+      "classification": "inaccuracy"
+    },
+    {
+      "ply": 31,
+      "san": "c3",
+      "classification": "good"
+    },
+    {
+      "ply": 32,
+      "san": "Bf6",
+      "classification": "inaccuracy"
+    }
+  ],
+  "mistakes": [
+    {
+      "ply": 13,
+      "kind": "mistake",
+      "type": "missed_capture"
+    },
+    {
+      "ply": 23,
+      "kind": "mistake",
+      "type": "opening_error"
+    }
+  ]
+}
