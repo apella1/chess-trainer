@@ -359,3 +359,44 @@ class TestDifficultyBackfill:
         assert row == {"difficulty_prior": 0.2, "difficulty_version": "1", "difficulty_est": 1.0}
         assert db.fetch_puzzles_needing_difficulty("1", 10) == []
 
+
+class TestJobRetention:
+    """ADR 0016: retention deletes only old done jobs; pending, running and failed survive."""
+
+    def _job_finished(self, c, uid, status, days_ago):
+        from datetime import UTC, datetime, timedelta
+
+        finished = datetime.now(UTC) - timedelta(days=days_ago)
+        return _job(c, uid, status=status, finished_at=finished)
+
+    def _ids(self, c):
+        return {str(r["id"]) for r in c.execute("SELECT id FROM analysis_jobs").fetchall()}
+
+    def test_only_done_jobs_past_the_window_are_deleted(self, conn):
+        uid = _user(conn)
+        old_done = self._job_finished(conn, uid, "done", 40)
+        recent_done = self._job_finished(conn, uid, "done", 5)
+        keep = [self._job_finished(conn, uid, s, 400) for s in ("pending", "running", "failed")]
+
+        assert db.delete_old_done_jobs(30, 1000) == 1
+
+        remaining = self._ids(conn)
+        assert old_done not in remaining
+        assert {recent_done, *keep} <= remaining
+
+    def test_deletes_in_batches(self, conn):
+        uid = _user(conn)
+        for _ in range(3):
+            self._job_finished(conn, uid, "done", 40)
+
+        assert db.delete_old_done_jobs(30, 2) == 2
+        assert db.delete_old_done_jobs(30, 2) == 1
+        assert db.delete_old_done_jobs(30, 2) == 0
+
+    def test_zero_days_turns_retention_off(self, conn):
+        uid = _user(conn)
+        job = self._job_finished(conn, uid, "done", 400)
+
+        assert db.delete_old_done_jobs(0, 1000) == 0
+        assert job in self._ids(conn)
+

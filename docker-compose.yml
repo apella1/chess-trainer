@@ -62,6 +62,8 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-5}
+      # Done jobs older than this are deleted hourly (ADR 0016). 0 = keep forever.
+      JOB_RETENTION_DAYS: ${JOB_RETENTION_DAYS:-30}
       # Optional Maia (ADR 0012). Off unless the image has lc0 and the weights file is mounted.
       LC0_PATH: ${LC0_PATH:-lc0}
       MAIA_WEIGHTS_PATH: ${MAIA_WEIGHTS_PATH:-}

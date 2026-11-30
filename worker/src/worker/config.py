@@ -26,6 +26,8 @@ class Settings(BaseSettings):
     # Worker behaviour
     worker_poll_seconds: int = 5
     worker_instance_id: str = ""  # defaults to hostname if empty
+    # Delete done jobs older than this many days (ADR 0016). 0 turns retention off.
+    job_retention_days: int = 30
 
     # Maia / lc0 (optional human move prediction)
     lc0_path: str = "lc0"

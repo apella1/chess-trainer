@@ -58,6 +58,8 @@ startup:
   check Ollama reachability, include result in heartbeat
 
 loop:
+  hourly: delete done jobs older than JOB_RETENTION_DAYS (ADR 0016; batches; never pending,
+    running, or failed)
   claim one job
   if no job: sleep WORKER_POLL_SECONDS (default 5), continue
   dispatch to handler based on job.kind
@@ -83,6 +85,7 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | OLLAMA_MODEL          | `qwen3:8b`                          | |
 | WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
 | WORKER_INSTANCE_ID    | hostname                            | |
+| JOB_RETENTION_DAYS    | `30`                                | Delete `done` jobs older than this, hourly (ADR 0016). `0` turns retention off. Never touches `pending`, `running`, or `failed` |
 | LC0_PATH              | `lc0`                               | Optional Maia (ADR 0012) |
 | MAIA_WEIGHTS_PATH     | unset (empty)                       | Optional Maia. Empty means off. In Docker, Maia also needs lc0 in the image and the weights mounted, neither of which exists yet |
 

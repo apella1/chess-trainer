@@ -19,7 +19,14 @@ from typing import Any
 import httpx
 
 from worker.config import settings
-from worker.db import claim_job, complete_job, fail_job, reset_stale_jobs, upsert_heartbeat
+from worker.db import (
+    claim_job,
+    complete_job,
+    delete_old_done_jobs,
+    fail_job,
+    reset_stale_jobs,
+    upsert_heartbeat,
+)
 from worker.engine import EngineWrapper
 
 logging.basicConfig(
@@ -145,6 +152,43 @@ def compute_retry_delay(attempts: int) -> int:
     return delays.get(attempts, 1800)
 
 
+# Job retention (ADR 0016): how often to run it, and how many rows one DELETE removes.
+RETENTION_INTERVAL_SECONDS = 3600
+RETENTION_BATCH_SIZE = 1000
+
+
+class JobRetention:
+    """
+    Deletes done jobs older than settings.job_retention_days, at most once per
+    RETENTION_INTERVAL_SECONDS, in batches. Never raises, so the claim loop never crashes.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self._clock = clock
+        self._next_run = 0.0
+
+    def run_if_due(self) -> int:
+        now = self._clock()
+        if now < self._next_run:
+            return 0
+        self._next_run = now + RETENTION_INTERVAL_SECONDS
+        days = settings.job_retention_days
+        if days <= 0:
+            return 0
+        total = 0
+        try:
+            while True:
+                deleted = delete_old_done_jobs(days, RETENTION_BATCH_SIZE)
+                total += deleted
+                if deleted < RETENTION_BATCH_SIZE:
+                    break
+            if total:
+                log.info("Job retention: deleted %d done job(s) older than %d day(s)", total, days)
+        except Exception as exc:
+            log.warning("Job retention failed: %s (retrying in %ds)", exc, RETENTION_INTERVAL_SECONDS)
+        return total
+
+
 # Seconds between attempts of a failed difficulty backfill (for example, before V13 is applied).
 BACKFILL_RETRY_SECONDS = 30
 
@@ -205,12 +249,14 @@ def main() -> None:
     # because on a cold start or an upgrade the worker can come up before Flyway has migrated.
     backfill = DifficultyBackfill()
     backfill.run_if_due()
+    retention = JobRetention()
 
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
     try:
         while True:
             backfill.run_if_due()
+            retention.run_if_due()
             try:
                 job = claim_job(instance_id)
             except Exception as exc:

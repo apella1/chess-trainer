@@ -178,6 +178,31 @@ def fail_job(job_id: str, error: str, retry_after_seconds: int | None = None) ->
             )
 
 
+def delete_old_done_jobs(retention_days: int, batch_size: int) -> int:
+    """
+    Job retention (ADR 0016): delete up to batch_size jobs with status 'done' that finished more
+    than retention_days ago. Never touches pending, running, or failed jobs, or any other table.
+    Returns the number of rows deleted; the caller repeats until it returns less than batch_size.
+    """
+    if retention_days <= 0:
+        return 0
+    with get_conn() as conn:
+        result = conn.execute(
+            """
+            DELETE FROM analysis_jobs
+            WHERE id IN (
+                SELECT id FROM analysis_jobs
+                WHERE status = 'done'
+                  AND finished_at < now() - make_interval(days => %s)
+                ORDER BY finished_at
+                LIMIT %s
+            )
+            """,
+            (retention_days, batch_size),
+        )
+        return result.rowcount
+
+
 def reset_stale_jobs(stale_after_minutes: int = 15) -> int:
     """
     Reaper: reset jobs that have been running for too long.
