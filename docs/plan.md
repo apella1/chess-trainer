@@ -233,7 +233,7 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 | 5 | [Level-aware weakness profile](plan/phase-5-weakness-profile.md) | Done |
 | 6a | [Practice sessions end to end](plan/phase-6a-practice-sessions.md) | Done (2026-11-30) |
 | 6b | [Difficulty calibration and timed drills](plan/phase-6b-calibration-drills.md) | Done (2026-11-30) |
-| 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | In progress |
+| 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | Done (2026-11-30) |
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Planned |
 | 9 | [Landing page and production deployment](plan/phase-9-landing-page-deployment.md) | Planned |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned |

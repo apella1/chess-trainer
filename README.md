@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–6b are complete. Current work is [Phase 7](docs/plan/phase-7-app-shell-navigation.md).
+Phases 0–7 are complete. Current work is [Phase 8](docs/plan/phase-8-multi-user-auth.md).
 
 | Phase | Highlights |
 |---|---|
@@ -92,6 +92,7 @@ Phases 0–6b are complete. Current work is [Phase 7](docs/plan/phase-7-app-shel
 | 5 Weakness profile | Mistake heuristics, ECO book, phases, rate-per-100 ranking, Train Weakness, optional Maia |
 | 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, falling/rising trends |
 | 6b Calibration and drills | Blended difficulty (engine prior + your results) keeps new puzzles near 70–80% solved; 20 s timed drills |
+| 7 App shell and navigation | Sidebar and mobile drawer, activity pill, failed-job retry, job retention, settings, links between every step |
 
 ## Demos
 
@@ -132,3 +133,17 @@ puzzles from your games.
 2. After 5 or more attempts, **Today's Practice** shows your recent success rate and whether new
    puzzles are getting easier, getting harder, or staying on target (70–80%). Over several
    sessions the rate settles in that band.
+
+### Phase 7
+1. Move between sections with the sidebar, or press `g` then `s`, `g`, `t`, `w`, `h` or `,`
+   (`?` lists them). On a phone, the ☰ button opens the same list in a drawer.
+2. Start a sync on **Games** and move to another page: the pill in the header keeps showing the
+   sync, then the analysis it queues. When jobs fail, it shows the count. Click it to open
+   **Status → Failed jobs**, read the error, and press **Retry**.
+3. In a session, answer a puzzle, then click **View original game at move N**. The game opens at
+   that move (Games › vs opponent › Move N). Click **Train this game's mistakes** to go back to
+   training on that game.
+4. On **Weaknesses**, **Start focused session** trains one mistake type. A review's habit to fix
+   links to practising that game's mistakes.
+5. **Settings** switches the account and sets the board theme, coordinates, sound, and dark mode.
+   Done jobs older than `JOB_RETENTION_DAYS` (default 30) are deleted hourly; failed jobs are kept.

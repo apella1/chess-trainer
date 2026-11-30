@@ -3,7 +3,7 @@
 **Goal:** the app feels like one product. Every feature is one click away, background work is
 visible, and no view is a dead end.
 **Depends on:** Phase 6a (and 6b if it is done). ADR 0016.
-**Status:** in progress.
+**Status:** done (2026-11-30). V14 applied to the live database after a backup.
 
 ## Deliverables
 - **App shell:**
@@ -62,7 +62,22 @@ visible, and no view is a dead end.
 2. Jump from a puzzle to the original game, then back to training.
 
 ## Acceptance checks
-- [ ] Every core page is reachable within one click from anywhere.
-- [ ] Background jobs show a persistent, non-blocking indicator, and failed jobs are visible.
-- [ ] Every view links to the next step in the coaching loop.
-- [ ] The mobile layout works, with an accessible drawer.
+- [x] Every core page is reachable within one click from anywhere.
+      *(`AppShell.test.tsx`: every section is linked and the active one is marked. Browser demo on
+      an isolated stack: all 36 from-to pairs of the six sections took one sidebar click and
+      highlighted the target. `g` shortcuts also tested.)*
+- [x] Background jobs show a persistent, non-blocking indicator, and failed jobs are visible.
+      *(`ActivityPill.test.tsx`: idle, analysis, review, failed, and sync states. `FailedJobs.test.tsx`
+      and `FailedJobsIntegrationTest`: list, retry, and the 409 guard. Browser demo: the pill showed
+      "1 failed" and linked to the list with `last_error`; Retry made it show "Analyzing 1", then
+      "Idle", with no reload. Retention: `TestJobRetention` and `test_job_retention.py`, and the
+      demo worker deleted only a 40-day-old done job.)*
+- [x] Every view links to the next step in the coaching loop.
+      *(Bridges table in `docs/frontend.md`. Browser demo: weakness card → focused session; a
+      puzzle, after the answer → its game at that move, with breadcrumbs → train this game's
+      mistakes; review habit → practise this game's mistakes; failed job → its game.
+      `GameQueueIntegrationTest` covers the API side.)*
+- [x] The mobile layout works, with an accessible drawer.
+      *(Browser demo at 390×844: no horizontal scroll; the drawer is a modal `<dialog>` with focus
+      inside; Esc closes it; choosing a section navigates and closes it. `AppShell.test.tsx` covers
+      open and close.)*
