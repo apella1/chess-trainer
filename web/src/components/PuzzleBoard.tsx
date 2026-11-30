@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
@@ -22,7 +22,15 @@ interface PuzzleBoardProps {
   actions?: (status: BoardStatus) => ReactNode;
   /** Small text under the side panel. */
   footer?: ReactNode;
+  /**
+   * Timed drill: per-puzzle limit in ms. A countdown is shown, and running out records a failure
+   * with timeMs = the limit. The limit is sent with the attempt so the API enforces it too.
+   */
+  timeLimitMs?: number;
 }
+
+/** How often the countdown re-renders. */
+const COUNTDOWN_TICK_MS = 200;
 
 /** Build the squareStyles overlay: selected piece highlight + valid move dots */
 function buildSquareStyles(
@@ -53,9 +61,13 @@ function buildSquareStyles(
  * afterwards. Records each attempt (which also moves the Leitner schedule).
  */
 export default function PuzzleBoard({
-  puzzle, username, allowRetry = true, onResult, actions, footer,
+  puzzle, username, allowRetry = true, onResult, actions, footer, timeLimitMs,
 }: PuzzleBoardProps) {
   const [status, setStatus] = useState<BoardStatus>("playing");
+  const [timedOut, setTimedOut] = useState(false);
+  const [remainingMs, setRemainingMs] = useState<number | null>(timeLimitMs ?? null);
+  /** Set when a move or the clock has decided this attempt, so only the first one counts. */
+  const judgedRef = useRef(false);
   const chessRef = useRef<Chess>(new Chess(puzzle.fen));
   const initialFen = useRef<string>(chessRef.current.fen()).current;
   const [boardFen, setBoardFen] = useState<string>(initialFen);
@@ -75,13 +87,16 @@ export default function PuzzleBoard({
     mutationFn: (p: { solved: boolean; moves: string[]; hints: number; timeMs: number }) =>
       submitAttempt(puzzle.id, username, {
         solved: p.solved, movesTried: p.moves, timeMs: p.timeMs, hintsUsed: p.hints,
+        ...(timeLimitMs ? { timeLimitMs } : {}),
       }),
   });
+
+  const { mutate: submitResult } = attemptMutation;
 
   /** Apply a move. Returns true if legal. */
   const applyMove = useCallback((sourceSquare: string, targetSquare: string): boolean => {
     const chess = chessRef.current;
-    if (status !== "playing") return false;
+    if (status !== "playing" || judgedRef.current) return false;
     try {
       const result = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
       if (!result) return false;
@@ -89,6 +104,9 @@ export default function PuzzleBoard({
       return false;
     }
 
+    // The response time is taken when the move is made, which also stops the clock.
+    judgedRef.current = true;
+    const timeMs = Date.now() - startTimeRef.current;
     const uci = `${sourceSquare}${targetSquare}`;
     const newMoves = [...movesTried, uci];
     setMovesTried(newMoves);
@@ -98,15 +116,38 @@ export default function PuzzleBoard({
     setHintSquares({});
 
     fetchPuzzleSolution(puzzle.id).then((sol) => {
-      const correct = uci === sol.solutionUci[0];
-      const timeMs = Date.now() - startTimeRef.current;
+      const correct = uci === sol.solutionUci[0] && (!timeLimitMs || timeMs <= timeLimitMs);
       setStatus(correct ? "solved" : "failed");
       setSolution(sol.solutionUci);
-      attemptMutation.mutate({ solved: correct, moves: newMoves, hints: hintsUsed, timeMs });
+      submitResult({ solved: correct, moves: newMoves, hints: hintsUsed, timeMs });
       onResult?.(correct);
     });
     return true;
-  }, [status, movesTried, hintsUsed, puzzle.id, attemptMutation, onResult]);
+  }, [status, movesTried, hintsUsed, puzzle.id, submitResult, onResult, timeLimitMs]);
+
+  // Timed drill countdown. Running out is a failed attempt with timeMs = the limit.
+  useEffect(() => {
+    if (!timeLimitMs || status !== "playing") return;
+    const timer = setInterval(() => {
+      if (judgedRef.current) return;
+      const left = timeLimitMs - (Date.now() - startTimeRef.current);
+      if (left > 0) {
+        setRemainingMs(left);
+        return;
+      }
+      judgedRef.current = true;
+      clearInterval(timer);
+      setRemainingMs(0);
+      setTimedOut(true);
+      setStatus("failed");
+      setSelectedSquare(null);
+      setValidMoves([]);
+      submitResult({ solved: false, moves: movesTried, hints: hintsUsed, timeMs: timeLimitMs });
+      onResult?.(false);
+      fetchPuzzleSolution(puzzle.id).then((sol) => setSolution(sol.solutionUci));
+    }, COUNTDOWN_TICK_MS);
+    return () => clearInterval(timer);
+  }, [timeLimitMs, status, movesTried, hintsUsed, puzzle.id, submitResult, onResult]);
 
   /** Handle drag-and-drop */
   const handlePieceDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
@@ -164,8 +205,11 @@ export default function PuzzleBoard({
     setHintSquares({});
     setMovesTried([]);
     setStatus("playing");
+    setTimedOut(false);
+    setRemainingMs(timeLimitMs ?? null);
+    judgedRef.current = false;
     startTimeRef.current = Date.now();
-  }, [initialFen]);
+  }, [initialFen, timeLimitMs]);
 
   const handleHint = () => {
     setHintsUsed((h) => h + 1);
@@ -207,6 +251,25 @@ export default function PuzzleBoard({
 
       {/* Side panel */}
       <div className="md:w-64">
+        {timeLimitMs && remainingMs != null && (status === "playing" || timedOut) && (
+          <div className="mb-4 rounded-lg border p-4" role="timer" aria-live="off">
+            <div className="flex items-baseline justify-between">
+              <span className="text-xs text-muted-foreground">Time left</span>
+              <span className={`font-mono text-2xl font-bold tabular-nums ${
+                remainingMs <= 5000 ? "text-red-600" : ""
+              }`}>
+                {Math.ceil(remainingMs / 1000)}s
+              </span>
+            </div>
+            <progress
+              className="mt-2 h-1.5 w-full overflow-hidden rounded-full accent-primary"
+              value={remainingMs}
+              max={timeLimitMs}
+              aria-label="Time left"
+            />
+          </div>
+        )}
+
         {status === "playing" && (
           <div className="mb-4 rounded-lg border p-4">
             <p className="font-medium capitalize">{puzzle.sideToMove} to move</p>
@@ -232,7 +295,7 @@ export default function PuzzleBoard({
 
         {status === "failed" && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="font-semibold text-red-700">✗ Not quite</p>
+            <p className="font-semibold text-red-700">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
             {solution && (
               <p className="mt-2 text-sm text-red-600">
                 Best: <span className="font-mono">{solution.join(" ")}</span>

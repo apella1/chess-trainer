@@ -11,6 +11,7 @@ import { fetchWeaknesses } from "@/api/stats";
 import { fetchUsers } from "@/api/users";
 import SessionRunner from "@/components/SessionRunner";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { CALIBRATION_BAND, DRILL_TIME_LIMIT_MS, TIME_PRESSURE_TAG } from "@/lib/drills";
 import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
 import type { PracticeSessionDto } from "@/types/sessions";
 
@@ -47,6 +48,12 @@ function label(type: string) {
 interface Run {
   id: number;
   focus: string[];
+  /** Source-mistake tag filter (drills). */
+  tag?: string;
+  /** Per-puzzle limit for timed drills. */
+  timeLimitMs?: number;
+  /** Header and summary label. */
+  label?: string;
 }
 
 export default function SessionsPage() {
@@ -64,7 +71,7 @@ export default function SessionsPage() {
 
   const runQuery = useQuery({
     queryKey: ["session-run", username, run?.id],
-    queryFn: () => fetchTodayQueue(username, run!.focus),
+    queryFn: () => fetchTodayQueue(username, run!.focus, run!.tag),
     enabled: username.length > 0 && run !== null,
     staleTime: Infinity,
     refetchOnWindowFocus: false,
@@ -96,6 +103,8 @@ export default function SessionsPage() {
   };
 
   const startSession = (focus: string[] = []) => setRun({ id: Date.now(), focus });
+  const startDrill = (drill: { focus?: string[]; tag?: string; label: string }) =>
+    setRun({ id: Date.now(), focus: drill.focus ?? [], tag: drill.tag, timeLimitMs: DRILL_TIME_LIMIT_MS, label: drill.label });
 
   // ── Running a session ──────────────────────────────────────────────────
   if (run) {
@@ -116,7 +125,9 @@ export default function SessionsPage() {
             <p className="mt-2 text-sm text-muted-foreground">
               {runQuery.isError
                 ? "Check that the API is running."
-                : run.focus.length > 0
+                : run.timeLimitMs
+                  ? "No puzzles for this drill are due or new right now. Try another drill, or come back after your due reviews."
+                  : run.focus.length > 0
                   ? "There are no puzzles for your top weaknesses yet. Try a normal session."
                   : "Sync and analyze more games to get new puzzles."}
             </p>
@@ -135,19 +146,23 @@ export default function SessionsPage() {
         key={run.id}
         username={username}
         puzzles={runQuery.data.puzzles}
-        focusTypes={runQuery.data.focusTypes}
+        // A tag drill records its tag with the focus types, so history shows what was drilled.
+        focusTypes={runQuery.data.tag ? [...runQuery.data.focusTypes, runQuery.data.tag] : runQuery.data.focusTypes}
         onClose={() => setRun(null)}
-        onNextSession={() => startSession(run.focus)}
+        onNextSession={() => setRun({ ...run, id: Date.now() })}
+        timeLimitMs={run.timeLimitMs}
+        label={run.label}
       />
     );
   }
 
   // ── Overview ───────────────────────────────────────────────────────────
   const queue = queueQuery.data;
-  const focusTypes = (weaknessesQuery.data?.weaknesses ?? [])
+  const weaknessTypes = (weaknessesQuery.data?.weaknesses ?? [])
     .map((w) => w.type)
-    .filter((t) => t !== "other")
-    .slice(0, FOCUS_TOP_N);
+    .filter((t) => t !== "other");
+  const focusTypes = weaknessTypes.slice(0, FOCUS_TOP_N);
+  const calibration = queue?.calibration;
 
   // One row per analyzed month; a type missing from a month is a 0 rate there (lib/trends).
   const trends = trendsQuery.data?.trends ?? [];
@@ -222,6 +237,21 @@ export default function SessionsPage() {
             </div>
           </div>
 
+          {calibration && (
+            <p className="mt-3 text-xs text-muted-foreground">
+              {calibration.targetDifficulty != null && calibration.recentSuccessRate != null
+                ? <>New puzzles are calibrated to your last {calibration.recentAttempts}: you solved{" "}
+                    <span className="font-medium text-foreground">{Math.round(calibration.recentSuccessRate * 100)}%</span>,
+                    {calibration.recentSuccessRate < CALIBRATION_BAND.low
+                      ? " so they get easier"
+                      : calibration.recentSuccessRate > CALIBRATION_BAND.high
+                        ? " so they get harder"
+                        : " which is on target"}
+                    {" "}(target {Math.round(CALIBRATION_BAND.low * 100)}–{Math.round(CALIBRATION_BAND.high * 100)}%).</>
+                : <>Difficulty calibration starts after a few attempts (target {Math.round(CALIBRATION_BAND.low * 100)}–{Math.round(CALIBRATION_BAND.high * 100)}% solved).</>}
+            </p>
+          )}
+
           {queue.puzzleIds.length > 0 ? (
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
@@ -246,6 +276,38 @@ export default function SessionsPage() {
               for new puzzles.
             </p>
           )}
+        </div>
+      )}
+
+      {/* Timed drills */}
+      {queue && (
+        <div className="mb-6 rounded-lg border p-4">
+          <h2 className="mb-1 font-semibold">Timed Drills</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            {DRILL_TIME_LIMIT_MS / 1000} seconds per puzzle. Running out of time counts as a miss, so
+            the puzzle comes back in box 1.
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              onClick={() => startDrill({ tag: TIME_PRESSURE_TAG, label: "Drill: time pressure" })}
+              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            >
+              ⏱ Time-pressure drill
+            </button>
+            {weaknessTypes.length > 0 && <span className="ml-2 text-xs text-muted-foreground">or drill a type:</span>}
+            {weaknessTypes.map((t) => (
+              <button
+                key={t}
+                onClick={() => startDrill({ focus: [t], label: `Drill: ${label(t)}` })}
+                className="rounded-full border px-3 py-1 text-xs font-medium capitalize transition hover:bg-muted"
+              >
+                {label(t)}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-muted-foreground">
+            The time-pressure drill uses puzzles from moves you made with little time left on the clock.
+          </p>
         </div>
       )}
 

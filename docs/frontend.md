@@ -52,8 +52,8 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | `ReviewPanel`  | LLM review, model/prompt tag, regenerate. Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running |
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
-| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. Records each attempt. Keyed by puzzle id |
-| `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`) |
+| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
+| `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`). Also runs timed drills (`timeLimitMs`, `label`); the drill constants live in `src/lib/drills.ts` |
 | `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
 
 ## API Communication

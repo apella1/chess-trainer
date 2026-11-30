@@ -16,6 +16,10 @@ interface SessionRunnerProps {
   onClose: () => void;
   /** Start another session from a fresh queue. */
   onNextSession: () => void;
+  /** Timed drill: per-puzzle limit in ms (a timeout is a failure). */
+  timeLimitMs?: number;
+  /** What the session drew from, for the header and summary (e.g. "Drill: time pressure"). */
+  label?: string;
 }
 
 /** Result per queue position: solved, failed, or not attempted yet. */
@@ -32,7 +36,7 @@ function formatType(type: string) {
  * counts, and there is no retry, so a failed puzzle stays in Leitner box 1.
  */
 export default function SessionRunner({
-  username, puzzles, focusTypes, onClose, onNextSession,
+  username, puzzles, focusTypes, onClose, onNextSession, timeLimitMs, label,
 }: SessionRunnerProps) {
   const queryClient = useQueryClient();
   const startedAt = useRef(Date.now());
@@ -102,7 +106,7 @@ export default function SessionRunner({
       <div className="mx-auto max-w-xl px-4 py-8">
         <h1 className="text-2xl font-bold">Session complete</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {focusTypes.length > 0 ? `Focus: ${focusTypes.map(formatType).join(", ")}` : "Daily practice"}
+          {label ?? (focusTypes.length > 0 ? `Focus: ${focusTypes.map(formatType).join(", ")}` : "Daily practice")}
         </p>
 
         <div className="mt-6 flex gap-8 rounded-lg border p-4 text-sm">
@@ -169,10 +173,13 @@ export default function SessionRunner({
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-3 flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Practice session</h1>
+          <h1 className="text-2xl font-bold">{timeLimitMs ? "Timed drill" : "Practice session"}</h1>
           <p className="text-sm text-muted-foreground">
             Puzzle {index + 1} of {puzzles.length}
-            {focusTypes.length > 0 && <span className="capitalize"> · focus: {focusTypes.map(formatType).join(", ")}</span>}
+            {label
+              ? <span> · {label}</span>
+              : focusTypes.length > 0 && <span className="capitalize"> · focus: {focusTypes.map(formatType).join(", ")}</span>}
+            {timeLimitMs && <span> · {timeLimitMs / 1000}s per puzzle</span>}
           </p>
         </div>
         <button onClick={finish} className="rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted">
@@ -196,6 +203,7 @@ export default function SessionRunner({
         username={username}
         allowRetry={false}
         onResult={handleResult}
+        timeLimitMs={timeLimitMs}
         footer="From your own games"
         actions={(status) => status !== "playing" && (
           <button
