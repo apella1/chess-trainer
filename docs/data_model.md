@@ -40,7 +40,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V15 | `V15__accounts_and_sessions.sql` | `accounts`, `account_players`, `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`; nullable `account_id` on the three training tables (ADR 0017) |
 
-Next migration: **V16**. Name it `V{n}__snake_case_description.sql`.
+| V16 | `V16__analysis_run_rating_band.sql` | `analysis_runs.rating_band`, `analysis_runs.derived_from_run_id` (ADR 0018) |
+
+Next migration: **V17**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -54,7 +56,7 @@ through `account_players` (ADR 0017). Usernames are stored lowercase.
 | id                | uuid PK     | |
 | chesscom_username | text        | NOT NULL, UNIQUE |
 | display_name      | text        | NOT NULL |
-| rating_band       | integer     | Nullable. Approximate rapid rating; not yet populated |
+| rating_band       | integer     | Nullable. A cache, refreshed by the worker on start: median `user_rating` of the 50 latest rated rapid games, else of the 50 latest rated games. Fallback band for games without a rating (ADR 0018) |
 | created_at        | timestamptz | NOT NULL, default `now()` |
 
 ### accounts (V15)
@@ -183,7 +185,7 @@ One row per ply, written by the worker during analysis.
 
 Unique: `(game_id, ply)`. Index: `(game_id, ply)`.
 
-### analysis_runs (V4, V12)
+### analysis_runs (V4, V12, V16)
 Engine and classifier settings used for one analysis of one game. Re-analysis creates a new run;
 earlier runs, with their evals and mistakes, are kept as history and never rewritten (plan decision
 7). **Readers use only `games.current_run_id`**: join `move_evals.run_id = games.current_run_id`.
@@ -198,6 +200,8 @@ earlier runs, with their evals and mistakes, are kept as history and never rewri
 | multipv        | integer     | NOT NULL |
 | classifier_version | text    | V12. `classify.CLASSIFIER_VERSION` that produced the run's mistakes. NULL = before versioning |
 | status         | text        | NOT NULL, default `running`. `running`, `done`, `failed` (also used for runs a crashed attempt left unfinished) |
+| rating_band    | integer     | V16. Lowest rating of the severity band used (`winprob.RATING_BANDS`, ADR 0018). NULL = standard thresholds |
+| derived_from_run_id | uuid   | V16. → `analysis_runs.id`, `ON DELETE SET NULL`. Set when the run was re-derived from that run's stored evals instead of a new engine analysis |
 | created_at     | timestamptz | NOT NULL, default `now()` |
 
 Indexes: `(game_id, created_at DESC)` (V12).
