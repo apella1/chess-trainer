@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
@@ -48,11 +48,16 @@ export default function GameDetailPage() {
   // The move being viewed lives in the URL (?ply=N), so links (a puzzle's "View original game",
   // the breadcrumb) and the board always agree. Stepping through moves replaces the history entry.
   const requestedMove = plyParam(searchParams.get("ply"));
+  // setSearchParams hands its updater the URL of the last render, so key presses that arrive
+  // before a re-render would each step from the same move. The ref holds the latest request.
+  const latestMove = useRef(requestedMove);
+  useEffect(() => {
+    latestMove.current = requestedMove;
+  }, [requestedMove]);
   const setCurrentMove = useCallback((next: number | ((move: number) => number)) => {
-    setSearchParams((prev) => {
-      const move = typeof next === "function" ? next(plyParam(prev.get("ply"))) : next;
-      return new URLSearchParams(move > 0 ? { ply: String(move) } : {});
-    }, { replace: true });
+    const move = typeof next === "function" ? next(latestMove.current) : next;
+    latestMove.current = move;
+    setSearchParams(new URLSearchParams(move > 0 ? { ply: String(move) } : {}), { replace: true });
   }, [setSearchParams]);
   const { coordinates } = usePreferences();
 

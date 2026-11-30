@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { render, screen, fireEvent, act } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import GameDetailPage from "@/pages/GameDetailPage";
@@ -93,6 +93,19 @@ describe("GameDetailPage arrow keys", () => {
     expect(screen.getByTestId("where")).toHaveTextContent("/games/g1?ply=6");
     fireEvent.keyDown(window, { key: "ArrowUp" });
     expect(screen.getByText("0 / 6")).toBeInTheDocument();
+  });
+
+  // Found in the browser check: two presses before a re-render only advanced one move.
+  it("counts every press even when they arrive before the page re-renders", async () => {
+    renderAt("/games/g1?ply=1");
+    await screen.findByText("1 / 6");
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+      window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+    });
+    expect(screen.getByText("4 / 6")).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/games/g1?ply=4");
   });
 
   it("ignores the keys while typing, with a modifier, or while a dialog is open", async () => {
