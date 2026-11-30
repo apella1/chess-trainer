@@ -44,6 +44,7 @@ class PracticeService(
      *
      * Returns puzzle IDs in priority order.
      */
+    @Transactional
     fun getTodayQueue(username: String): DailyQueueResponse {
         val user =
             userService.findByUsername(username)

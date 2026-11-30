@@ -31,7 +31,8 @@ class ReviewScheduleRepositoryTest : IntegrationTestBase() {
             active,
         )
         jdbc.update(
-            "INSERT INTO review_schedule (puzzle_id, user_id, box, due_at) VALUES (?, ?, 1, now() - interval '1 hour')",
+            "INSERT INTO review_schedule (puzzle_id, user_id, box, due_at, last_result) " +
+                "VALUES (?, ?, 1, now() - interval '1 hour', false)",
             id,
             userId,
         )
