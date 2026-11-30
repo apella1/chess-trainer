@@ -419,3 +419,132 @@ class TestJobRetention:
         assert db.delete_old_done_jobs(0, 1000) == 0
         assert job in self._ids(conn)
 
+
+
+class TestRatingBands:
+    """ADR 0018: users.rating_band is the median rating of recent rated rapid games."""
+
+    def _rated(self, c, uid, rating, time_class, days_ago=1):
+        gid = str(uuid.uuid4())
+        c.execute(
+            """INSERT INTO games (id, user_id, external_id, pgn, user_rating, time_class, played_at)
+               VALUES (%s, %s, %s, '*', %s, %s, now() - make_interval(days => %s))""",
+            (gid, uid, gid, rating, time_class, days_ago),
+        )
+
+    def _band(self, c, uid):
+        return c.execute("SELECT rating_band FROM users WHERE id = %s", (uid,)).fetchone()["rating_band"]
+
+    def test_rapid_median_else_any_median_else_untouched(self, conn):
+        rapid, bullet_only, no_games = _user(conn), _user(conn), _user(conn)
+        for r in (900, 1000, 1100):
+            self._rated(conn, rapid, r, "rapid")
+        self._rated(conn, rapid, 300, "bullet")
+        for r in (400, 500, 600):
+            self._rated(conn, bullet_only, r, "bullet")
+
+        assert db.refresh_rating_bands() == 2
+        assert (self._band(conn, rapid), self._band(conn, bullet_only), self._band(conn, no_games)) == (1000, 500, None)
+        assert db.refresh_rating_bands() == 0  # unchanged values are not rewritten
+
+    def test_only_the_latest_games_count(self, conn):
+        uid = _user(conn)
+        for i in range(db.RATING_BAND_SAMPLE_GAMES):
+            self._rated(conn, uid, 1500, "rapid", days_ago=i + 1)
+        for _ in range(10):
+            self._rated(conn, uid, 400, "rapid", days_ago=1000)
+        db.refresh_rating_bands()
+        assert self._band(conn, uid) == 1500
+
+
+class TestRederivation:
+    """ADR 0018: a re-derived run is new and versioned; the source run and its mistakes are kept."""
+
+    FEN = "8/8/4k3/8/8/4K3/4P3/8 w - - 0 1"
+    FEN_B = "8/8/4k3/8/8/3K4/4P3/8 b - - 1 1"
+
+    def _old_analysis(self, c, user_rating):
+        """A game analyzed by classifier 5: the user's 12-point loss stored as a mistake."""
+        from worker.winprob import centipawns_to_win_pct
+
+        uid = _user(c)
+        gid = str(uuid.uuid4())
+        c.execute(
+            """INSERT INTO games (id, user_id, external_id, pgn, user_color, user_rating, time_control)
+               VALUES (%s, %s, %s, '*', 'white', %s, '600')""",
+            (gid, uid, gid, user_rating),
+        )
+        run = db.create_analysis_run(gid, "Stockfish 17.1", "17.1", 14, 3, "5")
+        drop = next(x for x in range(0, 5000) if 50.0 - centipawns_to_win_pct(-x) >= 12.0)
+        mv = db.insert_move(game_id=gid, ply=21, color="white", san="Kd3", uci="e3d3", fen_before=self.FEN,
+                            fen_after=self.FEN_B, clock_ms=None, time_spent_ms=None)
+        db.insert_move_eval(run_id=run, move_id=mv, eval_before_cp=0, eval_after_cp=-drop, mate_before=None,
+                            mate_after=None, best_uci="e3f3", best_eval_cp=0, second_best_eval_cp=-10,
+                            pv_json=[{"moves": ["e3f3"]}], win_pct_before=50.0, win_pct_after=38.0,
+                            win_pct_loss=12.0, classification="mistake")
+        db.insert_mistake(game_id=gid, user_id=uid, move_eval_id=db.get_move_eval_id(run, mv), kind="mistake",
+                          mistake_type="other", tags=[], phase="endgame", severity=12.0, material_swing_cp=drop)
+        db.complete_analysis_run(run, gid)
+        return gid, run
+
+    def _snapshot(self, c, run):
+        return c.execute(
+            """SELECT r.status, r.classifier_version, r.rating_band, e.classification, e.win_pct_loss,
+                      k.kind, k.type, k.severity
+               FROM analysis_runs r JOIN move_evals e ON e.run_id = r.id
+               LEFT JOIN mistakes k ON k.move_eval_id = e.id WHERE r.id = %s""",
+            (run,),
+        ).fetchall()
+
+    def test_rederivation_adds_a_versioned_run_and_keeps_the_old_rows(self, conn):
+        from worker import derive
+        from worker.classify import CLASSIFIER_VERSION
+
+        gid, old = self._old_analysis(conn, user_rating=500)
+        before = self._snapshot(conn, old)
+
+        new = derive.rederive_game(gid)
+
+        assert new is not None and new != old
+        assert self._snapshot(conn, old) == before  # history untouched (AGENTS rule 11)
+        run = conn.execute("SELECT * FROM analysis_runs WHERE id = %s", (new,)).fetchone()
+        assert (run["status"], run["classifier_version"], run["rating_band"], str(run["derived_from_run_id"])) == (
+            "done", CLASSIFIER_VERSION, 0, old)
+        assert (run["engine_name"], run["depth"], run["multipv"]) == ("Stockfish 17.1", 14, 3)
+        assert str(conn.execute("SELECT current_run_id FROM games WHERE id = %s", (gid,)).fetchone()["current_run_id"]) == new
+        new_rows = self._snapshot(conn, new)
+        assert [(r["classification"], r["kind"]) for r in new_rows] == [("inaccuracy", "mistake")]
+        assert new_rows[0]["severity"] == pytest.approx(12.0, abs=0.5)
+        pv = conn.execute("SELECT pv_json FROM move_evals WHERE run_id = %s", (new,)).fetchone()["pv_json"]
+        assert pv == [{"moves": ["e3f3"]}]
+        assert conn.execute("SELECT count(*) AS n FROM mistakes WHERE game_id = %s", (gid,)).fetchone()["n"] == 2
+
+    def test_rederivation_is_idempotent(self, conn):
+        from worker import derive
+        from worker.classify import CLASSIFIER_VERSION
+
+        gid, _ = self._old_analysis(conn, user_rating=1700)
+        assert db.fetch_games_to_rederive(CLASSIFIER_VERSION, 10) == [gid]
+        assert derive.rederive_game(gid) is not None
+
+        assert derive.rederive_game(gid) is None
+        assert db.fetch_games_to_rederive(CLASSIFIER_VERSION, 10) == []
+        assert conn.execute("SELECT count(*) AS n FROM analysis_runs WHERE game_id = %s", (gid,)).fetchone()["n"] == 2
+
+    def test_excluded_games_are_not_fetched(self, conn):
+        from worker.classify import CLASSIFIER_VERSION
+
+        gid, _ = self._old_analysis(conn, user_rating=1700)
+        assert db.fetch_games_to_rederive(CLASSIFIER_VERSION, 10, [gid]) == []
+
+    def test_nothing_is_written_when_a_newer_run_became_current(self, conn):
+        gid, old = self._old_analysis(conn, user_rating=500)
+        newer = db.create_analysis_run(gid, "Stockfish 17.1", "17.1", 14, 3, "6")
+        db.complete_analysis_run(newer, gid)
+        run = {"engine_name": "x", "engine_version": "", "depth": 1, "multipv": 1, "classifier_version": "6",
+               "rating_band": 0}
+
+        assert db.write_derived_run(gid, old, run, [], []) is None
+
+        assert conn.execute("SELECT count(*) AS n FROM analysis_runs WHERE game_id = %s", (gid,)).fetchone()["n"] == 2
+        assert str(conn.execute("SELECT current_run_id FROM games WHERE id = %s", (gid,)).fetchone()["current_run_id"]) == newer

@@ -119,3 +119,19 @@ def test_reclassify_reads_only_the_run_being_built(monkeypatch):
     reclassify.reclassify_game("g-1", "run-new")
 
     assert seen["args"] == ("g-1", "run-new")
+
+
+# ADR 0018: an engine analysis records the band it judged the game at.
+@pytest.mark.parametrize(
+    ("meta", "band"),
+    [
+        ({"user_color": "white", "user_rating": 1850, "player_rating_band": 600}, 1600),
+        ({"user_color": "white", "user_rating": None, "player_rating_band": 700}, 0),
+        ({"user_color": "white"}, None),
+    ],
+)
+def test_run_records_the_games_rating_band(calls, monkeypatch, meta, band):
+    monkeypatch.setattr(db, "get_game_metadata", lambda gid: meta)
+    analysis.analyze_game({"game_id": "g1"}, _Engine())
+    assert calls["create"][0]["rating_band"] == band
+    assert calls["create"][0]["classifier_version"] == CLASSIFIER_VERSION

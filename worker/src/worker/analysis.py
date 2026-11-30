@@ -20,13 +20,9 @@ import chess
 import chess.pgn
 
 from worker import db, winprob
-from worker.classify import (
-    CLASSIFIER_VERSION,
-    classify_mistake,
-    determine_phase_from_fen,
-    mistake_kind,
-)
+from worker.classify import CLASSIFIER_VERSION
 from worker.config import settings
+from worker.derive import derive_ply
 from worker.engine import EngineWrapper
 
 log = logging.getLogger(__name__)
@@ -67,7 +63,10 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
 
     # Whose moves are the user's (plan decision 11). Unknown colour: moves and evals are still
     # stored, but no mistakes are recorded, because ownership cannot be established.
-    user_color = (db.get_game_metadata(game_id) or {}).get("user_color")
+    meta = db.get_game_metadata(game_id) or {}
+    user_color = meta.get("user_color")
+    # Severity band (ADR 0018): the rating in this game, else the player's cached rating.
+    band = winprob.band_for_game(meta.get("user_rating"), meta.get("player_rating_band"))
     if user_color is None:
         log.warning("Game %s has no user_color; no mistakes will be recorded", game_id)
 
@@ -83,11 +82,12 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
         depth=settings.analysis_depth,
         multipv=settings.analysis_multipv,
         classifier_version=CLASSIFIER_VERSION,
+        rating_band=band,
     )
 
     db.update_game_analysis_status(game_id, "running")
     try:
-        _analyze_into_run(game, game_id, user_id, user_color, run_id, engine)
+        _analyze_into_run(game, game_id, user_id, user_color, run_id, engine, winprob.thresholds_for_band(band))
     except Exception:
         # F20: the run and the game are marked failed; the main loop decides whether to retry.
         db.fail_analysis_run(run_id, game_id)
@@ -126,6 +126,7 @@ def _analyze_into_run(
     user_color: str | None,
     run_id: str,
     engine: EngineWrapper,
+    thresholds: winprob.Thresholds = winprob.STANDARD_THRESHOLDS,
 ) -> None:
     """Evaluate every ply into the given run and write moves, evals, and mistakes."""
 
@@ -185,7 +186,6 @@ def _analyze_into_run(
         san = board.san(move)
         uci = move.uci()
         fen_before = board.fen()
-        board_before = board.copy()
 
         board.push(move)
         fen_after = board.fen()
@@ -198,18 +198,25 @@ def _analyze_into_run(
         eval_after_cp = -after_score.score() if after_score.score() is not None else None
         mate_after = -after_score.mate() if after_score.mate() is not None else None
 
-        # --- Classify ---
-        played_is_best = (uci == best_uci)
-        classification = winprob.classify_move(
+        # --- Classify at the game's band, and decide whether it is a user mistake (derive.py) ---
+        derived = derive_ply(
+            ply=ply,
+            color=color,
+            user_color=user_color,
+            fen_before=fen_before,
+            fen_after=fen_after,
+            uci=uci,
             eval_before_cp=eval_before_cp,
             eval_after_cp=eval_after_cp,
             mate_before=mate_before,
             mate_after=mate_after,
-            played_is_best=played_is_best,
-            ply=ply,
-            board_before=board_before,
-            played_move=move,
+            best_uci=best_uci,
+            clock_ms=clock_ms,
+            time_control=game.headers.get("TimeControl"),
+            prev_classification=prev_classification,
+            thresholds=thresholds,
         )
+        classification = derived.classification
 
         # --- Clock data extracted above from PGN comments ---
         clock_ms_remaining = clock_ms
@@ -245,35 +252,22 @@ def _analyze_into_run(
             classification=classification.classification,
         )
 
-        # --- Write mistake: user's own errors only; kind per mistake_kind() ---
-        kind = mistake_kind(color, user_color, classification.classification, prev_classification)
+        # --- Write mistake: user's own errors only (derive.py) ---
         prev_classification = classification.classification
-        if kind is not None:
+        spec = derived.mistake
+        if spec is not None:
             move_eval_id = db.get_move_eval_id(run_id, move_id)
             if move_eval_id:
-                mistake_type, tags = classify_mistake(
-                    fen_before=fen_before,
-                    fen_after=fen_after,
-                    played_uci=uci,
-                    best_uci=best_uci or "",
-                    win_pct_before=float(classification.win_pct_before),
-                    win_pct_after=float(classification.win_pct_after),
-                    ply=ply,
-                    clock_ms=clock_ms_remaining,
-                    time_control=game.headers.get("TimeControl"),
-                    eval_before_cp=eval_before_cp,
-                )
-                phase = determine_phase_from_fen(fen_before, ply)
                 db.insert_mistake(
                     game_id=game_id,
                     user_id=user_id,
                     move_eval_id=move_eval_id,
-                    kind=kind,
-                    mistake_type=mistake_type,
-                    tags=tags,
-                    phase=phase,
-                    severity=round(classification.win_pct_loss, 2),
-                    material_swing_cp=abs((eval_before_cp or 0) - (eval_after_cp or 0)),
+                    kind=spec.kind,
+                    mistake_type=spec.type,
+                    tags=spec.tags,
+                    phase=spec.phase,
+                    severity=spec.severity,
+                    material_swing_cp=spec.material_swing_cp,
                 )
 
         log.debug(

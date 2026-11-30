@@ -218,6 +218,49 @@ class DifficultyBackfill:
             log.warning("Difficulty backfill failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
 
 
+class ClassifierUpgrade:
+    """
+    Brings existing games to the current classifier version without the engine (ADR 0018):
+    refreshes the users.rating_band cache once, then re-derives REDERIVE_BATCH_SIZE games per call
+    from their stored evals until none are left. Called between job claims. Never raises, so the
+    claim loop never crashes; a failure is retried after BACKFILL_RETRY_SECONDS.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self._clock = clock
+        self.done = False
+        self._bands_refreshed = False
+        self._next_try = 0.0
+        self._skipped: set[str] = set()
+        self._created = 0
+
+    def run_if_due(self) -> int:
+        if self.done or self._clock() < self._next_try:
+            return 0
+        try:
+            from worker import db
+            from worker.classify import CLASSIFIER_VERSION
+            from worker.derive import REDERIVE_BATCH_SIZE, rederive_batch
+
+            if not self._bands_refreshed:
+                updated = db.refresh_rating_bands()
+                self._bands_refreshed = True
+                log.info("Rating bands: %d player(s) updated", updated)
+            fetched, created = rederive_batch(REDERIVE_BATCH_SIZE, self._skipped)
+            self._created += created
+            if fetched < REDERIVE_BATCH_SIZE:
+                self.done = True
+                log.info(
+                    "Classifier upgrade to version %s finished: %d game(s) re-derived, %d skipped after errors",
+                    CLASSIFIER_VERSION, self._created, len(self._skipped),
+                )
+            return created
+        except Exception as exc:
+            self._next_try = self._clock() + BACKFILL_RETRY_SECONDS
+            log.warning("Classifier upgrade failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
+            return 0
+
+
 def main() -> None:
     instance_id = get_instance_id()
     log.info("Worker starting. instance=%s", instance_id)
@@ -250,6 +293,8 @@ def main() -> None:
     backfill = DifficultyBackfill()
     backfill.run_if_due()
     retention = JobRetention()
+    # Rating bands and re-derivation of older runs (ADR 0018), in batches between claims.
+    upgrade = ClassifierUpgrade()
 
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
@@ -257,6 +302,7 @@ def main() -> None:
         while True:
             backfill.run_if_due()
             retention.run_if_due()
+            upgrade.run_if_due()
             try:
                 job = claim_job(instance_id)
             except Exception as exc:

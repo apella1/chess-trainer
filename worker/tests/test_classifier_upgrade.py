@@ -1,0 +1,51 @@
+"""
+ADR 0018: the classifier upgrade runs from the claim loop. It refreshes rating bands once,
+re-derives in batches until fewer than a full batch remain, and never raises.
+"""
+
+from worker import db, derive, main
+
+
+class FakeClock:
+    def __init__(self) -> None:
+        self.now = 1000.0
+
+    def __call__(self) -> float:
+        return self.now
+
+
+def test_bands_refresh_once_then_batches_run_until_done(monkeypatch):
+    refreshes = {"n": 0}
+    batches = iter([(derive.REDERIVE_BATCH_SIZE, 25), (3, 3)])
+    monkeypatch.setattr(db, "refresh_rating_bands", lambda: refreshes.__setitem__("n", refreshes["n"] + 1) or 2)
+    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: next(batches))
+    u = main.ClassifierUpgrade(clock=FakeClock())
+
+    assert u.run_if_due() == 25 and not u.done
+    assert u.run_if_due() == 3 and u.done
+    assert u.run_if_due() == 0  # finished: nothing more in this process
+    assert refreshes["n"] == 1
+
+
+def test_a_failure_is_retried_after_the_delay_and_never_raises(monkeypatch):
+    calls = {"n": 0}
+
+    def refresh():
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise RuntimeError('column "rating_band" does not exist')
+        return 0
+
+    monkeypatch.setattr(db, "refresh_rating_bands", refresh)
+    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
+    clock = FakeClock()
+    u = main.ClassifierUpgrade(clock=clock)
+
+    u.run_if_due()
+    assert calls["n"] == 1 and not u.done
+    clock.now += main.BACKFILL_RETRY_SECONDS - 1
+    u.run_if_due()
+    assert calls["n"] == 1
+    clock.now += 1
+    u.run_if_due()
+    assert calls["n"] == 2 and u.done

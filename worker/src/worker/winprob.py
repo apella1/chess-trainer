@@ -7,10 +7,9 @@ Converts centipawns evaluations to win probability using the Lichess formula:
 Mate scores map to 100 (forced win) or 0 (forced loss).
 All values are from the mover's perspective (positive = good for the side to move).
 
-Classification thresholds (all tunable here):
-    inaccuracy: 5 win% points
-    mistake:    10 win% points
-    blunder:    15 win% points
+Classification thresholds depend on the player's rating band (ADR 0018, RATING_BANDS below).
+The standard thresholds (inaccuracy 5, mistake 10, blunder 15 win% points) are the 1600-1999 band
+and the fallback when no rating is known.
 """
 
 import math
@@ -21,13 +20,62 @@ import chess
 from worker.eco import is_book_move
 
 # --- Thresholds (tunable in one place) ---
+# Standard thresholds: the 1600-1999 band, and the fallback when no rating is known.
 INACCURACY_THRESHOLD = 5.0
 MISTAKE_THRESHOLD = 10.0
 BLUNDER_THRESHOLD = 15.0
 
+
+class Thresholds(NamedTuple):
+    """Win% points a move must lose to count as each error (lower bounds)."""
+
+    inaccuracy: float
+    mistake: float
+    blunder: float
+
+
+STANDARD_THRESHOLDS = Thresholds(INACCURACY_THRESHOLD, MISTAKE_THRESHOLD, BLUNDER_THRESHOLD)
+
+# Rating bands (ADR 0018): (lowest rating in the band, thresholds), ascending. A lower-rated player
+# is judged more leniently, so the profile shows the habits that matter at their level.
+RATING_BANDS: tuple[tuple[int, Thresholds], ...] = (
+    (0, Thresholds(8.0, 16.0, 24.0)),
+    (800, Thresholds(7.0, 13.0, 20.0)),
+    (1200, Thresholds(6.0, 11.0, 17.0)),
+    (1600, STANDARD_THRESHOLDS),
+    (2000, Thresholds(4.0, 8.0, 12.0)),
+)
+
+
+def rating_band(rating: int | None) -> int | None:
+    """The lowest rating of the band `rating` falls in, or None when the rating is unknown."""
+    if rating is None:
+        return None
+    band = RATING_BANDS[0][0]
+    for low, _ in RATING_BANDS:
+        if rating >= low:
+            band = low
+    return band
+
+
+def thresholds_for_band(band: int | None) -> Thresholds:
+    """Thresholds of a band from rating_band(); the standard ones for None."""
+    if band is None:
+        return STANDARD_THRESHOLDS
+    for low, thresholds in RATING_BANDS:
+        if low == band:
+            return thresholds
+    raise ValueError(f"Unknown rating band {band}")
+
+
+def band_for_game(game_rating: int | None, player_rating: int | None) -> int | None:
+    """The band a game is judged at: the rating in that game, else the player's cached rating."""
+    return rating_band(game_rating if game_rating is not None else player_rating)
+
 # Opening window (ADR 0013, F24). A move in the ECO book is always `book`. Any other move in the
-# first OPENING_PLY_LIMIT plies is `book` only while it loses less than OPENING_FORGIVE_BELOW
-# win% points; a real mistake or blunder (for example, allowing mate) is classified normally.
+# first OPENING_PLY_LIMIT plies is `book` only while it loses less than the band's mistake
+# threshold (OPENING_FORGIVE_BELOW for the standard band); a real mistake or blunder (for example,
+# allowing mate) is classified normally.
 OPENING_PLY_LIMIT = 10
 OPENING_FORGIVE_BELOW = MISTAKE_THRESHOLD
 
@@ -64,6 +112,7 @@ def classify_move(
     ply: int,
     board_before: chess.Board | None = None,
     played_move: chess.Move | None = None,
+    thresholds: Thresholds = STANDARD_THRESHOLDS,
 ) -> MoveClassification:
     """
     Classify a move based on win-probability loss and ECO opening book conformity.
@@ -80,6 +129,7 @@ def classify_move(
         ply: 1-based ply number (odd = White, even = Black)
         board_before: optional chess.Board before the move for ECO book verification
         played_move: optional chess.Move played for ECO book verification
+        thresholds: the band's thresholds (ADR 0018); standard when omitted
 
     Returns:
         MoveClassification with classification string and win% values.
@@ -97,17 +147,17 @@ def classify_move(
         and played_move is not None
         and is_book_move(board_before, played_move)
     )
-    if in_eco_book or (ply <= OPENING_PLY_LIMIT and win_pct_loss < OPENING_FORGIVE_BELOW):
+    if in_eco_book or (ply <= OPENING_PLY_LIMIT and win_pct_loss < thresholds.mistake):
         return MoveClassification("book", win_pct_before, win_pct_after, win_pct_loss)
 
     if played_is_best:
         return MoveClassification("best", win_pct_before, win_pct_after, win_pct_loss)
 
-    if win_pct_loss < INACCURACY_THRESHOLD:
+    if win_pct_loss < thresholds.inaccuracy:
         return MoveClassification("good", win_pct_before, win_pct_after, win_pct_loss)
-    elif win_pct_loss < MISTAKE_THRESHOLD:
+    elif win_pct_loss < thresholds.mistake:
         return MoveClassification("inaccuracy", win_pct_before, win_pct_after, win_pct_loss)
-    elif win_pct_loss < BLUNDER_THRESHOLD:
+    elif win_pct_loss < thresholds.blunder:
         return MoveClassification("mistake", win_pct_before, win_pct_after, win_pct_loss)
     else:
         return MoveClassification("blunder", win_pct_before, win_pct_after, win_pct_loss)

@@ -58,8 +58,10 @@ TIME_PRESSURE_PCT = 0.10
 #          "3" = back_rank checked before missed_check, so it can match (F17);
 #          "4" = engine reset (ucinewgame) before every analysis, so results do not depend on the
 #                previous game (F25). This constant versions the worker's derivation as a whole;
-#          "5" = opening window forgives only losses below OPENING_FORGIVE_BELOW (F24, ADR 0013).
-CLASSIFIER_VERSION = "5"
+#          "5" = opening window forgives only losses below OPENING_FORGIVE_BELOW (F24, ADR 0013);
+#          "6" = severity thresholds by rating band; earlier runs are re-derived from their stored
+#                evals into new runs (ADR 0018).
+CLASSIFIER_VERSION = "6"
 
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).

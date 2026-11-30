@@ -295,17 +295,18 @@ def create_analysis_run(
     depth: int,
     multipv: int,
     classifier_version: str,
+    rating_band: int | None = None,
 ) -> str:
     """Create an analysis_runs row (status 'running') and return its ID."""
     with get_conn() as conn:
         row = conn.execute(
             """
             INSERT INTO analysis_runs
-                (game_id, engine_name, engine_version, depth, multipv, classifier_version, status)
-            VALUES (%s, %s, %s, %s, %s, %s, 'running')
+                (game_id, engine_name, engine_version, depth, multipv, classifier_version, rating_band, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, 'running')
             RETURNING id
             """,
-            (game_id, engine_name, engine_version, depth, multipv, classifier_version),
+            (game_id, engine_name, engine_version, depth, multipv, classifier_version, rating_band),
         ).fetchone()
     return str(row["id"])
 
@@ -578,9 +579,11 @@ def get_game_metadata(game_id: str) -> dict[str, Any] | None:
     with get_conn() as conn:
         row = conn.execute(
             """
-            SELECT result, user_color, user_rating, opp_rating, opp_username,
-                   eco, opening_name, time_class, time_control
-            FROM games WHERE id = %s
+            SELECT g.result, g.user_color, g.user_rating, g.opp_rating, g.opp_username,
+                   g.eco, g.opening_name, g.time_class, g.time_control,
+                   u.rating_band AS player_rating_band
+            FROM games g JOIN users u ON u.id = g.user_id
+            WHERE g.id = %s
             """,
             (game_id,),
         ).fetchone()
@@ -747,3 +750,163 @@ def get_user_id_by_username(username: str) -> str | None:
             (username,),
         ).fetchone()
     return str(row["id"]) if row else None
+
+
+# --- Rating bands and re-derivation from stored evals (ADR 0018) ---
+
+# How many of a player's latest rated games feed users.rating_band.
+RATING_BAND_SAMPLE_GAMES = 50
+
+
+def refresh_rating_bands() -> int:
+    """
+    Refresh the users.rating_band cache: the median user_rating of the player's latest
+    RATING_BAND_SAMPLE_GAMES rated rapid games, else of their latest rated games of any kind.
+    Only rows whose value changes are written. Returns the number of players updated.
+    """
+    with get_conn() as conn:
+        cur = conn.execute(
+            """
+            WITH ranked AS (
+                SELECT user_id, user_rating, time_class = 'rapid' AS rapid,
+                       row_number() OVER (PARTITION BY user_id ORDER BY played_at DESC NULLS LAST, id) AS rn_any,
+                       row_number() OVER (PARTITION BY user_id, time_class = 'rapid'
+                                          ORDER BY played_at DESC NULLS LAST, id) AS rn_kind
+                FROM games
+                WHERE user_rating IS NOT NULL
+            ),
+            medians AS (
+                SELECT user_id,
+                       percentile_disc(0.5) WITHIN GROUP (ORDER BY user_rating)
+                           FILTER (WHERE rapid AND rn_kind <= %(n)s) AS rapid_median,
+                       percentile_disc(0.5) WITHIN GROUP (ORDER BY user_rating)
+                           FILTER (WHERE rn_any <= %(n)s) AS any_median
+                FROM ranked
+                GROUP BY user_id
+            )
+            UPDATE users u
+            SET rating_band = coalesce(m.rapid_median, m.any_median)
+            FROM medians m
+            WHERE u.id = m.user_id
+              AND u.rating_band IS DISTINCT FROM coalesce(m.rapid_median, m.any_median)
+            """,
+            {"n": RATING_BAND_SAMPLE_GAMES},
+        )
+        return cur.rowcount
+
+
+def fetch_games_to_rederive(classifier_version: str, limit: int, exclude: list[str] | None = None) -> list[str]:
+    """Games whose current run is done but was made by another classifier version, minus `exclude`."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT g.id
+            FROM games g JOIN analysis_runs r ON r.id = g.current_run_id
+            WHERE r.status = 'done' AND r.classifier_version IS DISTINCT FROM %s
+              AND NOT (g.id = ANY(%s::uuid[]))
+            ORDER BY g.played_at DESC NULLS LAST, g.id
+            LIMIT %s
+            """,
+            (classifier_version, list(exclude or []), limit),
+        ).fetchall()
+    return [str(r["id"]) for r in rows]
+
+
+def fetch_rederive_source(game_id: str) -> dict[str, Any] | None:
+    """
+    The game's current run with its stored evals and moves, in ply order, for re-derivation.
+    None if the game has no current run.
+    """
+    with get_conn() as conn:
+        run = conn.execute(
+            """
+            SELECT r.id, r.engine_name, r.engine_version, r.depth, r.multipv, r.classifier_version,
+                   g.user_id, g.user_color, g.user_rating, g.time_control,
+                   u.rating_band AS player_rating_band
+            FROM games g
+            JOIN analysis_runs r ON r.id = g.current_run_id
+            JOIN users u ON u.id = g.user_id
+            WHERE g.id = %s
+            """,
+            (game_id,),
+        ).fetchone()
+        if run is None:
+            return None
+        plies = conn.execute(
+            """
+            SELECT m.id AS move_id, m.ply, m.color, m.uci, m.fen_before, m.fen_after,
+                   m.clock_ms_remaining,
+                   e.eval_before_cp, e.eval_after_cp, e.mate_before, e.mate_after,
+                   e.best_uci, e.best_eval_cp, e.second_best_eval_cp, e.pv_json
+            FROM move_evals e JOIN moves m ON m.id = e.move_id
+            WHERE e.run_id = %s
+            ORDER BY m.ply
+            """,
+            (run["id"],),
+        ).fetchall()
+    return {**dict(run), "plies": [dict(p) for p in plies]}
+
+
+def write_derived_run(
+    game_id: str,
+    source_run_id: str,
+    run: dict[str, Any],
+    evals: list[dict[str, Any]],
+    mistakes: list[dict[str, Any]],
+) -> str | None:
+    """
+    Write a re-derived run in one transaction: the run (done, derived_from_run_id = source), its
+    evals, and its mistakes, then make it current. Nothing is written if the game's current run is
+    no longer the source (a newer analysis won). Returns the new run's ID, or None.
+
+    evals: dicts with the move_evals columns plus "key"; mistakes refer to an eval by "eval_key".
+    """
+    from psycopg.types.json import Jsonb
+
+    with get_conn() as conn, conn.transaction():
+        current = conn.execute(
+            "SELECT current_run_id FROM games WHERE id = %s FOR UPDATE", (game_id,)
+        ).fetchone()
+        if current is None or str(current["current_run_id"]) != source_run_id:
+            return None
+        run_id = str(conn.execute(
+            """
+            INSERT INTO analysis_runs
+                (game_id, engine_name, engine_version, depth, multipv, classifier_version,
+                 rating_band, derived_from_run_id, status)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, 'running')
+            RETURNING id
+            """,
+            (game_id, run["engine_name"], run["engine_version"], run["depth"], run["multipv"],
+             run["classifier_version"], run["rating_band"], source_run_id),
+        ).fetchone()["id"])
+        eval_ids: dict[Any, str] = {}
+        for e in evals:
+            eval_ids[e["key"]] = str(conn.execute(
+                """
+                INSERT INTO move_evals (
+                    run_id, move_id, eval_before_cp, eval_after_cp, mate_before, mate_after,
+                    best_uci, best_eval_cp, second_best_eval_cp, pv_json,
+                    win_pct_before, win_pct_after, win_pct_loss, classification
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id
+                """,
+                (run_id, e["move_id"], e["eval_before_cp"], e["eval_after_cp"], e["mate_before"],
+                 e["mate_after"], e["best_uci"], e["best_eval_cp"], e["second_best_eval_cp"],
+                 Jsonb(e["pv_json"]) if e["pv_json"] is not None else None,
+                 e["win_pct_before"], e["win_pct_after"], e["win_pct_loss"], e["classification"]),
+            ).fetchone()["id"])
+        for m in mistakes:
+            conn.execute(
+                """
+                INSERT INTO mistakes (game_id, user_id, move_eval_id, kind, type, tags, phase, severity,
+                                      material_swing_cp)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
+                """,
+                (game_id, m["user_id"], eval_ids[m["eval_key"]], m["kind"], m["type"], m["tags"],
+                 m["phase"], m["severity"], m["material_swing_cp"]),
+            )
+        conn.execute("UPDATE analysis_runs SET status = 'done' WHERE id = %s", (run_id,))
+        conn.execute("UPDATE games SET current_run_id = %s WHERE id = %s", (run_id, game_id))
+    return run_id
