@@ -240,8 +240,8 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
 | 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | Done |
 | 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Deferred (owner, 2026-11-30) |
-| 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Planned (next) |
-| 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned (after 9c) |
+| 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Done |
+| 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned (next) |
 | 10b | [AI coach and integrated analysis](plan/phase-10b-ai-coach.md) | Planned |
 | 10c | [Training ground](plan/phase-10c-training-ground.md) | Planned |
 | 11 | [Evidence-based improvement loop and recommendations](plan/phase-11-improvement-loop.md) | Planned |

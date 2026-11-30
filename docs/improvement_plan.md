@@ -40,10 +40,10 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | 1.3 | App modals instead of browser confirms (unfollow and any other destructive action) | Improvement | Medium | M | Dialog primitive (Radix, already in the BOM) | S7 | Done (S7) |
 | 1.4 | Prominent, consistent calls to action (one button hierarchy) | Improvement | Medium | M | — | S7 | Done (S7) |
 | 1.5 | Hints reveal only the piece to move, never the destination | Bug | High | S | — | S7 | Done (S7) |
-| 2.1 | Reviews start only when requested, show an estimate, keep running in the background, and notify on completion | Feature change | Medium | L | S7 (components) | 9c | Pending |
+| 2.1 | Reviews start only when requested, show an estimate, keep running in the background, and notify on completion | Feature change | Medium | L | S7 (components) | 9c | Done (9c) |
 | 2.2 | AI conversations about puzzles, practice positions, and reviews, persisted per puzzle and per game | Feature | Medium | XL | 9c | 10b | Pending |
 | 2.3 | Analysis integrated into the game view; explanations of why (threats, ideas, why alternatives fail) | Feature | Medium | XL | 10b's grounding | 10b | Pending |
-| 2.4 | Remove the header's "Analyzing" and "failed" indicators; show review-request status instead | Improvement | Low | S | 2.1 | 9c | Pending |
+| 2.4 | Remove the header's "Analyzing" and "failed" indicators; show review-request status instead | Improvement | Low | S | 2.1 | 9c | Done (9c) |
 | 3.1 | Training ground beyond your own games: master games, openings, themes, structured lessons | Feature | Medium | XL | 10b | 10c | Pending |
 | 3.2 | Progressive, resumable opening courses (for example the Ruy Lopez) | Feature | Medium | L | 3.1 | 10c | Pending |
 | 3.3 | Recommendations from your games, recurring mistakes, and followed players' games | Feature | Medium | L | 3.1, Phase 11 baselines | 11 | Pending |
@@ -59,12 +59,12 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | A3 | No shared button or dialog components: 8 different primary-button class strings in 14 files. Radix is in the BOM but not installed (`frontend.md`). | Medium | S7 | Done (S7) |
 | A4 | The eval chart legend ("White winning ←, → Black winning") points the wrong way (Phase 9 follow-up). | Low | S7 | Done (S7) |
 | A5 | Puzzles whose source move is no longer an error under classifier `6`/`7` are still served (Phase 8b follow-up). Retiring them must be versioned (AGENTS rule 11). | Medium | 10c | Pending |
-| A6 | Review polling stops while the tab is hidden (ADR 0014). That conflicts with "keep running in the background and notify" (2.1). | Medium | 9c | Pending |
+| A6 | Review polling stops while the tab is hidden (ADR 0014). That conflicts with "keep running in the background and notify" (2.1). | Medium | 9c | Done (9c) |
 | A7 | ↑/↓ scroll the page by default. 1.2 must not steal them while the user is typing or scrolling a list; the handler must be scoped. | Low | S7 | Done (S7) |
 | A8 | The landing page's sample replay has no keyboard navigation (same pattern as 1.2). | Low | S7 | Done (S7) |
-| A10 | Regenerating a review with the same model and prompt version replaces the stored review (`db.insert_review`, `ON CONFLICT ... DO UPDATE`), so the earlier text is lost. That conflicts with AGENTS rule 11 (re-derived data keeps history). S7 makes the UI say so and confirm first; keeping history needs a versioned row (additive migration, ADR). | Medium | 9c | Pending |
+| A10 | Regenerating a review with the same model and prompt version replaces the stored review (`db.insert_review`, `ON CONFLICT ... DO UPDATE`), so the earlier text is lost. That conflicts with AGENTS rule 11 (re-derived data keeps history). S7 makes the UI say so and confirm first; keeping history needs a versioned row (additive migration, ADR). | Medium | 9c | Done (9c) |
 | A11 | Arrow presses that arrived before a re-render were lost: `setSearchParams` gives its updater the last render's URL. Found by the S7 browser check. | Medium | S7 | Done (S7) |
-| A12 | The fixture games produce no puzzles that pass the puzzle filters, so browser checks of Train must seed one (Phase 9 hit the same limit). A fixture game with a qualifying puzzle would make cold-start demos complete. | Low | 9c | Pending |
+| A12 | The fixture games produce no puzzles that pass the puzzle filters, so browser checks of Train must seed one (Phase 9 hit the same limit). A fixture game with a qualifying puzzle would make cold-start demos complete. | Low | 9c | Done (9c) |
 | A9 | Phase 12d (LLM puzzle hints) overlaps 2.2; Phase 12a (Lichess puzzles, CC0) is the natural source for 3.4's themes. Both moved. | — | 10b, 10c | Done (docs) |
 
 ## 3. Progress
@@ -75,8 +75,8 @@ inventory rows above and add a history entry below for every change in status.
 | Unit | Status | Blocked on |
 |---|---|---|
 | S7 | Done (2026-11-30) | — |
-| 9c | Pending (next) | ADR for requests and notifications (owner approval) |
-| 10 | Pending | S7, 9c |
+| 9c | Done (2026-12-01) | — |
+| 10 | Pending (next) | — |
 | 10b | Pending | 10; owner decisions listed in the phase file |
 | 10c | Pending | 10b; owner decisions on content sources |
 | 11 | Pending | 10c |
@@ -86,6 +86,18 @@ inventory rows above and add a history entry below for every change in status.
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-01 — Phase 9c done** (`355e754` V17, `b9a5552` worker, `454b3a0` API, `5c4b903` web,
+  `7a8e3f5` fixture; ADR 0020 approved by the owner, amending ADR 0014).
+  - 2.1: reviews start from **Get an AI review** or "Train this game's mistakes", never on page
+    load. Requests are recorded per account (`review_requests`), show a queue position and an
+    estimate (median of the last 20 review jobs), keep polling in a hidden tab (A6), and are
+    announced by a header bell.
+  - 2.4: the activity pill shows only the player's sync and review requests; engine counts and
+    failed jobs stay on Status and the Games page.
+  - A10: regenerating writes the next revision of `game_reviews`; a retried job writes once.
+  - A12: `fixtures/pgn/missed_recapture.pgn` yields a puzzle that passes the filters.
+  - Decisions: request status is derived from the job and review when read (no worker writes);
+    `lib/activity.ts`, `usePageVisible`, and `POLLING.ACTIVITY_IDLE` were removed as unused.
 - **2026-11-30 — S7 done** (`cdde568`, `17e41c8`, docs in the following commit).
   - 1.1: the logo goes to `/sessions`; `RedirectIfSignedIn` sends a signed-in browser from `/`,
     `/login`, and `/register` to the app using the local hint only (rule 15), and `RequireAuth`
@@ -117,4 +129,5 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| 9c | API: 8 new integration tests (recorded request and estimate, same open request, derived status for ready/flagged/failed/writing, done-without-review is failed, estimate from history, seen and tenant isolation, shared job across accounts, regenerate replaces the open request). Worker: revisions, retried job writes once (DB), retry skips the LLM (unit), fixture puzzle (engine). Web: panel states, bell, pill, bridge request. `make test` (API, worker 227 + 37 DB, web 92) and `make lint` pass. Browser, cold clean-clone stack with the local model: 17 checks (no request on load, estimate, one request, header follows it, bell after 21 s, opening clears it, review shown, regenerate keeps the review and announces the new one, fixture puzzle on Train, no console errors). | Hidden-tab polling is not exercised by a test (the interval choice is; the browser check left the page rather than hiding the tab). Flagged reviews were not produced live, so FLAGGED is covered by API and unit tests only. |
 | S7 | Unit: 10 new web tests (redirect ×6, hint, unfollow dialog ×2, regenerate dialog, arrow keys ×4 including fast presses, logo, shortcut help, landing replay); 10 of them fail with the fixes reverted. `make test` (API, worker 223 + 35 DB, web 85) and `make lint` pass. Browser, cold clean-clone stack: 21 checks covering logo, `/`, `/login`, `/register` redirects, reload, arrow keys, hint, unfollow modal (focus on Cancel, Escape cancels), sign-out, stale hint, legend, and console errors; all pass after fix A11. | The redirect tests pass without `App.tsx` wiring (they mount the component); the wiring is covered by the browser check only. Touch devices not tested. |

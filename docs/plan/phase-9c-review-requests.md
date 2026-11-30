@@ -3,7 +3,7 @@
 **Goal:** a player asks for a game review when they want one, sees how long it will take, can
 leave the page while it runs, and is told in the app when it is ready.
 **Depends on:** Phase 9 and workstream S7 (shared buttons, dialogs, and status components).
-**Status:** planned. Inventory items 2.1, 2.4, and A6 in [`improvement_plan.md`](../improvement_plan.md).
+**Status:** done 2026-12-01 (ADR 0020; commits `355e754`..`7a8e3f5`). Inventory items 2.1, 2.4, A6, A10, and A12 in [`improvement_plan.md`](../improvement_plan.md).
 
 ## Context
 ADR 0014 already generates reviews on demand, but the request is implicit: opening a game page
@@ -59,8 +59,21 @@ which mean little to a player now that reviews are the visible background work.
 2. Go to Sessions. When the review finishes, the header shows "Review ready"; open it.
 
 ## Acceptance checks
-- [ ] Opening a game page does not request a review; the button or the training bridge does.
-- [ ] An estimate is shown for every queued request.
-- [ ] A review requested before leaving the page completes and produces exactly one notification.
-- [ ] The header shows no "Analyzing" count or failed-jobs badge; failed jobs remain on Status.
-- [ ] Loading, queued, ready, flagged, and failed states use S7's shared components.
+- [x] Opening a game page does not request a review; the button or the training bridge does.
+  Browser check on the cold-started stack: no review POST on page load, exactly one after
+  **Get an AI review**; `ReviewPanel.test.tsx` and the bridge test in `GameDetailPage.test.tsx`.
+- [x] An estimate is shown for every queued request ("Queued: about a minute"; browser check).
+  The estimate comes from recent review durations (`ReviewRequestIntegrationTest`).
+- [x] A review requested before leaving the page completes and produces exactly one notification.
+  Browser check against the local model: the bell showed "1 new" 21 s after leaving the page,
+  and opening it cleared the badge; repeat requests return the same request (API test).
+- [x] The header shows no "Analyzing" count or failed-jobs badge; failed jobs remain on Status
+  (`ActivityPill.test.tsx` fails if the pill even fetches the job summary; browser check).
+- [x] Loading, queued, ready, flagged, and failed states use S7's shared components (`Button`,
+  `ConfirmDialog`; `ReviewPanel.test.tsx` covers each state).
+- [x] Regenerating keeps the earlier review (A10): browser check left revisions 1 and 2 in
+  `game_reviews`; `test_db.py` covers revisions and a retried job writing once. Live: V17 applied
+  after backup `backups/chess_trainer_20261201_000534.dump`; 207 reviews became revision 1,
+  game count unchanged (49,133).
+- [x] A fresh stack seeded from fixtures gets a real puzzle (A12): `test_fixture_puzzle.py` at
+  production depth, and the browser check found it on Train.

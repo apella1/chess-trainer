@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7) are done. Next is Phase 9c, then Phase 10; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7) and Phase 9c (review requests) are done. Next is Phase 10; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -193,6 +193,14 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    **Open the app**.
 5. Existing games pick up the full Lichess opening book on the next worker start (classifier `7`):
    `docker compose logs worker | grep "Classifier upgrade"`.
+
+### Phase 9c
+1. Open an analyzed game. Nothing is requested on page load: click **Get an AI review** and read
+   the estimate ("Queued: about a minute").
+2. Go to another page. The header pill says "Review queued" / "Writing review"; when it is done,
+   the bell shows **1 new**. Open it to jump to the game and read the review.
+3. Click **Regenerate** and confirm. The current review stays on screen while the new one is
+   written, and is kept: `SELECT revision FROM game_reviews WHERE game_id = '<id>';`
 
 ## License
 
