@@ -60,8 +60,11 @@ TIME_PRESSURE_PCT = 0.10
 #                previous game (F25). This constant versions the worker's derivation as a whole;
 #          "5" = opening window forgives only losses below OPENING_FORGIVE_BELOW (F24, ADR 0013);
 #          "6" = severity thresholds by rating band; earlier runs are re-derived from their stored
-#                evals into new runs (ADR 0018).
-CLASSIFIER_VERSION = "6"
+#                evals into new runs (ADR 0018);
+#          "7" = full Lichess opening book (3,865 lines, CC0), and an ECO book move is forgiven
+#                only below the band's mistake threshold, so named trap lines are still flagged
+#                (ADR 0019).
+CLASSIFIER_VERSION = "7"
 
 ERROR_CLASSIFICATIONS = ("inaccuracy", "mistake", "blunder")
 # An opponent move this bad gave the user something to punish (>= MISTAKE_THRESHOLD win% loss).

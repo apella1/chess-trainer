@@ -2,10 +2,13 @@
 Unit tests for eco.py — ECO opening theory dataset and book move classification.
 """
 
+import json
+
 import chess
 
+from worker import eco
 from worker.eco import identify_opening_from_uci, is_book_move
-from worker.winprob import classify_move
+from worker.winprob import MISTAKE_THRESHOLD, centipawns_to_win_pct, classify_move
 
 
 class TestEcoBook:
@@ -18,10 +21,15 @@ class TestEcoBook:
         assert is_book_move(board, chess.Move.from_uci("g1f3"))
 
     def test_non_book_move_is_not_book(self):
-        """1. h4 or 1. a4 is not an established mainline book move."""
+        """1. e4 e5 2. Nf3 Qh4 and the Blackburne-Kostić 4. Nxe5?? are not book."""
         board = chess.Board()
-        assert not is_book_move(board, chess.Move.from_uci("h2h4"))
-        assert not is_book_move(board, chess.Move.from_uci("a2a4"))
+        for uci in ["e2e4", "e7e5", "g1f3"]:
+            board.push_uci(uci)
+        assert not is_book_move(board, chess.Move.from_uci("d8h4"))
+        board = chess.Board()
+        for uci in ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "c6d4"]:
+            board.push_uci(uci)
+        assert not is_book_move(board, chess.Move.from_uci("f3e5"))
 
     def test_deep_book_line_italian_giuoco_piano(self):
         """Test Giuoco Piano moves beyond ply 10 are recognized as book moves."""
@@ -37,27 +45,34 @@ class TestEcoBook:
         cxd4 = chess.Move.from_uci("c3d4")
         assert is_book_move(board, cxd4)
 
-    def test_book_move_suppresses_blunder_classification(self):
-        """Acceptance check: Opening moves conforming to ECO book theory are not classified as blunders."""
+    def test_book_move_with_a_small_loss_is_book_after_the_window(self):
+        """Phase 5 acceptance: theory moves are not flagged. Ply 11 is past the opening window."""
+        board = chess.Board()
+        for uci in ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4"]:
+            board.push(chess.Move.from_uci(uci))
+        res = classify_move(30, -10, None, None, False, 11, board, chess.Move.from_uci("c3d4"))
+        assert res.classification == "book"
+
+    def test_book_move_that_really_loses_is_classified(self):
+        """ADR 0019: the Lichess book names dubious lines (2. Ke2, the Bongcloud). A book move that
+        loses at least the mistake threshold is an error like any other."""
         board = chess.Board()
         # Advance 10 plies
         for uci in ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "c2c3", "g8f6", "d2d4", "e5d4"]:
             board.push(chess.Move.from_uci(uci))
 
-        # Ply 11: 6. cxd4
         move = chess.Move.from_uci("c3d4")
-        # Even with artificial bad eval loss, an ECO book move must be classified as "book"
-        res = classify_move(
-            eval_before_cp=100,
-            eval_after_cp=-200,  # simulate engine drop
-            mate_before=None,
-            mate_after=None,
-            played_is_best=False,
-            ply=11,
-            board_before=board,
-            played_move=move,
-        )
-        assert res.classification == "book"
+        res = classify_move(100, -200, None, None, False, 11, board, move)
+        assert res.classification in ("mistake", "blunder")
+
+        board = chess.Board()
+        board.push_uci("e2e4")
+        board.push_uci("e7e5")
+        bongcloud = chess.Move.from_uci("e1e2")
+        assert is_book_move(board, bongcloud)
+        drop = next(c for c in range(0, 5000) if 50.0 - centipawns_to_win_pct(-c) >= MISTAKE_THRESHOLD)
+        assert classify_move(0, -(drop - 1), None, None, False, 3, board, bongcloud).classification == "book"
+        assert classify_move(0, -drop, None, None, False, 3, board, bongcloud).classification == "mistake"
 
     def test_identify_opening_from_uci(self):
         """Recognize Italian Game Giuoco Piano from UCI sequence."""
@@ -67,3 +82,31 @@ class TestEcoBook:
         eco, name = identified
         assert eco in ("C50", "C53", "C54")
         assert "Italian" in name or "Giuoco" in name
+
+
+class TestBundledDataset:
+    """ADR 0019: the book is the CC0 Lichess dataset at a pinned commit, and it replays legally."""
+
+    def _data(self):
+        return json.loads(eco.DATA_PATH.read_text(encoding="utf-8"))
+
+    def test_provenance_is_recorded(self):
+        data = self._data()
+        assert data["source"] == "https://github.com/lichess-org/chess-openings"
+        assert data["license"] == "CC0-1.0"
+        assert len(data["commit"]) == 40
+        assert len(data["openings"]) > 3000
+
+    def test_every_line_replays_legally(self):
+        for op in self._data()["openings"]:
+            board = chess.Board()
+            for uci in op["moves"]:
+                move = chess.Move.from_uci(uci)
+                assert move in board.legal_moves, (op["name"], uci)
+                board.push(move)
+
+    def test_a_line_end_keeps_its_own_name(self):
+        """Longer lines pass through 'Italian Game'; they must not rename it."""
+        assert identify_opening_from_uci("e2e4 e7e5 g1f3 b8c6 f1c4") == ("C50", "Italian Game")
+        assert identify_opening_from_uci("e2e4 e7e5 g1f3 b8c6 f1c4 c6d4") == (
+            "C50", "Italian Game: Blackburne-Kostić Gambit")

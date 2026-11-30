@@ -95,8 +95,9 @@ def test_review_facts_only_include_users_own_mistakes(game_as_black):
 
 
 class _BlunderEngine:
-    """Fake engine: every position scores +500 for the side to move, so after the 10-ply book
-    window every move (both colours) is a blunder from the mover's perspective."""
+    """Fake engine: positions up to ply 11 are equal, so the book moves lose nothing; after that
+    every position scores +500 for the side to move, so every move (both colours) is a blunder from
+    the mover's perspective. (Book moves are only forgiven below the mistake threshold, ADR 0019.)"""
 
     name = "FakeFish"
     version = "0"
@@ -104,7 +105,8 @@ class _BlunderEngine:
     def analyse(self, board, depth, multipv, game=None):
         import chess.engine
 
-        return [{"score": chess.engine.PovScore(chess.engine.Cp(500), board.turn), "pv": []}]
+        cp = 0 if board.ply() <= 11 else 500
+        return [{"score": chess.engine.PovScore(chess.engine.Cp(cp), board.turn), "pv": []}]
 
 
 PGN_14_PLIES = (

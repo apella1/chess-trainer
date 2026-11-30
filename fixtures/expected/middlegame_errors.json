@@ -2,7 +2,7 @@
   "engine": "Stockfish 17.1",
   "engine_depth": 5,
   "engine_multipv": 3,
-  "classifier_version": "6",
+  "classifier_version": "7",
   "user_color": "black",
   "moves": [
     {
@@ -58,37 +58,37 @@
     {
       "ply": 11,
       "san": "O-O",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 12,
       "san": "O-O",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 13,
       "san": "Re1",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 14,
       "san": "a6",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 15,
       "san": "Bb3",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 16,
       "san": "Ba7",
-      "classification": "good"
+      "classification": "book"
     },
     {
       "ply": 17,
       "san": "h3",
-      "classification": "best"
+      "classification": "book"
     },
     {
       "ply": 18,

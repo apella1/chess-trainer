@@ -30,6 +30,14 @@ def _fen_key(board: chess.Board) -> str:
 
 
 def _load_openings() -> None:
+    """
+    Load the bundled Lichess chess-openings book (ADR 0019): {"source", "commit", "license",
+    "openings": [{"eco", "name", "moves": [uci, ...]}]}.
+
+    Every move of every line is a book move in the position before it. Names: the position at the
+    end of a named line gets that line's name; a position inside longer lines only gets a name when
+    no line ends there (the first line through it), so loading order cannot rename it.
+    """
     global _INITIALIZED
     if _INITIALIZED:
         return
@@ -41,31 +49,31 @@ def _load_openings() -> None:
 
     try:
         with open(DATA_PATH, encoding="utf-8") as f:
-            openings: list[dict[str, Any]] = json.load(f)
+            data = json.load(f)
+        openings: list[dict[str, Any]] = data["openings"] if isinstance(data, dict) else data
 
+        line_ends: dict[str, tuple[str, str]] = {}
+        passed_through: dict[str, tuple[str, str]] = {}
         for op in openings:
             eco = op.get("eco", "")
             name = op.get("name", "")
-            moves_uci = op.get("moves", [])
-
             board = chess.Board()
-            for uci in moves_uci:
-                key = _fen_key(board)
-                if key not in _BOOK_MOVES:
-                    _BOOK_MOVES[key] = set()
-                _BOOK_MOVES[key].add(uci)
-
+            for uci in op.get("moves", []):
                 try:
                     move = chess.Move.from_uci(uci)
-                    if move in board.legal_moves:
-                        board.push(move)
-                        # Record the latest (most specific) opening name for this position
-                        next_key = _fen_key(board)
-                        _BOOK_OPENINGS[next_key] = (eco, name)
-                except Exception as exc:
-                    log.debug("Error pushing move %s for opening %s: %s", uci, name, exc)
+                except ValueError:
+                    log.debug("Bad move %s in opening %s", uci, name)
                     break
+                if move not in board.legal_moves:
+                    log.debug("Illegal move %s in opening %s", uci, name)
+                    break
+                _BOOK_MOVES.setdefault(_fen_key(board), set()).add(uci)
+                board.push(move)
+                passed_through.setdefault(_fen_key(board), (eco, name))
+            line_ends[_fen_key(board)] = (eco, name)
 
+        _BOOK_OPENINGS.update(passed_through)
+        _BOOK_OPENINGS.update(line_ends)
         _INITIALIZED = True
         log.info("Loaded %d ECO openings, %d book positions", len(openings), len(_BOOK_MOVES))
     except Exception as exc:

@@ -139,15 +139,17 @@ def classify_move(
     win_pct_loss = win_pct_before - win_pct_after
 
     # Opening theory (ADR 0013):
-    # 1. A move in the ECO book is always book.
-    # 2. Within the first OPENING_PLY_LIMIT plies, a move losing less than OPENING_FORGIVE_BELOW
-    #    is book (move-order freedom); a real mistake or blunder falls through and is classified.
+    # A move is book while it loses less than the band's mistake threshold and it is either
+    # 1. in the ECO book (the Lichess dataset names trap lines too, so a theory move that really
+    #    loses is still flagged; ADR 0019), or
+    # 2. within the first OPENING_PLY_LIMIT plies (move-order freedom; ADR 0013).
+    # A real mistake or blunder falls through and is classified.
     in_eco_book = (
         board_before is not None
         and played_move is not None
         and is_book_move(board_before, played_move)
     )
-    if in_eco_book or (ply <= OPENING_PLY_LIMIT and win_pct_loss < thresholds.mistake):
+    if (in_eco_book or ply <= OPENING_PLY_LIMIT) and win_pct_loss < thresholds.mistake:
         return MoveClassification("book", win_pct_before, win_pct_after, win_pct_loss)
 
     if played_is_best:

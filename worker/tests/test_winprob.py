@@ -131,10 +131,11 @@ class TestClassifyMove:
     def test_after_the_window_small_losses_are_good_not_book(self):
         assert classify_move(0, -20, None, None, False, OPENING_PLY_LIMIT + 1).classification == "good"
 
-    def test_eco_book_move_is_book_whatever_the_loss(self):
+    def test_eco_book_move_is_book_only_below_the_mistake_threshold(self):
+        """ADR 0019 amends ADR 0013: a book move that really loses is classified."""
         board = chess.Board()
-        result = classify_move(0, -500, None, None, False, 1, board, chess.Move.from_uci("e2e4"))
-        assert result.classification == "book"
+        assert classify_move(0, -20, None, None, False, 1, board, chess.Move.from_uci("e2e4")).classification == "book"
+        assert classify_move(0, -500, None, None, False, 1, board, chess.Move.from_uci("e2e4")).classification == "blunder"
 
     def test_opening_window_is_forgiving_only_below_mistake(self):
         assert OPENING_FORGIVE_BELOW == MISTAKE_THRESHOLD

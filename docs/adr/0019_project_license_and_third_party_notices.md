@@ -31,8 +31,15 @@ Licenses were checked on 2026-11-30 (AGENTS rule 8):
 - `openings.json` is regenerated from `lichess-org/chess-openings` at the commit above by
   `scripts/update_openings.py`, which records the source and commit in the file. The worker now
   bundles the whole dataset instead of 114 lines.
-- Because the bigger book changes which moves count as `book`, `classify.CLASSIFIER_VERSION`
-  becomes `7`, and existing games are re-derived from their stored evals (ADR 0018).
+- The full dataset also names trap lines that contain real errors (for example the
+  Blackburne–Kostić Gambit's 4.Nxe5??). An ECO book move is therefore `book` only while it loses
+  less than the band's mistake threshold, the same limit as the opening window; this amends
+  ADR 0013, which forgave book moves whatever the loss. Measured on the live data (2026-11-30):
+  with the old rule the new book would have hidden 9 of the user's mistakes, all of them losing at
+  least the band's mistake threshold; with the new rule none are hidden, and 2 of 45,841 existing
+  `book` moves become errors.
+- Because the book and the rule change, `classify.CLASSIFIER_VERSION` becomes `7`, and existing
+  games are re-derived from their stored evals (ADR 0018).
 ## Rationale
 - python-chess is GPL-3.0-or-later and is imported by the worker, so the worker is a combined
   work; GPL-3.0-or-later for the whole project is the simplest license that clearly permits

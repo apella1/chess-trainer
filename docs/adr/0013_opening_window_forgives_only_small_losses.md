@@ -1,6 +1,7 @@
 # ADR 0013: The opening window forgives only small losses
 ## Status
 Accepted (2026-11-29; the owner delegated the decision, see `project_review.md` F24)
+Amended by ADR 0019 (2026-11-30): an ECO book move is also forgiven only below the band's mistake threshold.
 ## Context
 `winprob.classify_move` treated every move in the first `OPENING_PLY_LIMIT` (10) plies as
 `book`, whatever it cost (ADR 0012 relies on this as the fallback when the ECO file is missing).

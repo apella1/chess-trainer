@@ -2,13 +2,13 @@
   "engine": "Stockfish 17.1",
   "engine_depth": 5,
   "engine_multipv": 3,
-  "classifier_version": "6",
+  "classifier_version": "7",
   "user_color": "white",
   "moves": [
     {
       "ply": 1,
       "san": "g4",
-      "classification": "book"
+      "classification": "blunder"
     },
     {
       "ply": 2,
@@ -36,5 +36,11 @@
       "classification": "book"
     }
   ],
-  "mistakes": []
+  "mistakes": [
+    {
+      "ply": 1,
+      "kind": "mistake",
+      "type": "opening_error"
+    }
+  ]
 }

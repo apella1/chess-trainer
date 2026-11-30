@@ -2,7 +2,7 @@
   "engine": "Stockfish 17.1",
   "engine_depth": 5,
   "engine_multipv": 3,
-  "classifier_version": "6",
+  "classifier_version": "7",
   "user_color": "white",
   "moves": [
     {
