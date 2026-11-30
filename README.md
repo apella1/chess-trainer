@@ -18,8 +18,8 @@ cp .env.example .env
 # 3. Start everything
 make up
 
-# 4. Open the app
-open http://localhost:5176
+# 4. Open the app and create your account (your own chess.com username)
+open http://localhost:5176/register
 ```
 
 The Status page shows whether all services are running. The worker writes a heartbeat every
@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–7 are complete. Current work is [Phase 8](docs/plan/phase-8-multi-user-auth.md).
+Phases 0–8 are complete. Next is [Phase 8b](docs/plan/phase-8b-rating-band-calibration.md).
 
 | Phase | Highlights |
 |---|---|
@@ -93,6 +93,7 @@ Phases 0–7 are complete. Current work is [Phase 8](docs/plan/phase-8-multi-use
 | 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, falling/rising trends |
 | 6b Calibration and drills | Blended difficulty (engine prior + your results) keeps new puzzles near 70–80% solved; 20 s timed drills |
 | 7 App shell and navigation | Sidebar and mobile drawer, activity pill, failed-job retry, job retention, settings, links between every step |
+| 8 Accounts and players | Sign-in with DB sessions, CSRF, per-account training, follow and scout opponents, fair job claiming |
 
 ## Demos
 
@@ -147,3 +148,21 @@ puzzles from your games.
    links to practising that game's mistakes.
 5. **Settings** switches the account and sets the board theme, coordinates, sound, and dark mode.
    Done jobs older than `JOB_RETENTION_DAYS` (default 30) are deleted hourly; failed jobs are kept.
+
+### Phase 8
+1. Open http://localhost:5176/register and create an account with your own chess.com username.
+   The **first** account on an existing database claims the data from before accounts: your
+   player becomes yours, every other synced player becomes a player you follow, and your past
+   attempts, boxes, and sessions move to your account. Later accounts start empty.
+2. Every page now needs a session. Open http://localhost:5176/games in a private window: it sends
+   you to **Sign in**, then back to Games.
+3. On **Players**, type an opponent's chess.com username and press **Follow & import**. Their games
+   sync and analyze (the header pill shows progress). Press **Scout** on their row: Weaknesses shows
+   their profile, with a banner saying you are scouting them.
+4. Use the switcher in the header (your name ▾) to move between yourself and followed players.
+   Train on a followed player's puzzles: the attempts, Leitner boxes, and streak are yours.
+5. Register a second account in another browser. It cannot open the first account's games
+   (`/games/<id>` shows "not found"), and its training starts empty. If it follows the same
+   opponent, it sees the same games but its own progress.
+6. **Settings → Account** changes the password (other devices are signed out) and signs out.
+

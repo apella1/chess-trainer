@@ -2,7 +2,7 @@
 
 **Goal:** anyone can register and train privately. Nobody can see or affect another user's data.
 **Depends on:** Phase 7. Must ship before Phase 9 (ADR 0007).
-**Status:** in progress (ADR 0017). This was Phase 9 before 2026-11-29.
+**Status:** done 2026-11-30 (ADR 0017). This was Phase 9 before 2026-11-29.
 
 ## Deliverables
 - **Auth:** Spring Security with local accounts, BCrypt password hashing, and server-side sessions
@@ -40,8 +40,11 @@
   unfollow).
 - Every `/api/*` endpoint except public ones requires authentication. `username` parameters are
   removed (update `api_design.md` and `web/src/api/*` together).
-- No new env vars (DB sessions need no signing secret). `chesstrainer.session.secure-cookie` is
-  a config property that defaults to off.
+- No new env vars (DB sessions need no signing secret). The cookie's `Secure` flag is Spring
+  Boot's standard `server.servlet.session.cookie.secure` in `application.yaml` (off for local
+  HTTP); Phase 9 turns it on. A separate `chesstrainer.*` property was not needed.
+- `/api/users` is removed (`GET /api/players` replaces it). Unknown routes are `404`, malformed
+  JSON bodies `400`.
 
 ## Tests
 - API (Testcontainers):
@@ -53,10 +56,27 @@
 ## Demo
 1. Register two accounts in separate browsers and import games in both.
 2. Neither user can see the other's data.
+3. Account A follows a player, scouts their weaknesses, and trains on their puzzles; account B's
+   training is unaffected. (Full steps: README, Phase 8.)
 
 ## Acceptance checks
-- [ ] Unauthenticated requests to protected `/api/*` endpoints return 401.
-- [ ] Automated tests prove cross-user isolation for every resource.
-- [ ] The worker processes jobs fairly across users.
-- [ ] Credentials are hashed and never appear in logs or responses.
-- [ ] The existing personal data is intact and owned by the original user after migration.
+- [x] Unauthenticated requests to protected `/api/*` endpoints return 401.
+  `AuthIntegrationTest`; curl against the cold-started stack (`/api/games`, `/api/players`,
+  `/api/jobs/summary`, `/api/sessions/today` → 401; `/api/status` → 200; POST without CSRF → 403).
+- [x] Automated tests prove cross-user isolation for every resource. `IsolationIntegrationTest`:
+  games and moves (game detail), mistakes and weaknesses, puzzles (next, solution, attempts),
+  reviews (read, request), sessions (queue by game, history), jobs (list, retry), PGN upload into
+  a followed player, follow and unfollow. Every miss is a 404.
+- [x] The worker processes jobs fairly across users. `test_db.py::TestClaim::test_players_take_turns_within_a_kind`;
+  on the cold-started stack, analyses alternated between two players although one player's jobs
+  were all queued first.
+- [x] Credentials are hashed and never appear in logs or responses. BCrypt `$2a$12$` checked in
+  tests and the verify database; responses have no password fields; request DTOs override
+  `toString()`; the API log of the browser demo contains no password text.
+- [x] The existing personal data is intact and owned by the original user after migration.
+  V15 is additive and changed no rows on the live database (backup
+  `backups/chess_trainer_20261130_204023.dump`; counts unchanged apart from ongoing analysis).
+  The claim is tested (`AuthIntegrationTest`, including registration through the endpoint) and was
+  rehearsed on the cold-started stack: the first account got its player as `self`, the other
+  player as `following`, and its earlier practice session. On the live database it runs when the
+  owner registers as `edulifegenius`.
