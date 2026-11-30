@@ -281,4 +281,4 @@ stats/     weakness and trend queries (JdbcTemplate)
 
 `CorsConfig.kt` allows `http://localhost:5176` for direct browser-to-API calls. In normal
 development the Vite proxy makes requests same-origin anyway (`vite_proxy.md`). Production origins
-are configured in Phase 9.
+are configured in Phase 9b.

@@ -40,7 +40,7 @@ server:
       cookie:
         http-only: true
         same-site: lax
-        # Off for local HTTP. Phase 9 (public HTTPS) turns it on.
+        # Off for local HTTP. Phase 9b (public HTTPS) turns it on.
         secure: false
   error:
     include-message: always

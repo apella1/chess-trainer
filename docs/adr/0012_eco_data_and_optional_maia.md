@@ -33,7 +33,7 @@ given rating, to tag mistakes that are typical for the user's band.
   (`plan.md` §11).
 
 ## Consequences
-**Provenance gap (to fix):**
+**Provenance gap (fixed 2026-11-30 by ADR 0019: regenerated from `lichess-org/chess-openings`, CC0, pinned commit, classifier `7`):**
 - The bundled file has **114 openings** (ECO A–E, at most 24 plies).
 - The plan names the Lichess `chess-openings` dataset (CC0), which has thousands of lines.
 - The source of the 114-entry subset is not recorded, so it is a curated subset, not the full

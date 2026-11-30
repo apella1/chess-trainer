@@ -148,16 +148,16 @@ shows where each component entered, or will enter, the project.
 | Worker quality | pytest, ruff | Tests and lint | MIT | 2 |
 | LLM | Ollama (host) with qwen3:8b (fallback llama3.1:8b) | Review writer | MIT / Apache-2.0 / Llama community | 4 |
 | Optional | Maia weights + lc0 | Human-like move prediction | GPL-3.0 | 5 |
-| Data | Lichess chess-openings (ECO names, `openings.json`) | Opening names and book moves | CC0 | 5 |
+| Data | Lichess chess-openings (ECO names, `openings.json`, pinned commit, ADR 0019) | Opening names and book moves | CC0 | 5 |
 | Data | Lichess puzzle database | Supplementary puzzles | CC0 | 12a |
 | Source | chess.com Public API | Games | Read their terms | 1 |
 
 **Not used, on purpose:** WebFlux, Redis or message brokers, Spring AI, Spring Batch, Rust, a
 separate FastAPI service.
 
-**License note:** Stockfish and python-chess are GPL-3.0. Hosting them as a service is fine. If the
-project is ever distributed (for example as a downloadable image), review GPL obligations first
-(Phase 12f). Keeping the worker a separate process with a clear boundary helps.
+**License note:** the project is GPL-3.0-or-later (ADR 0019), which matches Stockfish and
+python-chess. Every bundled component and its license is in `THIRD_PARTY_NOTICES.md`. Distributing
+images later must ship or offer the source of the GPL components (Phase 9b, 12f).
 
 ## 6. Repository layout
 
@@ -210,7 +210,7 @@ claim, complete, and fail functions also live in `db.py`; there is no separate `
 | postgres | `postgres:16` | 5432 | Named volume `pgdata` (live data; AGENTS rule 11). Healthcheck `pg_isready` |
 | api | `./api` | 8084 | Waits for a healthy postgres. Healthcheck `/actuator/health` |
 | worker | `./worker` (target `runtime`) | — | Waits for a healthy postgres. Scale with `--scale worker=N` |
-| web | `./web` | 5176 | Vite dev server (static nginx build in Phase 9) |
+| web | `./web` | 5176 | Vite dev server (static nginx build in Phase 9b) |
 | Ollama | host process | 11434 | Not in Compose |
 
 Environment variables are listed in `.env.example` (the owner). Setup and commands are in
@@ -237,7 +237,8 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 | 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | Done (2026-11-30) |
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Done |
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
-| 9 | [Landing page and production deployment](plan/phase-9-landing-page-deployment.md) | Planned |
+| 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | In progress |
+| 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Deferred (owner, 2026-11-30) |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned |
 | 11 | [Evidence-based improvement loop](plan/phase-11-improvement-loop.md) | Planned |
 | 12a–f | [Optional extensions](plan/phase-12-extensions.md) (index of independent modules) | Planned |
@@ -267,7 +268,7 @@ Details and commands: [`testing_strategy.md`](testing_strategy.md).
 
 ## 11. Risks and open questions
 
-- **chess.com terms and rate limits:** read the terms before opening the app to others (Phase 9).
+- **chess.com terms and rate limits:** read the terms before opening the app to others (Phase 9b).
 - **Puzzle quality** makes or breaks the training value. Keep the spot-check routine.
 - **LLM hallucination:** the validation step is mandatory. It is currently weaker than specified
   (F7, S6).
