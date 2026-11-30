@@ -452,16 +452,44 @@ def insert_puzzle(
     solution_uci: list[str],
     themes: list[str],
     difficulty_est: float,
+    difficulty_prior: float | None = None,
+    difficulty_version: str | None = None,
 ) -> None:
     """Insert a new puzzle. solution_uci and themes are stored as JSONB."""
     with get_conn() as conn:
         conn.execute(
             """
-            INSERT INTO puzzles (user_id, source, source_mistake_id, fen, side_to_move, solution_uci, themes, difficulty_est)
-            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s)
+            INSERT INTO puzzles (user_id, source, source_mistake_id, fen, side_to_move, solution_uci, themes,
+                                 difficulty_est, difficulty_prior, difficulty_version)
+            VALUES (%s, %s, %s, %s, %s, %s::jsonb, %s::jsonb, %s, %s, %s)
             """,
             (user_id, source, source_mistake_id, fen, side_to_move,
-             json.dumps(solution_uci), json.dumps(themes), difficulty_est),
+             json.dumps(solution_uci), json.dumps(themes), difficulty_est,
+             difficulty_prior, difficulty_version),
+        )
+
+
+def fetch_puzzles_needing_difficulty(version: str, limit: int) -> list[dict[str, Any]]:
+    """Puzzles whose difficulty_prior was not produced by `version` (ADR 0015 backfill)."""
+    with get_conn() as conn:
+        return conn.execute(
+            """
+            SELECT id, fen, solution_uci->>0 AS first_move, themes->>0 AS mistake_type
+            FROM puzzles
+            WHERE difficulty_version IS DISTINCT FROM %s
+            ORDER BY id
+            LIMIT %s
+            """,
+            (version, limit),
+        ).fetchall()
+
+
+def set_difficulty_priors(updates: list[tuple[str, float]], version: str) -> None:
+    """Store computed priors and the version that produced them. Touches only those columns."""
+    with get_conn() as conn, conn.cursor() as cur:
+        cur.executemany(
+            "UPDATE puzzles SET difficulty_prior = %s, difficulty_version = %s WHERE id = %s",
+            [(prior, version, puzzle_id) for puzzle_id, prior in updates],
         )
 
 

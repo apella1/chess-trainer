@@ -172,6 +172,15 @@ def main() -> None:
     reset_count = reset_stale_jobs()
     log.info("Reaper: reset %d stale job(s) on startup", reset_count)
 
+    # Versioned difficulty-prior backfill (ADR 0015). Never blocks the claim loop on failure.
+    try:
+        from worker.puzzles import DIFFICULTY_VERSION, backfill_difficulty_priors
+
+        updated = backfill_difficulty_priors()
+        log.info("Difficulty backfill: %d puzzle(s) updated to version %s", updated, DIFFICULTY_VERSION)
+    except Exception as exc:
+        log.error("Difficulty backfill failed: %s (will retry on next start)", exc)
+
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
     try:

@@ -13,6 +13,8 @@ Quality filters (from the plan):
 import logging
 from typing import Any
 
+import chess
+
 from worker import db, winprob
 from worker.classify import users_own_mistakes
 
@@ -23,6 +25,36 @@ UNIQUENESS_THRESHOLD = 15.0  # win% points — best must beat second-best by thi
 WIN_PCT_MIN = 20.0           # skip positions where mover is already winning/losing
 WIN_PCT_MAX = 90.0
 BLUNDER_THRESHOLD = 15.0     # for difficulty estimation
+
+# --- Difficulty prior (ADR 0015) ---
+# Bump DIFFICULTY_VERSION whenever the priors or adjustments change. The worker then re-derives
+# difficulty_prior for every puzzle on its next start (backfill_difficulty_priors).
+DIFFICULTY_VERSION = "1"
+
+# Base difficulty per mistake type (0 = trivial, 1 = very hard), for a club player around 1100.
+# Unvalidated heuristic: simple captures and loose pieces are the easiest motifs to spot, and
+# geometric motifs (pins, skewers, forks) are the hardest. The user's own results replace this
+# prior as attempts accumulate (blended in the API).
+TYPE_DIFFICULTY_PRIOR: dict[str, float] = {
+    "hanging_piece": 0.30,
+    "missed_capture": 0.30,
+    "missed_mate": 0.40,
+    "missed_check": 0.40,
+    "ignored_threat": 0.45,
+    "opening_error": 0.50,
+    "other": 0.50,
+    "back_rank": 0.55,
+    "conversion": 0.55,
+    "missed_fork": 0.60,
+    "missed_pin": 0.65,
+    "missed_skewer": 0.65,
+}
+DEFAULT_PRIOR = 0.50          # unknown type
+CAPTURE_ADJUST = -0.10        # solution captures: forcing moves are looked at first
+CHECK_ADJUST = -0.05          # solution gives check (stacks with a capture)
+QUIET_ADJUST = 0.10           # solution is neither a capture nor a check
+PRIOR_MIN = 0.05
+PRIOR_MAX = 0.95
 
 
 def generate_puzzles(job: dict[str, Any]) -> None:
@@ -108,9 +140,10 @@ def generate_puzzles(job: dict[str, Any]) -> None:
         # Side to move: the user (only the user's own moves reach this point)
         color = user_color
 
-        # Difficulty estimate: based on win_pct_loss (higher = harder to spot)
+        # Legacy estimate: caps at 1.0 for nearly every puzzle (kept, not used for selection).
         win_pct_loss = mistake.get("win_pct_loss") or 0.0
         difficulty_est = min(win_pct_loss / BLUNDER_THRESHOLD, 1.0)
+        difficulty_prior = difficulty_prior_for(fen_before, best_uci, mistake_type)
 
         # Insert the puzzle
         db.insert_puzzle(
@@ -122,7 +155,58 @@ def generate_puzzles(job: dict[str, Any]) -> None:
             solution_uci=solution_uci,
             themes=themes,
             difficulty_est=difficulty_est,
+            difficulty_prior=difficulty_prior,
+            difficulty_version=DIFFICULTY_VERSION,
         )
         created += 1
 
     log.info("Puzzle generation for game %s: created=%d, skipped=%d", game_id, created, skipped)
+
+
+def difficulty_prior_for(fen: str, solution_uci: str | None, mistake_type: str | None) -> float:
+    """
+    Engine difficulty prior for a puzzle (ADR 0015): the mistake type's base value, adjusted by
+    whether the first solution move is forcing (capture, check) or quiet. Clamped to
+    [PRIOR_MIN, PRIOR_MAX]. A position or move that cannot be parsed gets the type's base value.
+    """
+    prior = TYPE_DIFFICULTY_PRIOR.get(mistake_type or "other", DEFAULT_PRIOR)
+    try:
+        board = chess.Board(fen)
+        move = chess.Move.from_uci(solution_uci or "")
+        if move not in board.legal_moves:
+            raise ValueError("illegal solution move")
+        is_capture = board.is_capture(move)
+        is_check = board.gives_check(move)
+    except ValueError:
+        return round(min(max(prior, PRIOR_MIN), PRIOR_MAX), 4)
+
+    if is_capture:
+        prior += CAPTURE_ADJUST
+    if is_check:
+        prior += CHECK_ADJUST
+    if not is_capture and not is_check:
+        prior += QUIET_ADJUST
+    return round(min(max(prior, PRIOR_MIN), PRIOR_MAX), 4)
+
+
+BACKFILL_BATCH_SIZE = 500
+
+
+def backfill_difficulty_priors() -> int:
+    """
+    Compute difficulty_prior for puzzles whose difficulty_version is not DIFFICULTY_VERSION.
+    Idempotent and safe to rerun: each batch records the version, so finished rows are never
+    selected again. Returns the number of puzzles updated.
+    """
+    total = 0
+    while True:
+        rows = db.fetch_puzzles_needing_difficulty(DIFFICULTY_VERSION, BACKFILL_BATCH_SIZE)
+        if not rows:
+            return total
+        updates = [
+            (str(r["id"]), difficulty_prior_for(r["fen"], r["first_move"], r["mistake_type"]))
+            for r in rows
+        ]
+        db.set_difficulty_priors(updates, DIFFICULTY_VERSION)
+        total += len(updates)
+

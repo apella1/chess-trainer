@@ -320,3 +320,42 @@ class TestReviews:
         rows = conn.execute("SELECT review_json, validation_status FROM game_reviews WHERE game_id = %s", (gid,)).fetchall()
         assert [(r["review_json"], r["validation_status"]) for r in rows] == [({"summary": "real"}, "ok")]
         assert db.review_exists(gid, "m", "v3") is True
+
+
+class TestDifficultyBackfill:
+    """ADR 0015: the backfill selects only puzzles not on the current version and records it."""
+
+    def _puzzle(self, c, uid, version=None, prior=None):
+        pid = str(uuid.uuid4())
+        c.execute(
+            "INSERT INTO puzzles (id, user_id, fen, side_to_move, solution_uci, themes, difficulty_est,"
+            " difficulty_prior, difficulty_version)"
+            " VALUES (%s, %s, %s, 'white', '[\"f3e5\"]', '[\"missed_capture\", \"blunder\"]', 1.0, %s, %s)",
+            (pid, uid, f"fen-{pid}", prior, version),
+        )
+        return pid
+
+    def test_only_puzzles_off_the_current_version_are_selected(self, conn):
+        uid = _user(conn)
+        never = self._puzzle(conn, uid)
+        old = self._puzzle(conn, uid, version="0", prior=0.9)
+        self._puzzle(conn, uid, version="1", prior=0.2)
+
+        rows = db.fetch_puzzles_needing_difficulty("1", 10)
+
+        assert {str(r["id"]) for r in rows} == {never, old}
+        assert {r["first_move"] for r in rows} == {"f3e5"}
+        assert {r["mistake_type"] for r in rows} == {"missed_capture"}
+
+    def test_setting_priors_records_the_version_and_keeps_difficulty_est(self, conn):
+        uid = _user(conn)
+        pid = self._puzzle(conn, uid)
+
+        db.set_difficulty_priors([(pid, 0.2)], "1")
+
+        row = conn.execute(
+            "SELECT difficulty_prior, difficulty_version, difficulty_est FROM puzzles WHERE id = %s", (pid,)
+        ).fetchone()
+        assert row == {"difficulty_prior": 0.2, "difficulty_version": "1", "difficulty_est": 1.0}
+        assert db.fetch_puzzles_needing_difficulty("1", 10) == []
+

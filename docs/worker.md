@@ -51,6 +51,8 @@ tested by mocking `db.py`.
 ```
 startup:
   run reaper (reset stale running jobs)
+  backfill difficulty_prior for puzzles not on puzzles.DIFFICULTY_VERSION (ADR 0015;
+    batches of 500, idempotent, a failure is logged and retried on the next start)
   start heartbeat thread (writes service_heartbeats every N seconds)
   check Ollama reachability, include result in heartbeat
 

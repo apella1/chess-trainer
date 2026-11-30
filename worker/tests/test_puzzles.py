@@ -10,7 +10,21 @@ Pure tests: db functions are monkeypatched with an in-memory store; no database.
 import pytest
 
 from worker import puzzles, winprob
-from worker.puzzles import BLUNDER_THRESHOLD, UNIQUENESS_THRESHOLD, WIN_PCT_MAX, WIN_PCT_MIN
+from worker.puzzles import (
+    BLUNDER_THRESHOLD,
+    CAPTURE_ADJUST,
+    CHECK_ADJUST,
+    DEFAULT_PRIOR,
+    DIFFICULTY_VERSION,
+    PRIOR_MAX,
+    PRIOR_MIN,
+    QUIET_ADJUST,
+    TYPE_DIFFICULTY_PRIOR,
+    UNIQUENESS_THRESHOLD,
+    WIN_PCT_MAX,
+    WIN_PCT_MIN,
+    difficulty_prior_for,
+)
 
 BASE_FEN = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 {n}"
 
@@ -64,6 +78,9 @@ def test_a_good_mistake_becomes_a_one_move_puzzle(run):
     assert p["themes"] == ["hanging_piece", "blunder"]
     assert p["source_mistake_id"] == "m-1"
     assert p["difficulty_est"] == pytest.approx(min(20.0 / BLUNDER_THRESHOLD, 1.0))
+    # f1b5 (Bb5) is quiet, so the prior is the type's base value plus QUIET_ADJUST (ADR 0015).
+    assert p["difficulty_prior"] == pytest.approx(TYPE_DIFFICULTY_PRIOR["hanging_piece"] + QUIET_ADJUST)
+    assert p["difficulty_version"] == DIFFICULTY_VERSION
 
 
 class TestDecidedPositions:
@@ -124,3 +141,77 @@ def test_rows_without_position_or_solution_are_skipped(run, field):
 
 def test_opponent_rows_never_become_puzzles(run):
     assert run([_mistake(color="black")]) == []
+
+
+class TestDifficultyPrior:
+    """ADR 0015: type base value plus a forcing-move adjustment."""
+
+    OPENING = BASE_FEN.format(n=3)  # 1.e4 e5 2.Nf3 Nc6, white to move
+    ROOK_CHECK = "4k3/8/8/8/8/8/8/R3K3 w - - 0 1"  # a1a8 is check, not a capture
+    ROOK_TAKES_WITH_CHECK = "4k3/4r3/8/8/8/8/8/4R1K1 w - - 0 1"  # e1e7 captures and checks
+
+    def test_quiet_solution_is_harder_than_the_base(self):
+        assert difficulty_prior_for(self.OPENING, "f1b5", "missed_pin") == pytest.approx(
+            TYPE_DIFFICULTY_PRIOR["missed_pin"] + QUIET_ADJUST
+        )
+
+    def test_capture_is_easier(self):
+        assert difficulty_prior_for(self.OPENING, "f3e5", "missed_capture") == pytest.approx(
+            TYPE_DIFFICULTY_PRIOR["missed_capture"] + CAPTURE_ADJUST
+        )
+
+    def test_check_is_easier(self):
+        assert difficulty_prior_for(self.ROOK_CHECK, "a1a8", "missed_check") == pytest.approx(
+            TYPE_DIFFICULTY_PRIOR["missed_check"] + CHECK_ADJUST
+        )
+
+    def test_capture_with_check_stacks_both_adjustments(self):
+        assert difficulty_prior_for(self.ROOK_TAKES_WITH_CHECK, "e1e7", "missed_fork") == pytest.approx(
+            TYPE_DIFFICULTY_PRIOR["missed_fork"] + CAPTURE_ADJUST + CHECK_ADJUST
+        )
+
+    def test_forcing_moves_rank_easier_than_quiet_ones_for_the_same_type(self):
+        quiet = difficulty_prior_for(self.OPENING, "f1b5", "hanging_piece")
+        capture = difficulty_prior_for(self.OPENING, "f3e5", "hanging_piece")
+        assert capture < quiet
+
+    def test_unknown_type_uses_the_default(self):
+        assert difficulty_prior_for(self.OPENING, "f1b5", "brand_new_type") == pytest.approx(DEFAULT_PRIOR + QUIET_ADJUST)
+        assert difficulty_prior_for(self.OPENING, "f1b5", None) == pytest.approx(
+            TYPE_DIFFICULTY_PRIOR["other"] + QUIET_ADJUST
+        )
+
+    @pytest.mark.parametrize("move", [None, "", "zz99", "e2e5"])
+    def test_unparseable_or_illegal_move_falls_back_to_the_base(self, move):
+        assert difficulty_prior_for(self.OPENING, move, "missed_fork") == pytest.approx(TYPE_DIFFICULTY_PRIOR["missed_fork"])
+
+    def test_result_is_clamped(self, monkeypatch):
+        monkeypatch.setitem(TYPE_DIFFICULTY_PRIOR, "missed_fork", 0.99)
+        assert difficulty_prior_for(self.OPENING, "f1b5", "missed_fork") == PRIOR_MAX
+        monkeypatch.setitem(TYPE_DIFFICULTY_PRIOR, "missed_capture", 0.0)
+        assert difficulty_prior_for(self.OPENING, "f3e5", "missed_capture") == PRIOR_MIN
+
+
+def test_backfill_updates_every_stale_puzzle_in_batches_with_the_version(monkeypatch):
+    stale = [
+        {"id": f"p-{i}", "fen": BASE_FEN.format(n=3), "first_move": "f3e5", "mistake_type": "missed_capture"}
+        for i in range(5)
+    ]
+    writes: list = []
+
+    def fetch(version, limit):
+        assert version == DIFFICULTY_VERSION
+        batch = stale[:limit]
+        del stale[:limit]
+        return batch
+
+    monkeypatch.setattr(puzzles, "BACKFILL_BATCH_SIZE", 2)
+    monkeypatch.setattr(puzzles.db, "fetch_puzzles_needing_difficulty", fetch)
+    monkeypatch.setattr(puzzles.db, "set_difficulty_priors", lambda updates, version: writes.append((updates, version)))
+
+    assert puzzles.backfill_difficulty_priors() == 5
+    assert [len(u) for u, _ in writes] == [2, 2, 1]
+    assert all(v == DIFFICULTY_VERSION for _, v in writes)
+    expected = TYPE_DIFFICULTY_PRIOR["missed_capture"] + CAPTURE_ADJUST
+    assert all(prior == pytest.approx(expected) for u, _ in writes for _, prior in u)
+

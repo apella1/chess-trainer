@@ -128,7 +128,16 @@ The puzzle produced is:
 - **Solution:** a single move, the engine's best move. The design allows up to 3 user moves;
   longer lines are future work.
 - **Themes:** `[type, classification]`.
-- **`difficulty_est`:** `min(win_pct_loss / 15, 1)`.
+- **`difficulty_est`:** `min(win_pct_loss / 15, 1)`. Legacy: it caps at 1.0 for nearly every
+  puzzle, so selection does not use it.
+- **`difficulty_prior`** (ADR 0015, `puzzles.difficulty_prior_for`, version
+  `DIFFICULTY_VERSION`): the mistake type's base value from `TYPE_DIFFICULTY_PRIOR` (for
+  example `hanging_piece` 0.30, `missed_fork` 0.60, `missed_pin` 0.65). Add `CAPTURE_ADJUST`
+  (−0.10) if the solution captures and `CHECK_ADJUST` (−0.05) if it gives check, or add
+  `QUIET_ADJUST` (+0.10) if it does neither. Clamp to `[PRIOR_MIN, PRIOR_MAX]`. This is an
+  unvalidated heuristic: forcing moves are found first, and geometric motifs are the hardest to
+  spot. The API blends it with the user's own results (see ADR 0015 for the formula and
+  calibration). Changing a value means bumping `DIFFICULTY_VERSION`.
 
 **Design rule:**
 - Puzzles start from the position before the **user's** mistake, with the user to move.
