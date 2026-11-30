@@ -91,11 +91,12 @@ class AuthService(
         val first = accountRepository.count() == 0L
 
         val account =
-            accountRepository.save(
+            accountRepository.saveAndFlush(
                 AccountEntity(email = email, passwordHash = passwordEncoder.encode(request.password)!!, displayName = displayName),
             )
         val accountId = account.id!!
-        accountPlayerRepository.save(AccountPlayerEntity(accountId, player.id!!, RELATION_SELF))
+        // Flushed: the claim below is plain SQL and must see the account and its own player.
+        accountPlayerRepository.saveAndFlush(AccountPlayerEntity(accountId, player.id!!, RELATION_SELF))
         if (first) claimExistingData(accountId)
         log.info("Registered account id={} first={}", accountId, first)
         return AccountPrincipal(accountId, account.email, null)

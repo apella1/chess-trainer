@@ -10,6 +10,7 @@ import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.transaction.annotation.Transactional
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
@@ -201,5 +202,33 @@ class AuthIntegrationTest : IntegrationTestBase() {
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM practice_sessions WHERE account_id = ?", Int::class.java, other))
         // Nothing was deleted or rewritten: training values are intact.
         assertEquals(2, jdbc.queryForObject("SELECT box FROM review_schedule WHERE puzzle_id = ?", Int::class.java, puzzle))
+    }
+
+    /**
+     * Regression: registering the first account runs the claim right after JPA saves the account,
+     * so the account must be flushed first (the claim's FK failed with a 500 in the cold-start
+     * check). Runs in a test transaction that is rolled back, so "no accounts yet" can be staged
+     * without touching other tests' rows.
+     */
+    @Test
+    @Transactional
+    fun `the first registration through the endpoint claims existing players and training`() {
+        val owner = "first${uniq()}"
+        val opponent = "foe${uniq()}"
+        val ownerId = UUID.randomUUID()
+        val oppId = UUID.randomUUID()
+        for ((id, name) in listOf(ownerId to owner, oppId to opponent)) {
+            jdbc.update("INSERT INTO users (id, chesscom_username, display_name) VALUES (?, ?, ?)", id, name, name)
+        }
+        jdbc.update("INSERT INTO practice_sessions (user_id, puzzles_total, puzzles_solved) VALUES (?, 5, 4)", ownerId)
+        jdbc.update("DELETE FROM accounts WHERE id IS NOT NULL") // staged "before accounts"; rolled back
+
+        register("$owner@example.com", "correct horse battery", owner)
+            .andExpect(status().isCreated)
+            .andExpect(jsonPath("$.players[0].username").value(owner))
+            .andExpect(jsonPath("$.players[?(@.username == '$opponent')].relation").value("following"))
+
+        val account = jdbc.queryForObject("SELECT id FROM accounts WHERE lower(email) = ?", UUID::class.java, "$owner@example.com")
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM practice_sessions WHERE account_id = ? AND user_id = ?", Int::class.java, account, ownerId))
     }
 }
