@@ -266,8 +266,9 @@ left Ollama down, 124 of 154 v3 reviews were such empty rows. Now no output mean
 `ReviewUnavailableError`, so the claim loop retries and nothing is stored, and
 `db.review_exists` ignores the old empty rows. Remediation (2026-11-30, after Ollama was
 restarted): all 125 empty v3 rows were requeued with `POST /api/games/{id}/review/regenerate`
-(125 × 202). The 34 jobs from the outage retry on their own. The requeued jobs drain behind newer
-reviews (newest first, F21), and each replaces its empty row (`test_db.py`).
+(125 × 202). Superseded the same day by ADR 0014: those jobs, like every review job queued
+before it, are no longer claimed. Opening such a game now requests a real review, which replaces
+its empty row (`test_db.py`, `ReviewRequestIntegrationTest`).
 
 ### Medium (toolchain and operations)
 
