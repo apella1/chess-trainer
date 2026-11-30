@@ -181,3 +181,9 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    `analysis_runs` (`derived_from_run_id` links the new run to it):
    `docker compose exec postgres psql -U chess_trainer -d chess_trainer -c "SELECT classifier_version, rating_band, count(*) FROM analysis_runs GROUP BY 1, 2 ORDER BY 1, 2"`
 
+## License
+
+Chess Trainer is free software under the GNU General Public License v3.0 or later
+([`LICENSE`](LICENSE)). It uses Stockfish and python-chess (both GPL-3.0) and the Lichess opening
+dataset (CC0). Every bundled component and its license is listed in
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); the app shows the same at `/licenses`.
