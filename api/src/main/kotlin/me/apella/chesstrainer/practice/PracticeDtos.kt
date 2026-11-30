@@ -1,13 +1,30 @@
 package me.apella.chesstrainer.practice
 
+import me.apella.chesstrainer.puzzles.PuzzleDto
 import java.time.Instant
 import java.util.UUID
 
+/**
+ * Today's practice queue. [puzzles] holds the same puzzles as [puzzleIds], in the same order
+ * (due reviews first), so the session runner needs no per-puzzle fetch.
+ */
 data class DailyQueueResponse(
     val username: String,
     val puzzleIds: List<UUID>,
+    val puzzles: List<PuzzleDto>,
     val dueReviews: Int,
     val newPuzzles: Int,
+    /** Mistake types the queue was limited to; empty when unfocused. */
+    val focusTypes: List<String>,
+    /** Attempted, active puzzles in each Leitner box 1–5 (always five entries). */
+    val boxes: List<BoxCount>,
+    /** Consecutive UTC days, ending today or yesterday, with a recorded session. */
+    val streakDays: Int,
+)
+
+data class BoxCount(
+    val box: Int,
+    val count: Long,
 )
 
 data class RecordSessionRequest(

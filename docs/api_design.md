@@ -174,9 +174,23 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 
 | Method | Path | Params / body | Response |
 |---|---|---|---|
-| GET | `/api/sessions/today` | `username` | `{ username, puzzleIds: [...], dueReviews, newPuzzles }`: due reviews first, then new puzzles, up to 10 |
+| GET | `/api/sessions/today` | `username`, optional `focus` (comma-separated mistake types) | `DailyQueueResponse`: due reviews first, then new puzzles, up to 10 |
 | POST | `/api/sessions` | `username`; body `{ puzzlesTotal, puzzlesSolved, focusTypes: [], durationMs? }` | `201` `PracticeSessionDto` |
 | GET | `/api/sessions` | `username`, `days` (default 14) | `[PracticeSessionDto]`, newest first |
+
+- `DailyQueueResponse` is `{ username, puzzleIds: [...], puzzles: [PuzzleDto], dueReviews,
+  newPuzzles, focusTypes: [...], boxes: [{ box, count }], streakDays }`. `puzzles` holds the
+  same puzzles as `puzzleIds`, in the same order.
+- A due review is an attempted puzzle whose `due_at` has passed. The call creates box-1 schedule
+  rows for the new puzzles it returns. Those stay new, not due, until they are attempted.
+- With `focus`, both due reviews and new puzzles are limited to puzzles tagged with any of the
+  given types. The web app passes the top three types from `/api/stats/weaknesses`.
+- `boxes` always has five entries (boxes 1–5) and counts attempted, active puzzles.
+- `streakDays` counts consecutive UTC days with a recorded session of at least one puzzle, ending
+  today, or yesterday if there is no session yet today.
+- `POST /api/sessions` is called once when a session ends. `startedAt` is derived as
+  `finishedAt - durationMs`. It returns `400` if `puzzlesSolved` is outside `0..puzzlesTotal` or
+  `durationMs` is negative.
 
 `PracticeSessionDto` is `{ id, startedAt, finishedAt, puzzlesTotal, puzzlesSolved, focusTypes,
 durationMs, successRate }`. `successRate` is a percentage, or null when `puzzlesTotal = 0`.

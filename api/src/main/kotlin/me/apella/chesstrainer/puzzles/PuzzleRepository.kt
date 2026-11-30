@@ -48,6 +48,32 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
         @Param("theme") theme: String?,
         pageable: Pageable,
     ): List<PuzzleEntity>
+
+    /**
+     * New (never attempted) puzzles for the daily queue, optionally limited to puzzles tagged
+     * with any of [types]. Pass anyType = true to ignore [types].
+     */
+    @Query(
+        value = """
+            SELECT * FROM puzzles p
+            WHERE p.active = true
+              AND (p.user_id = :userId OR p.user_id IS NULL)
+              AND (:anyType = true OR EXISTS (
+                SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
+              ))
+              AND p.id NOT IN (
+                SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.user_id = :userId
+              )
+            ORDER BY p.created_at DESC
+        """,
+        nativeQuery = true,
+    )
+    fun findNewPuzzles(
+        @Param("userId") userId: UUID,
+        @Param("anyType") anyType: Boolean,
+        @Param("types") types: List<String>,
+        pageable: Pageable,
+    ): List<PuzzleEntity>
 }
 
 @Repository

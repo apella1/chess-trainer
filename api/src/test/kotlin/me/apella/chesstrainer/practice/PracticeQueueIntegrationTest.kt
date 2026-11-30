@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.practice
 
 import me.apella.chesstrainer.IntegrationTestBase
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
@@ -93,5 +94,116 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.newPuzzles").value(1))
             .andExpect(jsonPath("$.puzzleIds[0]").value(failed.toString()))
             .andExpect(jsonPath("$.puzzleIds[1]").value(fresh.toString()))
+            // The full puzzles come back in the same order, so the runner needs no extra fetch.
+            .andExpect(jsonPath("$.puzzles[0].id").value(failed.toString()))
+            .andExpect(jsonPath("$.puzzles[0].fen").exists())
+            .andExpect(jsonPath("$.puzzles[1].id").value(fresh.toString()))
+    }
+
+    private fun schedule(
+        puzzleId: UUID,
+        userId: UUID,
+    ): Pair<Int, Boolean> =
+        jdbc.queryForObject(
+            "SELECT box, due_at <= now() AS due FROM review_schedule WHERE puzzle_id = ? AND user_id = ?",
+            { rs, _ -> rs.getInt("box") to rs.getBoolean("due") },
+            puzzleId,
+            userId,
+        )
+
+    @Test
+    fun `Leitner boxes advance on solves, cap at 5, and reset to 1 on a fail across repeat attempts`() {
+        val (userId, username) = newUser()
+        val puzzle = newPuzzle(userId)
+
+        attempt(puzzle, username, solved = false)
+        assertEquals(1 to true, schedule(puzzle, userId)) // failed: box 1, due again now
+
+        for (expectedBox in listOf(2, 3, 4, 5, 5)) {
+            attempt(puzzle, username, solved = true)
+            assertEquals(expectedBox to false, schedule(puzzle, userId)) // later interval
+        }
+
+        attempt(puzzle, username, solved = false)
+        assertEquals(1 to true, schedule(puzzle, userId))
+    }
+
+    @Test
+    fun `a focused queue draws only puzzles of the focus types`() {
+        val (userId, username) = newUser()
+        val dueFork = newPuzzle(userId, "missed_fork", "blunder")
+        attempt(dueFork, username, solved = false)
+        val dueOther = newPuzzle(userId, "conversion", "mistake")
+        attempt(dueOther, username, solved = false)
+        val newHanging = newPuzzle(userId, "hanging_piece", "blunder")
+        newPuzzle(userId, "opening_error", "inaccuracy")
+
+        mockMvc
+            .perform(
+                get("/api/sessions/today")
+                    .param("username", username)
+                    .param("focus", "missed_fork,hanging_piece"),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.focusTypes.length()").value(2))
+            .andExpect(jsonPath("$.dueReviews").value(1))
+            .andExpect(jsonPath("$.newPuzzles").value(1))
+            .andExpect(jsonPath("$.puzzleIds.length()").value(2))
+            .andExpect(jsonPath("$.puzzleIds[0]").value(dueFork.toString()))
+            .andExpect(jsonPath("$.puzzleIds[1]").value(newHanging.toString()))
+    }
+
+    @Test
+    fun `box distribution counts attempted puzzles per box`() {
+        val (userId, username) = newUser()
+        attempt(newPuzzle(userId), username, solved = false) // box 1
+        attempt(newPuzzle(userId), username, solved = true) // box 2
+        newPuzzle(userId) // never attempted: not in any box
+
+        mockMvc
+            .perform(get("/api/sessions/today").param("username", username))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.boxes.length()").value(5))
+            .andExpect(jsonPath("$.boxes[0].box").value(1))
+            .andExpect(jsonPath("$.boxes[0].count").value(1))
+            .andExpect(jsonPath("$.boxes[1].count").value(1))
+            .andExpect(jsonPath("$.boxes[2].count").value(0))
+    }
+
+    @Test
+    fun `a recorded session appears in the history and starts the streak`() {
+        val (_, username) = newUser()
+
+        mockMvc
+            .perform(
+                post("/api/sessions")
+                    .param("username", username)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"puzzlesTotal": 4, "puzzlesSolved": 3, "focusTypes": ["missed_fork"], "durationMs": 60000}"""),
+            ).andExpect(status().isCreated)
+            .andExpect(jsonPath("$.successRate").value(75.0))
+            .andExpect(jsonPath("$.focusTypes[0]").value("missed_fork"))
+
+        mockMvc
+            .perform(get("/api/sessions").param("username", username))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.length()").value(1))
+            .andExpect(jsonPath("$[0].puzzlesSolved").value(3))
+
+        mockMvc
+            .perform(get("/api/sessions/today").param("username", username))
+            .andExpect(jsonPath("$.streakDays").value(1))
+    }
+
+    @Test
+    fun `a session with more solved than total puzzles is rejected`() {
+        val (_, username) = newUser()
+
+        mockMvc
+            .perform(
+                post("/api/sessions")
+                    .param("username", username)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"puzzlesTotal": 2, "puzzlesSolved": 3, "focusTypes": []}"""),
+            ).andExpect(status().isBadRequest)
     }
 }

@@ -20,6 +20,9 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
             JOIN puzzles p ON p.id = rs.puzzle_id
             WHERE rs.user_id = :userId AND rs.due_at <= now() AND p.active = true
               AND rs.last_result IS NOT NULL
+              AND (:anyType = true OR EXISTS (
+                SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
+              ))
             ORDER BY rs.box ASC, rs.due_at ASC
             LIMIT :limit
         """,
@@ -28,7 +31,23 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
     fun findDue(
         @Param("userId") userId: UUID,
         @Param("limit") limit: Int,
+        @Param("anyType") anyType: Boolean,
+        @Param("types") types: List<String>,
     ): List<ReviewScheduleEntity>
+
+    /** Attempted, active puzzles per Leitner box. Boxes with no puzzles are absent. */
+    @Query(
+        value = """
+            SELECT rs.box AS box, count(*) AS count FROM review_schedule rs
+            JOIN puzzles p ON p.id = rs.puzzle_id
+            WHERE rs.user_id = :userId AND p.active = true AND rs.last_result IS NOT NULL
+            GROUP BY rs.box
+        """,
+        nativeQuery = true,
+    )
+    fun countByBox(
+        @Param("userId") userId: UUID,
+    ): List<BoxCountRow>
 
     fun findByPuzzleIdAndUserId(
         puzzleId: UUID,
@@ -47,4 +66,24 @@ interface PracticeSessionRepository : JpaRepository<PracticeSessionEntity, UUID>
         @Param("userId") userId: UUID,
         @Param("since") since: Instant,
     ): List<PracticeSessionEntity>
+
+    /** Distinct UTC days (ISO `yyyy-mm-dd`, newest first) with a session of at least one puzzle. */
+    @Query(
+        value = """
+            SELECT DISTINCT to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day
+            FROM practice_sessions
+            WHERE user_id = :userId AND puzzles_total > 0 AND started_at >= :since
+            ORDER BY day DESC
+        """,
+        nativeQuery = true,
+    )
+    fun findPracticeDays(
+        @Param("userId") userId: UUID,
+        @Param("since") since: Instant,
+    ): List<String>
+}
+
+interface BoxCountRow {
+    val box: Int
+    val count: Long
 }

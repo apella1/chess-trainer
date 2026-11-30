@@ -2,12 +2,15 @@ package me.apella.chesstrainer.practice
 
 import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
+import me.apella.chesstrainer.puzzles.toDto
 import me.apella.chesstrainer.users.UserService
 import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneOffset
 import java.util.UUID
 
 /**
@@ -27,6 +30,30 @@ private val BOX_INTERVALS_HOURS =
 /** Target session size (number of puzzles). */
 private const val SESSION_SIZE = 10
 
+/** Highest Leitner box. */
+private const val MAX_BOX = 5
+
+/** How far back practice days are read when computing the streak. */
+private const val STREAK_LOOKBACK_DAYS = 366L
+
+/**
+ * Consecutive days with practice, ending today, or yesterday when today has none yet (so the
+ * streak does not read 0 before today's session).
+ */
+internal fun practiceStreak(
+    practiceDays: Collection<LocalDate>,
+    today: LocalDate,
+): Int {
+    val days = practiceDays.toSet()
+    var day = if (today in days) today else today.minusDays(1)
+    var streak = 0
+    while (day in days) {
+        streak += 1
+        day = day.minusDays(1)
+    }
+    return streak
+}
+
 @Service
 class PracticeService(
     private val reviewScheduleRepository: ReviewScheduleRepository,
@@ -42,33 +69,50 @@ class PracticeService(
      * 1. Due review_schedule entries (spaced repetition)
      * 2. New unseen puzzles to fill up to SESSION_SIZE
      *
-     * Returns puzzle IDs in priority order.
+     * When [focus] is non-empty, both parts are limited to puzzles tagged with any of those
+     * mistake types. Returns puzzles in priority order.
      */
     @Transactional
-    fun getTodayQueue(username: String): DailyQueueResponse {
+    fun getTodayQueue(
+        username: String,
+        focus: List<String> = emptyList(),
+    ): DailyQueueResponse {
+        val focusTypes = focus.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val user =
             userService.findByUsername(username)
-                ?: return DailyQueueResponse(username, emptyList(), 0, 0)
+                ?: return DailyQueueResponse(
+                    username = username,
+                    puzzleIds = emptyList(),
+                    puzzles = emptyList(),
+                    dueReviews = 0,
+                    newPuzzles = 0,
+                    focusTypes = focusTypes,
+                    boxes = (1..MAX_BOX).map { BoxCount(it, 0) },
+                    streakDays = 0,
+                )
 
         val userId = user.id!!
+        val anyType = focusTypes.isEmpty()
+        // An empty IN () list is invalid SQL; the placeholder is ignored when anyType is true.
+        val types = focusTypes.ifEmpty { listOf("") }
 
         // Due reviews
-        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE)
+        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types)
         val duePuzzleIds = dueReviews.map { it.puzzleId }
+        val duePuzzlesById = puzzleRepository.findAllById(duePuzzleIds).associateBy { it.id }
+        val duePuzzles = duePuzzleIds.mapNotNull { duePuzzlesById[it] }
 
-        // Fill remaining slots with new puzzles (not in schedule yet)
-        val remaining = SESSION_SIZE - dueReviews.size
+        // Fill remaining slots with new puzzles (never attempted)
+        val remaining = SESSION_SIZE - duePuzzles.size
         val newPuzzles =
             if (remaining > 0) {
                 puzzleRepository
-                    .findNextPuzzle(userId, null, PageRequest.of(0, remaining))
+                    .findNewPuzzles(userId, anyType, types, PageRequest.of(0, remaining))
                     .filter { it.id !in duePuzzleIds }
                     .take(remaining)
             } else {
                 emptyList()
             }
-
-        val allPuzzleIds = duePuzzleIds + newPuzzles.mapNotNull { it.id }
 
         // Initialize schedule entries for new puzzles
         for (puzzle in newPuzzles) {
@@ -80,11 +124,22 @@ class PracticeService(
             }
         }
 
+        val puzzles = duePuzzles + newPuzzles
+        val boxCounts = reviewScheduleRepository.countByBox(userId).associate { it.box to it.count }
+        val practiceDays =
+            sessionRepository
+                .findPracticeDays(userId, Instant.now().minus(Duration.ofDays(STREAK_LOOKBACK_DAYS)))
+                .map { LocalDate.parse(it) }
+
         return DailyQueueResponse(
             username = username,
-            puzzleIds = allPuzzleIds,
-            dueReviews = dueReviews.size,
+            puzzleIds = puzzles.mapNotNull { it.id },
+            puzzles = puzzles.map { it.toDto() },
+            dueReviews = duePuzzles.size,
             newPuzzles = newPuzzles.size,
+            focusTypes = focusTypes,
+            boxes = (1..MAX_BOX).map { BoxCount(it, boxCounts[it] ?: 0) },
+            streakDays = practiceStreak(practiceDays, LocalDate.now(ZoneOffset.UTC)),
         )
     }
 
@@ -106,7 +161,7 @@ class PracticeService(
                 ?: ReviewScheduleEntity(puzzleId = puzzleId, userId = userId)
 
         if (solved) {
-            schedule.box = minOf(schedule.box + 1, 5)
+            schedule.box = minOf(schedule.box + 1, MAX_BOX)
             schedule.streak += 1
         } else {
             schedule.box = 1
@@ -132,10 +187,18 @@ class PracticeService(
             userService.findByUsername(username)
                 ?: throw IllegalArgumentException("User $username not found")
 
+        require(request.puzzlesTotal >= 0 && request.puzzlesSolved in 0..request.puzzlesTotal) {
+            "puzzlesSolved must be between 0 and puzzlesTotal"
+        }
+        require((request.durationMs ?: 0) >= 0) { "durationMs must not be negative" }
+
+        val finishedAt = Instant.now()
         val session =
             PracticeSessionEntity(
                 userId = user.id!!,
-                finishedAt = Instant.now(),
+                // The session is recorded when it ends; derive its start from the duration.
+                startedAt = request.durationMs?.let { finishedAt.minusMillis(it) } ?: finishedAt,
+                finishedAt = finishedAt,
                 puzzlesTotal = request.puzzlesTotal,
                 puzzlesSolved = request.puzzlesSolved,
                 focusTypes = request.focusTypes,

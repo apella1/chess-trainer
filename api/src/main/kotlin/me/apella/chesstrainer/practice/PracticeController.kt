@@ -18,13 +18,15 @@ class PracticeController(
     private val practiceService: PracticeService,
 ) {
     /**
-     * GET /api/sessions/today?username=...
-     * Returns today's practice queue: due reviews + new puzzles up to SESSION_SIZE.
+     * GET /api/sessions/today?username=...&focus=type1,type2
+     * Returns today's practice queue: due reviews + new puzzles up to SESSION_SIZE, optionally
+     * limited to the given mistake types.
      */
     @GetMapping("/today")
     fun getTodayQueue(
         @RequestParam username: String,
-    ): DailyQueueResponse = practiceService.getTodayQueue(username)
+        @RequestParam(required = false) focus: List<String>?,
+    ): DailyQueueResponse = practiceService.getTodayQueue(username, focus.orEmpty())
 
     /**
      * POST /api/sessions?username=...
