@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import RequireAuth from "@/components/RequireAuth";
 import * as authApi from "@/api/auth";
+import { STORAGE_KEYS } from "@/lib/brand";
 
 vi.mock("@/api/auth", () => ({ fetchMe: vi.fn() }));
 const auth = vi.mocked(authApi);
@@ -41,5 +42,20 @@ describe("RequireAuth", () => {
     auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
     renderAt("/sessions");
     expect(await screen.findByText("secret page")).toBeInTheDocument();
+  });
+
+  // Phase 9: public pages offer "Open the app" from this hint instead of calling the API.
+  it("remembers a signed-in browser for the public pages", async () => {
+    localStorage.removeItem(STORAGE_KEYS.signedInHint);
+    auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
+    renderAt("/sessions");
+    await waitFor(() => expect(localStorage.getItem(STORAGE_KEYS.signedInHint)).toBe("1"));
+  });
+
+  it("forgets the hint when the server says the session is gone", async () => {
+    localStorage.setItem(STORAGE_KEYS.signedInHint, "1");
+    auth.fetchMe.mockResolvedValue(null);
+    renderAt("/sessions");
+    await waitFor(() => expect(localStorage.getItem(STORAGE_KEYS.signedInHint)).toBeNull());
   });
 });

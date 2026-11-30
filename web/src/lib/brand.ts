@@ -24,45 +24,84 @@ export const APP = {
     "Chess Trainer — Train on your own chess games. Import from chess.com, get engine analysis, puzzles from your mistakes, and AI-powered reviews.",
 } as const;
 
+/** Public links (footer, licenses page). The repository is public; the app itself runs locally. */
+export const LINKS = {
+  repository: "https://github.com/apella1/chess-trainer",
+  docs: "https://github.com/apella1/chess-trainer/tree/main/docs",
+  license: "https://github.com/apella1/chess-trainer/blob/main/LICENSE",
+  notices: "https://github.com/apella1/chess-trainer/blob/main/THIRD_PARTY_NOTICES.md",
+} as const;
+
+/** Copy for the public landing page (Phase 9). Facts about the app only; no user data. */
+export const LANDING = {
+  heroTitle: "Your mistakes, your puzzles, your coach.",
+  heroBody:
+    "Chess Trainer analyzes your chess.com games with Stockfish, judges each move at your rating, " +
+    "turns your real mistakes into puzzles, and writes plain-English reviews with a local AI. " +
+    "Built for 1000–1400 rapid players who want to know what to work on next.",
+  primaryCta: "Analyze my games",
+  secondaryCta: "Try a puzzle",
+  demoTitle: "Try one now",
+  demoBody:
+    "A position like the ones the app finds in your games. Black just played …a6, attacking your " +
+    "knight. White to move: find the best move.",
+  pillarsTitle: "Why Chess Trainer",
+  showcaseTitle: "What you get for every game",
+  showcaseBody:
+    "Everything below comes from one sample game between two 1100-rated players, analyzed by the " +
+    "same pipeline the app runs on your games.",
+  closingTitle: "Ready to see your own patterns?",
+  closingBody: "Create an account with your chess.com username. Your games import and analyze on this machine.",
+} as const;
+
+export const PILLARS = [
+  {
+    icon: "🎚️",
+    title: "Mistakes at your level",
+    desc: "A move is judged by the rating you played it at. At 1100 a small slip is not a blunder, so the profile shows the habits that actually cost you games.",
+  },
+  {
+    icon: "🧩",
+    title: "Puzzles from your own games",
+    desc: "Every puzzle is a position where you went wrong, with one clearly best move. Spaced repetition brings back the ones you miss.",
+  },
+  {
+    icon: "🏠",
+    title: "Local AI reviews",
+    desc: "A language model running on your own computer turns engine facts into coaching. It never invents evaluations, and your games never leave the machine.",
+  },
+  {
+    icon: "📈",
+    title: "Evidence, not guesses",
+    desc: "Weaknesses are counted by type and phase across all your games, and practice sessions show whether they are shrinking.",
+  },
+] as const;
+
+/** A sample review for the showcase. Written from the sample game's engine facts (landingSamples). */
+export const SAMPLE_REVIEW = {
+  summary:
+    "A calm Italian Game that turned on one capture. Up to move 15 you kept the position balanced. " +
+    "Then 15…Nxe4 grabbed the e4 pawn. After 16.Nxe4 Rxe4 17.Rxe4 the trades left you a rook down for a pawn.",
+  keyMoment: "15…Nxe4 — blunder. Your winning chances dropped from 47% to 17%. 15…d5 kept the game level.",
+  lesson:
+    "Count attackers and defenders before you capture. Two attackers (Nf6, Re6) against two defenders " +
+    "(Ng3, Re1) is not enough: the defender makes the last capture.",
+} as const;
+
+/** Privacy disclosure for the footer and the licenses page. Must stay true for the local app. */
+export const PRIVACY = [
+  "Your data stays on the computer that runs Chess Trainer: games, analysis, puzzles, and progress are stored in its local PostgreSQL database.",
+  "Games are imported from chess.com's public API for the usernames you enter. Nothing is sent to chess.com except those requests.",
+  "AI reviews are written by Ollama on the same computer. No game data goes to a cloud AI service.",
+  "Passwords are stored only as BCrypt hashes. There are no analytics, ads, or third-party trackers.",
+] as const;
+
 export const PAGES = {
   status: {
     title: "System status",
     subtitle: "Service health and connectivity",
   },
 } as const;
-
-export const FEATURES = [
-  {
-    icon: "📥",
-    title: "Import",
-    desc: "Sync your chess.com games automatically. Incremental sync keeps API calls minimal on re-sync.",
-    route: "/games",
-  },
-  {
-    icon: "🔍",
-    title: "Analyze",
-    desc: "Stockfish evaluates every move. Win-probability loss classifies blunders, mistakes, and inaccuracies.",
-    route: null,
-  },
-  {
-    icon: "🎯",
-    title: "Train",
-    desc: "Puzzles generated from your own mistakes. Spaced repetition targets your weakest patterns.",
-    route: "/train",
-  },
-  {
-    icon: "🤖",
-    title: "AI Reviews",
-    desc: "A local LLM writes plain-English coaching reviews for every game, grounded in engine facts.",
-    route: null,
-  },
-  {
-    icon: "📊",
-    title: "Weakness Profile",
-    desc: "Mistakes classified by type and tracked over time so you know what to work on.",
-    route: "/weaknesses",
-  },
-] as const;
 
 // Keys keep the legacy "tempo-" prefix on purpose: renaming them would silently reset every
 // existing browser's saved player and theme. The product name is "Chess Trainer".
@@ -80,4 +119,7 @@ export const STORAGE_KEYS = {
   /** sessionStorage: the sync this tab started, so the activity pill can follow it anywhere. */
   activeSync: "chess-trainer-active-sync",
   activeSyncEvent: "chess-trainer-active-sync-change",
+  /** A hint (not proof) that this browser has a session: public pages offer "Open the app". */
+  signedInHint: "chess-trainer-signed-in",
+  signedInHintEvent: "chess-trainer-signed-in-change",
 } as const;

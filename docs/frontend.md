@@ -31,7 +31,8 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 
 | Path           | Page          | Phase |
 |----------------|---------------|-------|
-| /              | Landing       | 1 (public landing redesign in Phase 9). Plain public header, no app shell |
+| /              | Landing       | 1; redesigned in 9: hero, demo puzzle, pillars, showcase, footer. Public, static data only (`lib/landingSamples.ts`) |
+| /licenses      | Licenses      | 9. Public. Licenses (ADR 0019) and the privacy disclosure (`#privacy`) |
 | /status        | Status        | 0. Failed jobs and retry since 7 (`#failed-jobs`) |
 | /games         | Games         | 1     |
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
@@ -43,8 +44,13 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
 | /register      | Register      | 8. Public. Email, password, and your own chess.com username |
 
-`/`, `/login`, and `/register` are public, with a plain header and no protected API calls (AGENTS
-rule 15). Every other route renders inside `RequireAuth` and `AppShell`: signed out, it redirects
+`/`, `/licenses`, `/login`, and `/register` are public (`PublicLayout`: header and footer) and make
+no protected API calls (AGENTS rule 15). The landing page and `/licenses` make no API calls at all.
+The header offers "Open the app" when this browser was signed in at the app's last check
+(`lib/auth.ts` `rememberSignedIn`, set by `RequireAuth` and cleared on sign-out); it is only a hint,
+so a stale one leads to the sign-in page. The landing page's sample data is generated from a public
+fixture game by `scripts/generate_landing_samples.sh`; its demo puzzle must pass the same filters as
+real puzzles. Every other route renders inside `RequireAuth` and `AppShell`: signed out, it redirects
 to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http.ts` fires
 `UNAUTHORIZED_EVENT`).
 

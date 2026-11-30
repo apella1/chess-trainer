@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router-dom";
 import { UNAUTHORIZED_EVENT } from "@/api/http";
 import { ME_QUERY_KEY, useMe } from "@/hooks/usePlayer";
+import { rememberSignedIn } from "@/lib/auth";
 
 /**
  * Gate for the signed-in app (ADR 0017). Signed out → the sign-in page, which returns here after.
@@ -18,6 +19,11 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, [queryClient]);
+
+  // Keep the public pages' sign-in hint in step with what the server says.
+  useEffect(() => {
+    if (me.isSuccess) rememberSignedIn(me.data != null);
+  }, [me.isSuccess, me.data]);
 
   if (me.isPending) {
     return <div className="p-8 text-sm text-muted-foreground animate-pulse">Loading…</div>;
