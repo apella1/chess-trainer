@@ -12,6 +12,8 @@ export interface AttemptRequest {
   movesTried: string[];
   timeMs: number | null;
   hintsUsed: number;
+  /** Timed drills: the server stores the attempt as failed if timeMs exceeds this. */
+  timeLimitMs?: number;
 }
 
 export interface AttemptResponse {

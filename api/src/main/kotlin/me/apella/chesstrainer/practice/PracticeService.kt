@@ -73,14 +73,17 @@ class PracticeService(
      * 2. New unseen puzzles to fill up to SESSION_SIZE
      *
      * When [focus] is non-empty, both parts are limited to puzzles tagged with any of those
-     * mistake types. Returns puzzles in priority order.
+     * mistake types. When [tag] is set, both are limited to puzzles whose source mistake carries
+     * that tag (for example `time_pressure`, for timed drills). Returns puzzles in priority order.
      */
     @Transactional
     fun getTodayQueue(
         username: String,
         focus: List<String> = emptyList(),
+        tag: String? = null,
     ): DailyQueueResponse {
         val focusTypes = focus.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val focusTag = tag?.trim()?.takeIf { it.isNotEmpty() }
         val user =
             userService.findByUsername(username)
                 ?: return DailyQueueResponse(
@@ -90,6 +93,7 @@ class PracticeService(
                     dueReviews = 0,
                     newPuzzles = 0,
                     focusTypes = focusTypes,
+                    tag = focusTag,
                     boxes = (1..MAX_BOX).map { BoxCount(it, 0) },
                     streakDays = 0,
                     calibration = CalibrationDto(0, null, null, null),
@@ -101,7 +105,7 @@ class PracticeService(
         val types = focusTypes.ifEmpty { listOf("") }
 
         // Due reviews
-        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types)
+        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types, focusTag)
         val duePuzzleIds = dueReviews.map { it.puzzleId }
         val duePuzzlesById = puzzleRepository.findAllById(duePuzzleIds).associateBy { it.id }
         val duePuzzles = duePuzzleIds.mapNotNull { duePuzzlesById[it] }
@@ -113,7 +117,7 @@ class PracticeService(
         val newPuzzles =
             if (remaining > 0) {
                 puzzleRepository
-                    .findNewCalibrated(userId, calibration, remaining, focusTypes)
+                    .findNewCalibrated(userId, calibration, remaining, focusTypes, focusTag)
                     .filter { it.id !in duePuzzleIds }
                     .take(remaining)
             } else {
@@ -144,6 +148,7 @@ class PracticeService(
             dueReviews = duePuzzles.size,
             newPuzzles = newPuzzles.size,
             focusTypes = focusTypes,
+            tag = focusTag,
             boxes = (1..MAX_BOX).map { BoxCount(it, boxCounts[it] ?: 0) },
             streakDays = practiceStreak(practiceDays, LocalDate.now(ZoneOffset.UTC)),
             calibration = calibration,

@@ -25,6 +25,8 @@ export interface DailyQueueResponse {
   newPuzzles: number;
   /** Mistake types the queue was limited to; empty when unfocused. */
   focusTypes: string[];
+  /** Source-mistake tag the queue was limited to (e.g. "time_pressure"), or null. */
+  tag: string | null;
   /** Attempted puzzles in each Leitner box 1–5 (always five entries). */
   boxes: BoxCount[];
   /** Consecutive UTC days, ending today or yesterday, with a recorded session. */

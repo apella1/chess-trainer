@@ -1,9 +1,14 @@
 import type { DailyQueueResponse, PracticeSessionDto, RecordSessionRequest } from "@/types/sessions";
 import type { TrendsResponse } from "@/types/stats";
 
-export async function fetchTodayQueue(username: string, focus: string[] = []): Promise<DailyQueueResponse> {
+export async function fetchTodayQueue(
+  username: string,
+  focus: string[] = [],
+  tag?: string,
+): Promise<DailyQueueResponse> {
   const params = new URLSearchParams({ username });
   if (focus.length > 0) params.set("focus", focus.join(","));
+  if (tag) params.set("tag", tag);
   const res = await fetch(`/api/sessions/today?${params}`);
   if (!res.ok) throw new Error(`Failed to fetch today's queue: ${res.status}`);
   return res.json() as Promise<DailyQueueResponse>;

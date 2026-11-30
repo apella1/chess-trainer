@@ -51,7 +51,7 @@ class ReviewScheduleRepositoryTest : IntegrationTestBase() {
         val active = insertPuzzle(userId, active = true)
         insertPuzzle(userId, active = false)
 
-        val due = reviewScheduleRepository.findDue(userId, 10, true, listOf("")).map { it.puzzleId }
+        val due = reviewScheduleRepository.findDue(userId, 10, true, listOf(""), null).map { it.puzzleId }
 
         assertEquals(listOf(active), due)
     }

@@ -17,6 +17,11 @@ data class AttemptRequest(
     val movesTried: List<String> = emptyList(),
     val timeMs: Int? = null,
     val hintsUsed: Int = 0,
+    /**
+     * Per-puzzle limit of a timed drill. When set, the attempt counts as solved only if it was
+     * solved within the limit (timeMs <= timeLimitMs). A late or untimed answer is stored as failed.
+     */
+    val timeLimitMs: Int? = null,
 )
 
 data class AttemptResponse(

@@ -17,6 +17,8 @@ data class DailyQueueResponse(
     val newPuzzles: Int,
     /** Mistake types the queue was limited to; empty when unfocused. */
     val focusTypes: List<String>,
+    /** Source-mistake tag the queue was limited to (for example `time_pressure`), or null. */
+    val tag: String?,
     /** Attempted, active puzzles in each Leitner box 1–5 (always five entries). */
     val boxes: List<BoxCount>,
     /** Consecutive UTC days, ending today or yesterday, with a recorded session. */

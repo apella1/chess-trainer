@@ -128,11 +128,15 @@ These counts cover all users.
 | GET | `/api/puzzles/next` | `username`, optional `theme` | `PuzzleDto`, or 204 when none is left |
 | GET | `/api/puzzles/themes` | `username` | `["hanging_piece", ...]` |
 | GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }` |
-| POST | `/api/puzzles/{id}/attempts` | `username`; body `{ solved, movesTried: [], timeMs?, hintsUsed }` | `{ id, puzzleId, solved, attemptedAt }` |
+| POST | `/api/puzzles/{id}/attempts` | `username`; body `{ solved, movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt }` |
 
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source }`. The solution is
   withheld until it is requested.
 - Recording an attempt also updates the Leitner schedule (`review_schedule`).
+- `timeLimitMs` (timed drills) makes the server decide whether the answer was in time. The attempt
+  is stored, and returned, as `solved` only if `solved` is true and `timeMs <= timeLimitMs`. A
+  late answer, or one without `timeMs`, is a failure and resets the Leitner box. `time_ms` is
+  stored either way. It returns `400` if `timeLimitMs <= 0` or `timeMs < 0`.
 - A puzzle can be attempted any number of times. Every attempt is kept, and each one moves the
   schedule. `/next` still offers only puzzles the user has never attempted; re-reviews come from
   `/api/sessions/today`.
@@ -176,12 +180,12 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 
 | Method | Path | Params / body | Response |
 |---|---|---|---|
-| GET | `/api/sessions/today` | `username`, optional `focus` (comma-separated mistake types) | `DailyQueueResponse`: due reviews first, then new puzzles, up to 10 |
+| GET | `/api/sessions/today` | `username`, optional `focus` (comma-separated mistake types), optional `tag` (source-mistake tag, for example `time_pressure`) | `DailyQueueResponse`: due reviews first, then new puzzles, up to 10 |
 | POST | `/api/sessions` | `username`; body `{ puzzlesTotal, puzzlesSolved, focusTypes: [], durationMs? }` | `201` `PracticeSessionDto` |
 | GET | `/api/sessions` | `username`, `days` (default 14) | `[PracticeSessionDto]`, newest first |
 
 - `DailyQueueResponse` is `{ username, puzzleIds: [...], puzzles: [PuzzleDto], dueReviews,
-  newPuzzles, focusTypes: [...], boxes: [{ box, count }], streakDays, calibration }`. `puzzles`
+  newPuzzles, focusTypes: [...], tag, boxes: [{ box, count }], streakDays, calibration }`. `puzzles`
   holds the same puzzles as `puzzleIds`, in the same order.
 - New puzzles are ordered by difficulty calibration (ADR 0015). `calibration` is
   `{ recentAttempts, recentSuccessRate, level, targetDifficulty }`, with rates and difficulties
@@ -191,6 +195,9 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   rows for the new puzzles it returns. Those stay new, not due, until they are attempted.
 - With `focus`, both due reviews and new puzzles are limited to puzzles tagged with any of the
   given types. The web app passes the top three types from `/api/stats/weaknesses`.
+- With `tag`, both parts are limited to puzzles whose source mistake (`mistakes.tags`) carries
+  the tag. `focus` and `tag` combine (AND). Timed drills use `tag=time_pressure`, or `focus` with
+  one type.
 - `boxes` always has five entries (boxes 1–5) and counts attempted, active puzzles.
 - `streakDays` counts consecutive UTC days with a recorded session of at least one puzzle, ending
   today, or yesterday if there is no session yet today.

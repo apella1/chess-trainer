@@ -70,11 +70,17 @@ class PuzzleService(
             throw NotFoundException("Puzzle $puzzleId not found")
         }
 
+        require(request.timeLimitMs == null || request.timeLimitMs > 0) { "timeLimitMs must be positive" }
+        require(request.timeMs == null || request.timeMs >= 0) { "timeMs must not be negative" }
+        // Timed drills: the server, not the client clock, decides whether the answer was in time.
+        val inTime = request.timeLimitMs == null || (request.timeMs != null && request.timeMs <= request.timeLimitMs)
+        val solved = request.solved && inTime
+
         val attempt =
             PuzzleAttemptEntity(
                 puzzleId = puzzleId,
                 userId = user.id!!,
-                solved = request.solved,
+                solved = solved,
                 movesTried = request.movesTried,
                 timeMs = request.timeMs,
                 hintsUsed = request.hintsUsed,
@@ -83,7 +89,7 @@ class PuzzleService(
         val saved = attemptRepository.save(attempt)
 
         // Update Leitner schedule
-        practiceService.updateSchedule(puzzleId, user.id!!, request.solved)
+        practiceService.updateSchedule(puzzleId, user.id!!, solved)
 
         return saved.toResponse()
     }

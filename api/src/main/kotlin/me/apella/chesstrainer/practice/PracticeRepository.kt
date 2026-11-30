@@ -23,6 +23,9 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
               AND (:anyType = true OR EXISTS (
                 SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
               ))
+              AND (CAST(:tag AS text) IS NULL OR EXISTS (
+                SELECT 1 FROM mistakes m WHERE m.id = p.source_mistake_id AND CAST(:tag AS text) = ANY(m.tags)
+              ))
             ORDER BY rs.box ASC, rs.due_at ASC
             LIMIT :limit
         """,
@@ -33,6 +36,7 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
         @Param("limit") limit: Int,
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
+        @Param("tag") tag: String?,
     ): List<ReviewScheduleEntity>
 
     /** Attempted, active puzzles per Leitner box. Boxes with no puzzles are absent. */
