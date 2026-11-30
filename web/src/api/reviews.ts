@@ -1,4 +1,4 @@
-import type { ReviewDto } from "@/types/reviews";
+import type { ReviewDto, ReviewRequestResponse } from "@/types/reviews";
 
 export async function fetchReview(gameId: string): Promise<ReviewDto | null> {
   const res = await fetch(`/api/games/${gameId}/review`);
@@ -7,7 +7,16 @@ export async function fetchReview(gameId: string): Promise<ReviewDto | null> {
   return res.json() as Promise<ReviewDto>;
 }
 
-export async function regenerateReview(gameId: string): Promise<void> {
+/** Ask for the game's review on demand (ADR 0014). Idempotent: repeats queue nothing more. */
+export async function requestReview(gameId: string): Promise<ReviewRequestResponse> {
+  const res = await fetch(`/api/games/${gameId}/review`, { method: "POST" });
+  if (!res.ok) throw new Error(`Failed to request review: ${res.status}`);
+  return res.json() as Promise<ReviewRequestResponse>;
+}
+
+/** Ask for a new review even if one exists. */
+export async function regenerateReview(gameId: string): Promise<ReviewRequestResponse> {
   const res = await fetch(`/api/games/${gameId}/review/regenerate`, { method: "POST" });
   if (!res.ok) throw new Error(`Failed to enqueue review: ${res.status}`);
+  return res.json() as Promise<ReviewRequestResponse>;
 }

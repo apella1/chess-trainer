@@ -1,7 +1,9 @@
+import { useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { fetchReview, regenerateReview } from "@/api/reviews";
+import { fetchReview, regenerateReview, requestReview } from "@/api/reviews";
 import type { KeyMoment } from "@/types/reviews";
 import { POLLING } from "@/lib/polling";
+import { usePageVisible } from "@/hooks/usePageVisible";
 
 interface Props {
   gameId: string;
@@ -26,14 +28,27 @@ function KeyMomentCard({ moment }: { moment: KeyMoment }) {
 
 export default function ReviewPanel({ gameId, analysisStatus }: Props) {
   const queryClient = useQueryClient();
+  const visible = usePageVisible();
 
   const reviewQuery = useQuery({
     queryKey: ["review", gameId],
     queryFn: () => fetchReview(gameId),
     enabled: analysisStatus === "done",
-    // Poll while no review exists (waiting for worker to generate it)
+    // Poll while no review exists and one has been requested. TanStack Query does not poll
+    // while the tab is hidden (refetchIntervalInBackground is false).
     refetchInterval: (q) => (q.state.data === null ? POLLING.JOB_SUMMARY : false),
   });
+
+  // Reviews are generated on demand (ADR 0014): ask once, only while this page is visible.
+  const requestMutation = useMutation({
+    mutationKey: ["review-request", gameId],
+    mutationFn: () => requestReview(gameId),
+  });
+  const { mutate: request, isIdle: notRequested } = requestMutation;
+  const needsReview = analysisStatus === "done" && reviewQuery.isSuccess && reviewQuery.data === null;
+  useEffect(() => {
+    if (visible && needsReview && notRequested) request();
+  }, [visible, needsReview, notRequested, request]);
 
   const regenMutation = useMutation({
     mutationFn: () => regenerateReview(gameId),
@@ -55,12 +70,35 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
     return <div className="text-sm text-muted-foreground">Loading review…</div>;
   }
 
+  if (reviewQuery.isError) {
+    return (
+      <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+        Could not load the review.{" "}
+        <button onClick={() => reviewQuery.refetch()} className="underline underline-offset-2">
+          Try again
+        </button>
+      </div>
+    );
+  }
+
   if (!reviewQuery.data) {
+    if (requestMutation.isError) {
+      return (
+        <div className="rounded-lg border p-4 text-sm text-muted-foreground">
+          Could not request a review.{" "}
+          <button onClick={() => request()} className="underline underline-offset-2">
+            Try again
+          </button>
+        </div>
+      );
+    }
     return (
       <div className="rounded-lg border p-4">
         <p className="text-sm text-muted-foreground">
           No review yet.{" "}
-          <span className="animate-pulse">Generating…</span>
+          <span className="animate-pulse">
+            {requestMutation.isSuccess ? "Generating (usually under a minute)…" : "Requesting…"}
+          </span>
         </p>
       </div>
     );

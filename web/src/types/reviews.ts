@@ -25,3 +25,8 @@ export interface ReviewDto {
   validationStatus: "ok" | "flagged";
   createdAt: string;
 }
+
+/** Mirrors ReviewRequestResponse (POST /api/games/{gameId}/review and /regenerate). */
+export interface ReviewRequestResponse {
+  status: "EXISTS" | "QUEUED" | "PENDING";
+}

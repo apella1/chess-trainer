@@ -49,7 +49,7 @@ Board, move list, and puzzle board are currently implemented inside their pages
 |----------------|-------------------------------------------------------------|
 | `PageShell`    | Common page layout                                          |
 | `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
-| `ReviewPanel`  | LLM review, model/prompt tag, regenerate                    |
+| `ReviewPanel`  | LLM review, model/prompt tag, regenerate. Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running |
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
 | `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
@@ -67,7 +67,7 @@ the TypeScript type must be updated.
 
 All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
 - `JOB_SUMMARY`, 3 s: job progress while anything is pending or running, and a review that is
-  still being generated.
+  still being generated (not while the tab is hidden).
 - `SYNC_PROGRESS`, 2 s: a running sync.
 - `STATUS_PAGE`, 10 s: the Status page.
 

@@ -261,7 +261,7 @@ export default function GameDetailPage() {
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 AI Review
               </h2>
-              <ReviewPanel gameId={id} analysisStatus={game.analysisStatus} />
+              <ReviewPanel key={id} gameId={id} analysisStatus={game.analysisStatus} />
             </div>
           )}
         </div>
