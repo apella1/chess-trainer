@@ -37,4 +37,10 @@ class ReviewEntity(
     val validationStatus: String = "ok",
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
+    /** 1 for the first review of a (game, model, prompt version); regenerating adds the next (ADR 0020). */
+    @Column(nullable = false)
+    val revision: Int = 1,
+    /** The review_game job that wrote this row; a retried job finds it and writes nothing. */
+    @Column(name = "job_id")
+    val jobId: UUID? = null,
 )

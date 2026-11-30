@@ -42,7 +42,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V16 | `V16__analysis_run_rating_band.sql` | `analysis_runs.rating_band`, `analysis_runs.derived_from_run_id` (ADR 0018) |
 
-Next migration: **V17**. Name it `V{n}__snake_case_description.sql`.
+| V17 | `V17__review_requests_and_revisions.sql` | `review_requests`; `game_reviews.revision`, `game_reviews.job_id`; the unique key on `game_reviews` becomes `(game_id, model, prompt_version, revision)` (ADR 0020) |
+
+Next migration: **V18**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -295,8 +297,9 @@ Indexes: `(puzzle_id)`, `(user_id, attempted_at DESC)`, `(account_id, attempted_
 Since V15, `user_id` is the training account's own player, not the puzzle's player.
 
 ### game_reviews (V9)
-LLM review per game. Unique per `(game, model, prompt_version)`, so regenerating under a new
-model or prompt keeps history.
+LLM review per game. Unique per `(game, model, prompt_version, revision)` since V17: regenerating
+adds the next revision, so earlier reviews are kept (ADR 0020, AGENTS rule 11). The latest
+review is the newest row with content.
 
 | Column            | Type        | Notes |
 |-------------------|-------------|-------|
@@ -310,6 +313,26 @@ model or prompt keeps history.
 | review_text       | text        | The review's `summary` |
 | validation_status | text        | NOT NULL, default `ok`. `ok` or `flagged` |
 | created_at        | timestamptz | NOT NULL, default `now()` |
+| revision          | integer     | NOT NULL, default 1 (V17). 1, 2, … per (game, model, prompt_version) |
+| job_id            | uuid        | Nullable → `analysis_jobs.id`, `ON DELETE SET NULL` (V17). Partial unique index: a retried job writes once |
+
+### review_requests (V17)
+An account's request for one game's review (ADR 0020). Its status is not stored: the API derives
+it from the job (`pending` → queued, `running` → writing, `failed` → failed) and, once the job is
+done, from the review it wrote (`ok` → ready, `flagged` → flagged, none → failed).
+
+| Column     | Type        | Notes |
+|------------|-------------|-------|
+| id         | uuid PK     | |
+| account_id | uuid        | NOT NULL → `accounts.id`, cascade. The requester (tenant key) |
+| game_id    | uuid        | NOT NULL → `games.id`, cascade |
+| job_id     | uuid        | Nullable → `analysis_jobs.id`, `ON DELETE SET NULL`. Shared when another request already queued the job |
+| regenerate | boolean     | NOT NULL, default false |
+| created_at | timestamptz | NOT NULL, default `now()` |
+| seen_at    | timestamptz | Set when the player opens or dismisses the finished request |
+
+Indexes: unique `(account_id, game_id) WHERE seen_at IS NULL` (one open request per account and
+game), and `(account_id, created_at DESC)`. Rows are never deleted.
 
 Unique: `(game_id, model, prompt_version)`. Index: `(game_id)`. A regenerate under the same
 model and prompt version overwrites the row in place (`ON CONFLICT ... DO UPDATE`).
