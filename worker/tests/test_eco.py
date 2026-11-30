@@ -110,3 +110,30 @@ class TestBundledDataset:
         assert identify_opening_from_uci("e2e4 e7e5 g1f3 b8c6 f1c4") == ("C50", "Italian Game")
         assert identify_opening_from_uci("e2e4 e7e5 g1f3 b8c6 f1c4 c6d4") == (
             "C50", "Italian Game: Blackburne-Kostić Gambit")
+
+
+def test_concurrent_first_use_loads_the_book_once(monkeypatch):
+    """Live 2026-11-30: the claim loop and the classifier-upgrade thread both loaded the book."""
+    import threading
+    import time
+
+    monkeypatch.setattr(eco, "_INITIALIZED", False)
+    monkeypatch.setattr(eco, "_BOOK_MOVES", {})
+    monkeypatch.setattr(eco, "_BOOK_OPENINGS", {})
+    loads = []
+    real_load = json.load
+
+    def slow_load(f):
+        loads.append(1)
+        time.sleep(0.05)
+        return real_load(f)
+
+    monkeypatch.setattr(eco.json, "load", slow_load)
+    threads = [threading.Thread(target=eco._load_openings) for _ in range(4)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+
+    assert len(loads) == 1
+    assert eco._BOOK_MOVES

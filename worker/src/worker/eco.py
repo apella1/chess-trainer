@@ -9,6 +9,7 @@ Integrates opening variations to:
 
 import json
 import logging
+import threading
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -22,6 +23,8 @@ DATA_PATH = Path(__file__).parent / "data" / "openings.json"
 _BOOK_MOVES: dict[str, set[str]] = {}
 _BOOK_OPENINGS: dict[str, tuple[str, str]] = {}
 _INITIALIZED = False
+# The claim loop and the classifier-upgrade thread (ADR 0018) can both trigger the first load.
+_LOAD_LOCK = threading.Lock()
 
 
 def _fen_key(board: chess.Board) -> str:
@@ -38,6 +41,11 @@ def _load_openings() -> None:
     end of a named line gets that line's name; a position inside longer lines only gets a name when
     no line ends there (the first line through it), so loading order cannot rename it.
     """
+    with _LOAD_LOCK:
+        _load_openings_locked()
+
+
+def _load_openings_locked() -> None:
     global _INITIALIZED
     if _INITIALIZED:
         return
