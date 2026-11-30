@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–8 are complete. Next is [Phase 8b](docs/plan/phase-8b-rating-band-calibration.md).
+Phases 0–8b are complete. Next is [Phase 9](docs/plan/phase-9-landing-page-deployment.md).
 
 | Phase | Highlights |
 |---|---|
@@ -165,4 +165,19 @@ puzzles from your games.
    (`/games/<id>` shows "not found"), and its training starts empty. If it follows the same
    opponent, it sees the same games but its own progress.
 6. **Settings → Account** changes the password (other devices are signed out) and signs out.
+
+### Phase 8b
+Severity now depends on the rating band of each game (ADR 0018). A 500-rated player is judged
+more leniently than a 1700-rated one: a move that loses 13 win% points is a mistake at 1700 but an
+inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands".
+1. Restart the worker (`docker compose up --build -d worker`). On start it refreshes each player's
+   rating band and re-derives older analyses from their stored evals (no Stockfish). Follow it with
+   `docker compose logs -f worker`: the upgrade is done at
+   `Classifier upgrade to version 6 finished`.
+2. Open **Weaknesses** for a low-rated followed player (switcher in the header), then for a
+   higher-rated one. Each profile counts errors at that player's level, so fewer, more important
+   moves are flagged than before.
+3. The earlier results are kept. Every game's previous run, with its mistakes, stays in
+   `analysis_runs` (`derived_from_run_id` links the new run to it):
+   `docker compose exec postgres psql -U chess_trainer -d chess_trainer -c "SELECT classifier_version, rating_band, count(*) FROM analysis_runs GROUP BY 1, 2 ORDER BY 1, 2"`
 

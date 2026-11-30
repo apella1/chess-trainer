@@ -54,6 +54,10 @@ startup:
   backfill difficulty_prior for puzzles not on puzzles.DIFFICULTY_VERSION (ADR 0015;
     batches of 500, idempotent). On failure (for example, before Flyway has applied V13) it is
     retried before each claim, every BACKFILL_RETRY_SECONDS (30), until it succeeds once
+  start classifier-upgrade thread (ADR 0018): refresh users.rating_band once, then re-derive
+    games whose current run has another CLASSIFIER_VERSION from their stored evals, in batches of
+    REDERIVE_BATCH_SIZE (25), beside the claim loop, until none are left. A failing game is skipped until the next
+    restart; any other failure is retried every BACKFILL_RETRY_SECONDS
   start heartbeat thread (writes service_heartbeats every N seconds)
   check Ollama reachability, include result in heartbeat
 
