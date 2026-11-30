@@ -300,3 +300,15 @@ class TestReviews:
         gid = _game(conn, _user(conn))
         self._review(conn, gid, '{"summary": "x"}')
         assert db.review_exists(gid, "m", "v3") is True
+
+    def test_a_real_review_replaces_an_empty_outage_row(self, conn):
+        """F26 remediation: the requeued review overwrites the empty row (unique per model/prompt)."""
+        gid = _game(conn, _user(conn))
+        self._review(conn, gid, "{}")
+
+        db.insert_review(game_id=gid, run_id=None, model="m", prompt_version="v3", facts_json={},
+                         review_json={"summary": "real"}, review_text="real", validation_status="ok")
+
+        rows = conn.execute("SELECT review_json, validation_status FROM game_reviews WHERE game_id = %s", (gid,)).fetchall()
+        assert [(r["review_json"], r["validation_status"]) for r in rows] == [({"summary": "real"}, "ok")]
+        assert db.review_exists(gid, "m", "v3") is True
