@@ -145,6 +145,35 @@ def compute_retry_delay(attempts: int) -> int:
     return delays.get(attempts, 1800)
 
 
+# Seconds between attempts of a failed difficulty backfill (for example, before V13 is applied).
+BACKFILL_RETRY_SECONDS = 30
+
+
+class DifficultyBackfill:
+    """
+    Runs puzzles.backfill_difficulty_priors() once per process, retrying every
+    BACKFILL_RETRY_SECONDS after a failure. Never raises, so the claim loop never crashes.
+    """
+
+    def __init__(self, clock=time.monotonic) -> None:
+        self._clock = clock
+        self.done = False
+        self._next_try = 0.0
+
+    def run_if_due(self) -> None:
+        if self.done or self._clock() < self._next_try:
+            return
+        try:
+            from worker.puzzles import DIFFICULTY_VERSION, backfill_difficulty_priors
+
+            updated = backfill_difficulty_priors()
+            self.done = True
+            log.info("Difficulty backfill: %d puzzle(s) updated to version %s", updated, DIFFICULTY_VERSION)
+        except Exception as exc:
+            self._next_try = self._clock() + BACKFILL_RETRY_SECONDS
+            log.warning("Difficulty backfill failed: %s (retrying in %ds)", exc, BACKFILL_RETRY_SECONDS)
+
+
 def main() -> None:
     instance_id = get_instance_id()
     log.info("Worker starting. instance=%s", instance_id)
@@ -172,19 +201,16 @@ def main() -> None:
     reset_count = reset_stale_jobs()
     log.info("Reaper: reset %d stale job(s) on startup", reset_count)
 
-    # Versioned difficulty-prior backfill (ADR 0015). Never blocks the claim loop on failure.
-    try:
-        from worker.puzzles import DIFFICULTY_VERSION, backfill_difficulty_priors
-
-        updated = backfill_difficulty_priors()
-        log.info("Difficulty backfill: %d puzzle(s) updated to version %s", updated, DIFFICULTY_VERSION)
-    except Exception as exc:
-        log.error("Difficulty backfill failed: %s (will retry on next start)", exc)
+    # Versioned difficulty-prior backfill (ADR 0015). Retried from the loop until it succeeds,
+    # because on a cold start or an upgrade the worker can come up before Flyway has migrated.
+    backfill = DifficultyBackfill()
+    backfill.run_if_due()
 
     # Main claim loop
     log.info("Entering claim loop (poll every %ds)", settings.worker_poll_seconds)
     try:
         while True:
+            backfill.run_if_due()
             try:
                 job = claim_job(instance_id)
             except Exception as exc:

@@ -52,7 +52,8 @@ tested by mocking `db.py`.
 startup:
   run reaper (reset stale running jobs)
   backfill difficulty_prior for puzzles not on puzzles.DIFFICULTY_VERSION (ADR 0015;
-    batches of 500, idempotent, a failure is logged and retried on the next start)
+    batches of 500, idempotent). On failure (for example, before Flyway has applied V13) it is
+    retried before each claim, every BACKFILL_RETRY_SECONDS (30), until it succeeds once
   start heartbeat thread (writes service_heartbeats every N seconds)
   check Ollama reachability, include result in heartbeat
 
