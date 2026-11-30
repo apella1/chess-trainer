@@ -37,7 +37,7 @@ class JobEntity(
     var lastError: String? = null,
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
-    val payload: Map<String, Any> = emptyMap(),
+    var payload: Map<String, Any> = emptyMap(),
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "started_at")

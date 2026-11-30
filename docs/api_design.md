@@ -118,8 +118,17 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | Method | Path | Response |
 |---|---|---|
 | GET | `/api/jobs/summary` | `{ total: { pending, running, done, failed, byKind: { <kind>: { <status>: count } } } }` |
+| GET | `/api/jobs/failed` | Optional `kind`, `page` (default 0), `size` (default 20, max 100). `PagedResponse<FailedJobDto>`, newest first |
+| POST | `/api/jobs/{id}/retry` | `{ id, status: "pending" }`. `409` if the job is not `failed`, `404` if unknown |
 
-These counts cover all users.
+These counts and lists cover all users.
+
+- `FailedJobDto` is `{ id, kind, gameId, attempts, maxAttempts, lastError, createdAt, finishedAt }`.
+- Retry sets the job `pending` with `attempts = 0` and clears the lock and timing columns.
+  `last_error` stays until the next attempt replaces it. Retrying a `review_game` job adds
+  `"on_demand": true` to its payload, so the worker claims it (ADR 0014, ADR 0016).
+- The worker deletes `done` jobs older than `JOB_RETENTION_DAYS` (ADR 0016), so `done` counts only
+  cover the retention window.
 
 ### Puzzles
 

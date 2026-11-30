@@ -1,6 +1,10 @@
 package me.apella.chesstrainer.jobs
 
+import me.apella.chesstrainer.common.ConflictException
+import me.apella.chesstrainer.common.NotFoundException
+import me.apella.chesstrainer.common.PagedResponse
 import org.slf4j.LoggerFactory
+import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
@@ -49,6 +53,43 @@ class JobService(
         )
     }
 
+    /** Failed jobs, newest first (ADR 0016). */
+    fun listFailed(
+        kind: String?,
+        page: Int,
+        size: Int,
+    ): PagedResponse<FailedJobDto> {
+        require(page >= 0) { "page must not be negative" }
+        require(size in 1..MAX_PAGE_SIZE) { "size must be between 1 and $MAX_PAGE_SIZE" }
+        val result = jobRepository.findFailed(kind?.takeIf { it.isNotBlank() }, PageRequest.of(page, size))
+        return PagedResponse.of(result.content.map { it.toFailedDto() }, page, size, result.totalElements)
+    }
+
+    /**
+     * Put a failed job back in the queue (ADR 0016): pending, attempts reset, lock and timing
+     * cleared. last_error stays until the next attempt replaces it. A retried review_game job is
+     * marked on_demand, because a retry is an explicit request (ADR 0014).
+     */
+    @Transactional
+    fun retry(id: UUID): RetryJobResponse {
+        val job = jobRepository.findById(id).orElseThrow { NotFoundException("Job $id not found") }
+        if (job.status != "failed") {
+            throw ConflictException("Job $id is ${job.status}; only failed jobs can be retried")
+        }
+        job.status = "pending"
+        job.attempts = 0
+        job.lockedBy = null
+        job.lockedAt = null
+        job.startedAt = null
+        job.finishedAt = null
+        if (job.kind == "review_game") {
+            job.payload = job.payload + ("on_demand" to true)
+        }
+        jobRepository.save(job)
+        log.info("Retrying job id={} kind={}", id, job.kind)
+        return RetryJobResponse(id, job.status)
+    }
+
     /**
      * Enqueue an analyze_game job for a game if one doesn't already exist.
      * Idempotent: safe to call multiple times for the same game.
@@ -87,3 +128,17 @@ class JobService(
         return true
     }
 }
+
+private const val MAX_PAGE_SIZE = 100
+
+private fun JobEntity.toFailedDto() =
+    FailedJobDto(
+        id = id!!,
+        kind = kind,
+        gameId = gameId,
+        attempts = attempts,
+        maxAttempts = maxAttempts,
+        lastError = lastError,
+        createdAt = createdAt,
+        finishedAt = finishedAt,
+    )

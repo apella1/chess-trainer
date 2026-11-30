@@ -1,8 +1,14 @@
 package me.apella.chesstrainer.jobs
 
+import me.apella.chesstrainer.common.PagedResponse
 import org.springframework.web.bind.annotation.GetMapping
+import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.time.Instant
+import java.util.UUID
 
 data class JobSummary(
     val pending: Int,
@@ -14,6 +20,23 @@ data class JobSummary(
 
 data class JobSummaryResponse(
     val total: JobSummary,
+)
+
+/** A failed job with its last error (ADR 0016). */
+data class FailedJobDto(
+    val id: UUID,
+    val kind: String,
+    val gameId: UUID?,
+    val attempts: Int,
+    val maxAttempts: Int,
+    val lastError: String?,
+    val createdAt: Instant,
+    val finishedAt: Instant?,
+)
+
+data class RetryJobResponse(
+    val id: UUID,
+    val status: String,
 )
 
 /**
@@ -29,4 +52,22 @@ class JobsController(
      */
     @GetMapping("/summary")
     fun getSummary(): JobSummaryResponse = jobService.getSummary()
+
+    /**
+     * GET /api/jobs/failed?kind=&page=&size= — failed jobs, newest first.
+     */
+    @GetMapping("/failed")
+    fun getFailed(
+        @RequestParam(required = false) kind: String?,
+        @RequestParam(defaultValue = "0") page: Int,
+        @RequestParam(defaultValue = "20") size: Int,
+    ): PagedResponse<FailedJobDto> = jobService.listFailed(kind, page, size)
+
+    /**
+     * POST /api/jobs/{id}/retry — put a failed job back in the queue. 409 if it is not failed.
+     */
+    @PostMapping("/{id}/retry")
+    fun retry(
+        @PathVariable id: UUID,
+    ): RetryJobResponse = jobService.retry(id)
 }

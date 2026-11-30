@@ -1,5 +1,7 @@
 package me.apella.chesstrainer.jobs
 
+import org.springframework.data.domain.Page
+import org.springframework.data.domain.Pageable
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import org.springframework.data.repository.query.Param
@@ -50,6 +52,16 @@ interface JobRepository : JpaRepository<JobEntity, UUID> {
         gameId: UUID,
         kind: String,
     ): Boolean
+
+    /** Failed jobs, newest first, optionally of one kind (ADR 0016). */
+    @Query(
+        "SELECT j FROM JobEntity j WHERE j.status = 'failed' AND (:kind IS NULL OR j.kind = :kind) " +
+            "ORDER BY COALESCE(j.finishedAt, j.createdAt) DESC, j.id",
+    )
+    fun findFailed(
+        @Param("kind") kind: String?,
+        pageable: Pageable,
+    ): Page<JobEntity>
 
     /**
      * Get job counts grouped by status and kind.
