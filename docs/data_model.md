@@ -35,8 +35,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 | V10 | `V10__weakness_index.sql` | index `mistakes (user_id, type, phase)` |
 | V11 | `V11__sessions.sql` | `review_schedule`, `practice_sessions` |
 | V12 | `V12__analysis_run_versioning.sql` | `analysis_runs.classifier_version`, `games.current_run_id` (backfilled), indexes on runs and evals |
+| V13 | `V13__puzzle_difficulty_prior.sql` | `puzzles.difficulty_prior`, `puzzles.difficulty_version`, index on `difficulty_version` (ADR 0015) |
 
-Next migration: **V13**. Name it `V{n}__snake_case_description.sql`.
+Next migration: **V14**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -224,11 +225,13 @@ Generated from mistakes by the `generate_puzzles` job. Deduplicated by FEN per u
 | side_to_move      | text             | NOT NULL. `white` or `black` |
 | solution_uci      | jsonb            | NOT NULL, default `[]`. Ordered UCI moves |
 | themes            | jsonb            | NOT NULL, default `[]`. Mistake types/tags |
-| difficulty_est    | double precision | 0–1 |
+| difficulty_est    | double precision | 0–1. `min(win_pct_loss / 15, 1)`. Caps at 1.0 for nearly every puzzle, so it is not used for selection (ADR 0015) |
+| difficulty_prior  | double precision | Nullable, 0–1 (V13). Engine prior from mistake type and forcing move (ADR 0015, `chess_analysis.md`) |
+| difficulty_version | text            | Nullable (V13). `puzzles.DIFFICULTY_VERSION` that produced `difficulty_prior`. The worker backfills rows that are not current at startup |
 | active            | boolean          | NOT NULL, default true |
 | created_at        | timestamptz      | NOT NULL, default `now()` |
 
-Index: `(user_id, active)`.
+Indexes: `(user_id, active)`, `(difficulty_version)`.
 
 ### puzzle_attempts (V6)
 

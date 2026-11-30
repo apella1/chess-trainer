@@ -35,6 +35,12 @@ class PuzzleEntity(
     val themes: List<String> = emptyList(),
     @Column(name = "difficulty_est")
     val difficultyEst: Double? = null,
+    /** Engine difficulty prior, 0–1 (ADR 0015). Null until the worker has computed it. */
+    @Column(name = "difficulty_prior")
+    val difficultyPrior: Double? = null,
+    /** puzzles.DIFFICULTY_VERSION that produced difficultyPrior. */
+    @Column(name = "difficulty_version")
+    val difficultyVersion: String? = null,
     @Column(nullable = false)
     var active: Boolean = true,
     @Column(name = "created_at", nullable = false)
