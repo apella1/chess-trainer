@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
@@ -34,19 +34,24 @@ function MoveBadge({ classification }: { classification: string | null }) {
   );
 }
 
+/** A ?ply= value as a move index (0 = the start position). */
+function plyParam(value: string | null): number {
+  return Math.max(0, Math.floor(Number(value)) || 0);
+}
+
 export default function GameDetailPage() {
   const { id } = useParams<{ id: string }>();
   const [searchParams, setSearchParams] = useSearchParams();
-  // ?ply=N opens the game at that move (the bridge from a puzzle to its source game).
-  const [currentMove, setCurrentMove] = useState(() => Math.max(0, Number(searchParams.get("ply")) || 0));
+  // The move being viewed lives in the URL (?ply=N), so links (a puzzle's "View original game",
+  // the breadcrumb) and the board always agree. Stepping through moves replaces the history entry.
+  const requestedMove = plyParam(searchParams.get("ply"));
+  const setCurrentMove = useCallback((next: number | ((move: number) => number)) => {
+    setSearchParams((prev) => {
+      const move = typeof next === "function" ? next(plyParam(prev.get("ply"))) : next;
+      return new URLSearchParams(move > 0 ? { ply: String(move) } : {});
+    }, { replace: true });
+  }, [setSearchParams]);
   const { coordinates } = usePreferences();
-
-  // Keep the URL on the move being viewed, so the breadcrumb and a shared link match the board.
-  useEffect(() => {
-    const ply = searchParams.get("ply");
-    const want = currentMove > 0 ? String(currentMove) : null;
-    if (ply !== want) setSearchParams(want ? { ply: want } : {}, { replace: true });
-  }, [currentMove, searchParams, setSearchParams]);
 
   const gameQuery = useQuery({
     queryKey: ["game", id],
@@ -126,7 +131,7 @@ export default function GameDetailPage() {
   if (!game) return null;
 
   const totalMoves = Math.max(0, positions.length - 1);
-  if (currentMove > totalMoves && totalMoves > 0) setCurrentMove(totalMoves);
+  const currentMove = Math.min(requestedMove, totalMoves);
   const currentFen = positions[currentMove] ?? positions[0];
   const currentMoveData = hasAnalysis ? game.moves[currentMove - 1] : null;
 
