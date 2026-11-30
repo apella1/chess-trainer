@@ -129,6 +129,7 @@ shows where each component entered, or will enter, the project.
 | API | PostgreSQL JDBC, Flyway (`flyway-database-postgresql`) | DB driver, migrations | BSD-2 / Apache-2.0 | 0 |
 | API | jackson-module-kotlin, kotlin-reflect, `plugin.spring`, `plugin.jpa` | Kotlin support | Apache-2.0 | 0 |
 | API | spring-boot-starter-security | Permissive until Phase 8; then auth and isolation | Apache-2.0 | 0 / 8 |
+| API | spring-boot-starter-session-jdbc (Spring Session 4.1.1) | Login sessions stored in Postgres (ADR 0017) | Apache-2.0 | 8 |
 | API tests | spring-boot-starter-test, Testcontainers (postgresql), MockMvc | Tests against real Postgres | MIT / EPL-2.0 | 1 |
 | API quality | ktlint (Gradle plugin) | Lint | MIT | 0 |
 | Frontend | React 19, TypeScript, Vite 7 | UI | MIT | 0 |
@@ -234,7 +235,8 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 | 6a | [Practice sessions end to end](plan/phase-6a-practice-sessions.md) | Done (2026-11-30) |
 | 6b | [Difficulty calibration and timed drills](plan/phase-6b-calibration-drills.md) | Done (2026-11-30) |
 | 7 | [App shell and navigation](plan/phase-7-app-shell-navigation.md) | Done (2026-11-30) |
-| 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Planned |
+| 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | In progress |
+| 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Planned |
 | 9 | [Landing page and production deployment](plan/phase-9-landing-page-deployment.md) | Planned |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned |
 | 11 | [Evidence-based improvement loop](plan/phase-11-improvement-loop.md) | Planned |
