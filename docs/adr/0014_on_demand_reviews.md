@@ -1,6 +1,7 @@
 # ADR 0014: Reviews are generated on demand
 ## Status
-Accepted (2026-11-30, requested by the owner)
+Accepted (2026-11-30, requested by the owner). Amended by ADR 0020: requests are explicit (a button, not page load), recorded per
+account, announced in the header, and polled in hidden tabs too.
 ## Context
 Until now, every finished analysis queued a `review_game` job (`plan.md` §3, step 4). With a
 backlog of thousands of games, that meant thousands of Ollama calls for reviews nobody opens.

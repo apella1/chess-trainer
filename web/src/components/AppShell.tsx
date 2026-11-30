@@ -6,6 +6,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-do
 import { Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { fetchTodayQueue } from "@/api/sessions";
 import ActivityPill from "@/components/ActivityPill";
+import ReviewBell from "@/components/ReviewBell";
 import PlayerSwitcher from "@/components/PlayerSwitcher";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useSignOut } from "@/hooks/useSignOut";
@@ -240,6 +241,7 @@ export default function AppShell() {
           <PlayerSwitcher />
           <div className="ml-auto flex min-w-0 items-center gap-2">
             <ActivityPill />
+            <ReviewBell />
             <button
               onClick={() => saveDarkMode(!dark)}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}

@@ -3,26 +3,18 @@ import { render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import ActivityPill from "@/components/ActivityPill";
-import * as jobsApi from "@/api/jobs";
+import * as reviewsApi from "@/api/reviews";
 import * as syncApi from "@/api/sync";
 import { setActiveSyncId } from "@/lib/activeSync";
-import type { JobSummary } from "@/types/jobs";
+import { reviewRequest } from "@/test/reviewRequests";
 
-vi.mock("@/api/jobs", () => ({ fetchJobSummary: vi.fn() }));
+vi.mock("@/api/reviews", () => ({ fetchReviewRequests: vi.fn() }));
 vi.mock("@/api/sync", () => ({ fetchSyncProgress: vi.fn() }));
+// Engine jobs no longer reach the header (ADR 0020): fail loudly if the pill asks for them.
+vi.mock("@/api/jobs", () => ({ fetchJobSummary: vi.fn(() => { throw new Error("the pill must not poll jobs"); }) }));
 
-const jobs = vi.mocked(jobsApi);
+const reviews = vi.mocked(reviewsApi);
 const sync = vi.mocked(syncApi);
-
-function summary(byKind: JobSummary["byKind"], failed = 0): { total: JobSummary } {
-  let pending = 0;
-  let running = 0;
-  for (const s of Object.values(byKind)) {
-    pending += s.pending ?? 0;
-    running += s.running ?? 0;
-  }
-  return { total: { pending, running, done: 0, failed, byKind } };
-}
 
 function renderPill() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -39,35 +31,34 @@ describe("ActivityPill", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     sessionStorage.clear();
+    reviews.fetchReviewRequests.mockResolvedValue([]);
   });
 
-  it("says idle when nothing is queued", async () => {
-    jobs.fetchJobSummary.mockResolvedValue(summary({}));
+  it("says idle when the player has nothing running", async () => {
     renderPill();
     expect(await screen.findByText("Idle")).toBeInTheDocument();
     expect(pill()).toHaveAttribute("href", "/status");
   });
 
-  it("counts analysis and puzzle jobs left, and reviews being written", async () => {
-    jobs.fetchJobSummary.mockResolvedValue(summary({
-      analyze_game: { pending: 4, running: 1, done: 10 },
-      generate_puzzles: { pending: 2 },
-      review_game: { running: 1 },
-    }));
+  // 2.4: analysis counts and the failed badge left the header; only the player's own requests show.
+  it("shows the player's review requests and nothing about engine jobs", async () => {
+    reviews.fetchReviewRequests.mockResolvedValue([
+      reviewRequest({ id: "a", status: "WRITING" }),
+      reviewRequest({ id: "b", status: "QUEUED" }),
+      reviewRequest({ id: "c", status: "READY" }),
+    ]);
     renderPill();
-    expect(await screen.findByText("Analyzing 7 · Writing review")).toBeInTheDocument();
+    expect(await screen.findByText("Writing 1 of 2 reviews")).toBeInTheDocument();
+    expect(screen.queryByText(/Analyzing|failed/)).not.toBeInTheDocument();
   });
 
-  it("shows failed jobs and links to them", async () => {
-    jobs.fetchJobSummary.mockResolvedValue(summary({}, 5));
+  it("names a single queued review", async () => {
+    reviews.fetchReviewRequests.mockResolvedValue([reviewRequest()]);
     renderPill();
-    expect(await screen.findByText("5 failed")).toBeInTheDocument();
-    expect(pill()).toHaveAttribute("href", "/status#failed-jobs");
-    expect(pill()).toHaveAccessibleName("Background activity: Idle, 5 failed");
+    expect(await screen.findByText("Review queued")).toBeInTheDocument();
   });
 
-  it("follows a running sync, then clears it when the sync ends", async () => {
-    jobs.fetchJobSummary.mockResolvedValue(summary({}));
+  it("follows a running sync", async () => {
     sync.fetchSyncProgress.mockResolvedValueOnce({
       id: "s1", username: "alice", status: "running", archivesTotal: 12, archivesProcessed: 3,
       gamesFound: 0, newGames: 0, error: null,
@@ -79,7 +70,6 @@ describe("ActivityPill", () => {
   });
 
   it("drops a finished sync", async () => {
-    jobs.fetchJobSummary.mockResolvedValue(summary({}));
     sync.fetchSyncProgress.mockResolvedValue({
       id: "s1", username: "alice", status: "done", archivesTotal: 12, archivesProcessed: 12,
       gamesFound: 40, newGames: 5, error: null,

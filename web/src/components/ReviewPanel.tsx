@@ -1,10 +1,10 @@
-import { useEffect, useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { fetchReview, regenerateReview, requestReview } from "@/api/reviews";
-import type { KeyMoment } from "@/types/reviews";
-import { POLLING } from "@/lib/polling";
-import { usePageVisible } from "@/hooks/usePageVisible";
+import { fetchReview } from "@/api/reviews";
+import type { KeyMoment, ReviewRequest } from "@/types/reviews";
+import { useGameReviewRequest, useMarkRequestSeen, useRequestReview } from "@/hooks/useReviewRequests";
+import { describeRequest, isOpen } from "@/lib/reviewRequests";
 import { Button } from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
@@ -29,43 +29,53 @@ function KeyMomentCard({ moment }: { moment: KeyMoment }) {
   );
 }
 
-export default function ReviewPanel({ gameId, analysisStatus }: Props) {
-  const queryClient = useQueryClient();
-  const visible = usePageVisible();
+/** Progress of a queued or running request: estimate, and that leaving the page is fine. */
+function RequestProgress({ request }: { request: ReviewRequest }) {
+  return (
+    <div role="status" className="rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm dark:border-blue-900 dark:bg-blue-950/40">
+      <p className="flex items-center gap-2 font-medium">
+        <span aria-hidden className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
+        {describeRequest(request)}
+      </p>
+      <p className="mt-1 text-muted-foreground">
+        You can keep using the app. The bell at the top tells you when it is ready.
+      </p>
+    </div>
+  );
+}
 
+/**
+ * The game's AI review (ADR 0014, ADR 0020). Nothing is requested on page load: the player asks
+ * with **Get an AI review** (or from "Train this game's mistakes"), sees the estimate, and can
+ * leave; the request list in the header announces the result.
+ */
+export default function ReviewPanel({ gameId, analysisStatus }: Props) {
   const reviewQuery = useQuery({
     queryKey: ["review", gameId],
     queryFn: () => fetchReview(gameId),
     enabled: analysisStatus === "done",
-    // Poll while no review exists and one has been requested. TanStack Query does not poll
-    // while the tab is hidden (refetchIntervalInBackground is false).
-    refetchInterval: (q) => (q.state.data === null ? POLLING.JOB_SUMMARY : false),
   });
-
-  // Reviews are generated on demand (ADR 0014): ask once, only while this page is visible.
-  const requestMutation = useMutation({
-    mutationKey: ["review-request", gameId],
-    mutationFn: () => requestReview(gameId),
-  });
-  const { mutate: request, isIdle: notRequested } = requestMutation;
-  const needsReview = analysisStatus === "done" && reviewQuery.isSuccess && reviewQuery.data === null;
-  useEffect(() => {
-    if (visible && needsReview && notRequested) request();
-  }, [visible, needsReview, notRequested, request]);
-
+  const request = useGameReviewRequest(gameId);
+  const ask = useRequestReview(gameId);
+  const regenerate = useRequestReview(gameId, true);
+  const markSeen = useMarkRequestSeen();
   const [confirmRegen, setConfirmRegen] = useState(false);
-  const regenMutation = useMutation({
-    mutationFn: () => regenerateReview(gameId),
-    onSuccess: () => {
-      // Invalidate to start polling again
-      queryClient.setQueryData(["review", gameId], null);
-    },
-  });
+
+  // Reading the finished review here is reading the notification: mark it seen, once.
+  const marked = useRef(new Set<string>());
+  const { mutate: seen } = markSeen;
+  const shownReview = reviewQuery.data;
+  useEffect(() => {
+    if (!request || isOpen(request) || request.status === "FAILED" || !shownReview) return;
+    if (marked.current.has(request.id)) return;
+    marked.current.add(request.id);
+    seen(request.id);
+  }, [request, shownReview, seen]);
 
   if (analysisStatus !== "done") {
     return (
       <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-        Analysis required before a review can be generated.
+        A review can be written once the engine has analyzed this game.
       </div>
     );
   }
@@ -77,33 +87,32 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
   if (reviewQuery.isError) {
     return (
       <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-        Could not load the review.{" "}
-        <button onClick={() => reviewQuery.refetch()} className="underline underline-offset-2">
+        <p>Could not load the review.</p>
+        <Button variant="secondary" size="sm" className="mt-3" onClick={() => reviewQuery.refetch()}>
           Try again
-        </button>
+        </Button>
       </div>
     );
   }
 
   if (!reviewQuery.data) {
-    if (requestMutation.isError) {
-      return (
-        <div className="rounded-lg border p-4 text-sm text-muted-foreground">
-          Could not request a review.{" "}
-          <button onClick={() => request()} className="underline underline-offset-2">
-            Try again
-          </button>
-        </div>
-      );
-    }
+    if (request && isOpen(request)) return <RequestProgress request={request} />;
+    const failed = request?.status === "FAILED" || ask.isError;
     return (
-      <div className="rounded-lg border p-4">
-        <p className="text-sm text-muted-foreground">
-          No review yet.{" "}
-          <span className="animate-pulse">
-            {requestMutation.isSuccess ? "Generating (usually under a minute)…" : "Requesting…"}
-          </span>
-        </p>
+      <div className="rounded-lg border p-4 text-sm">
+        {failed ? (
+          <p className="font-medium text-red-700 dark:text-red-400" role="alert">
+            {ask.isError ? "Could not request a review." : "The review could not be written. The local AI may be offline."}
+          </p>
+        ) : (
+          <p className="text-muted-foreground">
+            The local AI reads the engine&apos;s findings and explains this game in plain English: the key moments, what
+            you did well, and one habit to work on. It takes a minute or two.
+          </p>
+        )}
+        <Button className="mt-3" onClick={() => ask.mutate()} disabled={ask.isPending}>
+          {ask.isPending ? "Requesting…" : failed ? "Try again" : "Get an AI review"}
+        </Button>
       </div>
     );
   }
@@ -129,26 +138,32 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
           variant="ghost"
           size="sm"
           onClick={() => setConfirmRegen(true)}
-          disabled={regenMutation.isPending}
+          disabled={regenerate.isPending || (request != null && isOpen(request))}
           className="text-xs"
         >
-          {regenMutation.isPending ? "Queuing…" : "Regenerate"}
+          {regenerate.isPending ? "Requesting…" : "Regenerate"}
         </Button>
         <ConfirmDialog
           open={confirmRegen}
-          title="Replace this review?"
-          confirmLabel="Replace review"
-          destructive
+          title="Write a new review?"
+          confirmLabel="Write a new review"
           onCancel={() => setConfirmRegen(false)}
           onConfirm={() => {
             setConfirmRegen(false);
-            regenMutation.mutate();
+            regenerate.mutate();
           }}
         >
-          The local model writes a fresh review of this game, which takes a few minutes. The new review replaces
-          the one shown here.
+          The local AI writes a fresh review of this game, which takes a minute or two. The new review is shown here
+          when it is ready; this one is kept in the history.
         </ConfirmDialog>
       </div>
+
+      {request && isOpen(request) && <RequestProgress request={request} />}
+      {request?.status === "FAILED" && request.regenerate && (
+        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          The new review could not be written; this one is unchanged.
+        </p>
+      )}
 
       {rj ? (
         <>

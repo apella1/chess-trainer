@@ -11,6 +11,7 @@ import ThemeSelector from "@/components/ThemeSelector";
 import EvalChart from "@/components/EvalChart";
 import ReviewPanel from "@/components/ReviewPanel";
 import { useMoveNavigation } from "@/hooks/useMoveNavigation";
+import { useRequestReview } from "@/hooks/useReviewRequests";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { usePreferences } from "@/lib/preferences";
 import type { MoveWithEval } from "@/types/games";
@@ -60,6 +61,7 @@ export default function GameDetailPage() {
     setSearchParams(new URLSearchParams(move > 0 ? { ply: String(move) } : {}), { replace: true });
   }, [setSearchParams]);
   const { coordinates } = usePreferences();
+  const { mutate: requestGameReview } = useRequestReview(id ?? "");
 
   const gameQuery = useQuery({
     queryKey: ["game", id],
@@ -202,6 +204,9 @@ export default function GameDetailPage() {
               </span>
               <Link
                 to={`/sessions?game=${game.id}`}
+                // Ask for the review too, so it is ready after practice (ADR 0020). Fire and forget:
+                // navigation never waits on it, and repeats return the same request.
+                onClick={() => requestGameReview()}
                 className={cn(buttonVariants({ size: "md" }), "ml-auto")}
               >
                 🎯 Train this game&apos;s mistakes

@@ -88,9 +88,11 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 - **Logo and home:** inside the app the logo goes to `/sessions`. `/`, `/login`, and `/register`
   send a browser with the sign-in hint to the app (`RedirectIfSignedIn`), without calling the
   API; `RequireAuth` clears a stale hint, so an expired session ends on the sign-in form.
-- **Activity pill** (header): sync, analysis, and review progress plus the failed-job count. It
-  polls `/api/jobs/summary`, and follows the sync this tab started (`src/lib/activeSync.ts`, set by
-  the Games page) from any page. It links to `/status`, or to `#failed-jobs` when jobs failed.
+- **Activity pill** (header): the sync this tab started and the player's review requests
+  ("Writing review", "2 reviews queued"). Engine analysis counts and failed jobs are on the Status
+  page and the Games page's job progress (ADR 0020). It follows the sync (`src/lib/activeSync.ts`, set by
+  the Games page) from any page. It links to `/status`.
+- **Review bell** (header): finished review requests the player has not opened yet (ADR 0020).
 - **Breadcrumbs** on nested views: Games › vs opponent › Move 24.
 
 ## Navigation bridges (AGENTS rule 12)
@@ -138,10 +140,11 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | `ui/ConfirmDialog` | Confirmation modal for destructive or significant actions, on the native `<dialog>` (`hooks/useModal`). Focus starts on Cancel. Never use `window.confirm` or `window.alert` |
 | `RedirectIfSignedIn` | Sends a signed-in browser from `/`, `/login`, `/register` to the app (tested in `RedirectIfSignedIn.test.tsx`) |
 | `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
-| `ReviewPanel`  | LLM review, model/prompt tag, regenerate (asks first in a `ConfirmDialog`: it replaces the review). Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
+| `ReviewPanel`  | LLM review, model/prompt tag, regenerate (asks first in a `ConfirmDialog`; the earlier review is kept). Nothing is requested on load: **Get an AI review** asks, then the panel shows the request's queue position and estimate, writing, failed (Try again), or the review, and marks a finished request seen (ADR 0020; tested in `ReviewPanel.test.tsx`) |
+| `ReviewBell`   | Header notifications for requested reviews: badge of finished, unseen requests; the menu links each to its game (marking it seen), shows running ones, and can dismiss (tested in `ReviewBell.test.tsx`) |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running (Games page) |
 | `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`) |
-| `ActivityPill` | Header indicator for background work and failed jobs (tested in `ActivityPill.test.tsx`) |
+| `ActivityPill` | Header indicator for the player's own work: a sync and their review requests. No engine counts or failed badge (ADR 0020; tested in `ActivityPill.test.tsx`) |
 | `FailedJobs`   | Status page list of failed jobs with `last_error` and Retry (tested in `FailedJobs.test.tsx`) |
 | `Breadcrumbs`  | Trail for nested views (tested in `Breadcrumbs.test.tsx`) |
 | `RequireAuth`  | Gate for signed-in routes (tested in `RequireAuth.test.tsx`) |
@@ -170,11 +173,13 @@ the TypeScript type must be updated.
 ## Polling
 
 All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
-- `JOB_SUMMARY`, 3 s: job progress while anything is pending or running, and a review that is
-  still being generated (not while the tab is hidden).
+- `JOB_SUMMARY`, 3 s: job progress on the Games page while anything is pending or running.
+- `REVIEW_REQUESTS`, 4 s, and `REVIEW_REQUESTS_HIDDEN`, 30 s: the review-request list
+  (`useReviewRequests`, shared by the header and the review panel) while a request is queued or
+  being written, including in a hidden tab, so the notification still arrives (ADR 0020). With
+  nothing open it does not poll.
 - `SYNC_PROGRESS`, 2 s: a running sync.
 - `STATUS_PAGE`, 10 s: the Status page.
-- `ACTIVITY_IDLE`, 30 s: the activity pill while nothing is pending or running.
 - `DUE_REVIEWS`, 60 s: the due-review badge in the sidebar.
 
 ## Dev Proxy

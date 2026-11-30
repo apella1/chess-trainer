@@ -26,7 +26,28 @@ export interface ReviewDto {
   createdAt: string;
 }
 
+/** Mirrors ReviewRequestState: derived from the job and the review (ADR 0020). */
+export type ReviewRequestState = "QUEUED" | "WRITING" | "READY" | "FLAGGED" | "FAILED";
+
+/** Mirrors ReviewRequestDto (GET /api/review-requests, and the request POSTs). */
+export interface ReviewRequest {
+  id: string;
+  gameId: string;
+  opponent: string | null;
+  playedAt: string | null;
+  status: ReviewRequestState;
+  regenerate: boolean;
+  createdAt: string;
+  finishedAt: string | null;
+  /** Jobs ahead (queued) or 0 (writing); null once finished. */
+  queuePosition: number | null;
+  /** Approximate seconds until ready; null once finished. */
+  estimateSeconds: number | null;
+}
+
 /** Mirrors ReviewRequestResponse (POST /api/games/{gameId}/review and /regenerate). */
 export interface ReviewRequestResponse {
   status: "EXISTS" | "QUEUED" | "PENDING";
+  /** Null when the review already exists (EXISTS). */
+  request: ReviewRequest | null;
 }
