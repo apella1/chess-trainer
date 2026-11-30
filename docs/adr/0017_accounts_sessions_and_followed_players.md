@@ -44,10 +44,12 @@ private to its account (ADR 0007: before any public deployment), and schedule jo
 
   Later registrations claim nothing. Every write has a `WHERE` clause and is additive (rule 11).
   A backup is taken before V15 is applied to the live database.
-- **Fair scheduling:** the worker claims the oldest job of the player with the fewest jobs
-  claimed in the current round. In practice that is round-robin across `user_id` within each kind
-  priority (`ROW_NUMBER() OVER (PARTITION BY user_id ...)`), so one player's bulk sync cannot starve
-  another player's single game.
+- **Fair scheduling:** within each kind priority the worker claims the oldest pending job of the
+  player served least recently (the latest `started_at` of that player's jobs of the same priority
+  in the last 24 hours; never served comes first). That is round-robin across `user_id`, so one
+  player's bulk sync cannot starve another player's single game. (The first draft ranked jobs with
+  `ROW_NUMBER() OVER (PARTITION BY user_id ...)` over pending jobs only; that forgets who was just
+  served, so the bulk player's next job wins again. Changed during implementation.)
 - **Public endpoints:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/csrf`,
   and `GET /api/status` (health only, no user data). Everything else under `/api/` returns `401`
   without a session.

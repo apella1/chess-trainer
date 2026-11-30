@@ -33,12 +33,20 @@ UPDATE analysis_jobs
 SET    status = 'running', locked_by = :instance_id, locked_at = now(),
        attempts = attempts + 1, started_at = now()
 WHERE  id = (
-    SELECT id FROM analysis_jobs
-    WHERE  status = 'pending' AND attempts < max_attempts AND created_at <= now()
-      AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')
-    ORDER  BY CASE kind WHEN :k1 THEN 1 WHEN :k2 THEN 2 WHEN :k3 THEN 3 ELSE 4 END,
-              created_at
-    FOR UPDATE SKIP LOCKED
+    WITH pending AS (   -- claimable jobs with their kind priority
+        SELECT id, user_id, created_at, <prio(kind)> AS prio FROM analysis_jobs
+        WHERE  status = 'pending' AND attempts < max_attempts AND created_at <= now()
+          AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')
+    ),
+    served AS (         -- when each player was last served at each priority
+        SELECT user_id, <prio(kind)> AS prio, max(started_at) AS last_served FROM analysis_jobs
+        WHERE  started_at > now() - :fair_share_window GROUP BY 1, 2
+    )
+    SELECT j.id FROM pending h JOIN analysis_jobs j ON j.id = h.id
+    LEFT JOIN served s ON s.user_id = h.user_id AND s.prio = h.prio
+    WHERE  j.status = 'pending'
+    ORDER  BY h.prio, s.last_served NULLS FIRST, h.created_at
+    FOR UPDATE OF j SKIP LOCKED
     LIMIT 1
 )
 RETURNING *;
@@ -54,7 +62,9 @@ RETURNING *;
   Regenerate) and is waiting on the page, so it goes first.
 - Puzzles go next because they are cheap (no engine, no LLM). Each game's puzzles appear right
   after its analysis instead of after the whole backlog.
-- Within a kind, jobs run oldest first. Order is a preference, never a filter: if no job of the
+- Within a kind, players take turns (ADR 0017): the player served least recently goes next
+  (`FAIR_SHARE_WINDOW_SECONDS`, 24 h, bounds the look-back), and each player's jobs run oldest
+  first. One player's bulk sync cannot starve another player's single game. Order is a preference, never a filter: if no job of the
   first kind is pending, the next kind runs.
 - Only review jobs with `"on_demand": true` in the payload are claimed. Review jobs queued
   automatically before ADR 0014 are ignored, and the job summary does not count them as pending.
