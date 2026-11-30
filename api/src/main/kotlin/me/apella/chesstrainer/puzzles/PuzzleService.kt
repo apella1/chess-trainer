@@ -16,10 +16,11 @@ class PuzzleService(
     private val puzzleRepository: PuzzleRepository,
     private val attemptRepository: PuzzleAttemptRepository,
     private val userService: UserService,
+    private val calibrator: DifficultyCalibrator,
     @Lazy private val practiceService: PracticeService,
 ) {
     /**
-     * Get the next unsolved puzzle for a user.
+     * Get the next unsolved puzzle for a user, chosen by difficulty calibration (ADR 0015).
      * Returns null if no more puzzles available.
      */
     fun getNextPuzzle(
@@ -27,10 +28,11 @@ class PuzzleService(
         theme: String? = null,
     ): PuzzleDto? {
         val user = userService.findByUsername(username) ?: return null
-        val pageable =
-            org.springframework.data.domain.PageRequest
-                .of(0, 1)
-        return puzzleRepository.findNextPuzzle(user.id!!, theme, pageable).firstOrNull()?.toDto()
+        val userId = user.id!!
+        return puzzleRepository
+            .findNewCalibrated(userId, calibrator.forUser(userId), limit = 1, types = listOfNotNull(theme))
+            .firstOrNull()
+            ?.toDto()
     }
 
     fun getThemes(username: String): List<String> {

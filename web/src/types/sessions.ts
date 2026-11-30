@@ -5,6 +5,17 @@ export interface BoxCount {
   count: number;
 }
 
+/** Difficulty calibration (ADR 0015); null fields mean "not calibrating yet". */
+export interface Calibration {
+  recentAttempts: number;
+  /** Success rate over the recent window, 0–1. */
+  recentSuccessRate: number | null;
+  /** Mean effective difficulty of the recently attempted puzzles, 0–1. */
+  level: number | null;
+  /** Difficulty new puzzles are ordered toward, 0–1. */
+  targetDifficulty: number | null;
+}
+
 export interface DailyQueueResponse {
   username: string;
   puzzleIds: string[];
@@ -18,6 +29,8 @@ export interface DailyQueueResponse {
   boxes: BoxCount[];
   /** Consecutive UTC days, ending today or yesterday, with a recorded session. */
   streakDays: number;
+  /** Calibration that ordered the new puzzles. */
+  calibration: Calibration;
 }
 
 export interface RecordSessionRequest {

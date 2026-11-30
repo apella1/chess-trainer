@@ -1,10 +1,12 @@
 package me.apella.chesstrainer.practice
 
+import me.apella.chesstrainer.puzzles.CalibrationDto
+import me.apella.chesstrainer.puzzles.DifficultyCalibrator
 import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
+import me.apella.chesstrainer.puzzles.findNewCalibrated
 import me.apella.chesstrainer.puzzles.toDto
 import me.apella.chesstrainer.users.UserService
-import org.springframework.data.domain.PageRequest
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -61,6 +63,7 @@ class PracticeService(
     private val puzzleRepository: PuzzleRepository,
     private val attemptRepository: PuzzleAttemptRepository,
     private val userService: UserService,
+    private val calibrator: DifficultyCalibrator,
 ) {
     /**
      * Get today's practice queue for a user.
@@ -89,6 +92,7 @@ class PracticeService(
                     focusTypes = focusTypes,
                     boxes = (1..MAX_BOX).map { BoxCount(it, 0) },
                     streakDays = 0,
+                    calibration = CalibrationDto(0, null, null, null),
                 )
 
         val userId = user.id!!
@@ -102,12 +106,14 @@ class PracticeService(
         val duePuzzlesById = puzzleRepository.findAllById(duePuzzleIds).associateBy { it.id }
         val duePuzzles = duePuzzleIds.mapNotNull { duePuzzlesById[it] }
 
-        // Fill remaining slots with new puzzles (never attempted)
+        // Fill remaining slots with new puzzles (never attempted), ordered by difficulty
+        // calibration (ADR 0015). Due reviews keep their spaced-repetition order.
+        val calibration = calibrator.forUser(userId)
         val remaining = SESSION_SIZE - duePuzzles.size
         val newPuzzles =
             if (remaining > 0) {
                 puzzleRepository
-                    .findNewPuzzles(userId, anyType, types, PageRequest.of(0, remaining))
+                    .findNewCalibrated(userId, calibration, remaining, focusTypes)
                     .filter { it.id !in duePuzzleIds }
                     .take(remaining)
             } else {
@@ -140,6 +146,7 @@ class PracticeService(
             focusTypes = focusTypes,
             boxes = (1..MAX_BOX).map { BoxCount(it, boxCounts[it] ?: 0) },
             streakDays = practiceStreak(practiceDays, LocalDate.now(ZoneOffset.UTC)),
+            calibration = calibration,
         )
     }
 

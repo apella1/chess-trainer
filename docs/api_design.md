@@ -136,6 +136,8 @@ These counts cover all users.
 - A puzzle can be attempted any number of times. Every attempt is kept, and each one moves the
   schedule. `/next` still offers only puzzles the user has never attempted; re-reviews come from
   `/api/sessions/today`.
+- `/next` chooses among them by the same difficulty calibration as `/api/sessions/today`
+  (ADR 0015).
 
 ### Reviews
 
@@ -179,8 +181,12 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 | GET | `/api/sessions` | `username`, `days` (default 14) | `[PracticeSessionDto]`, newest first |
 
 - `DailyQueueResponse` is `{ username, puzzleIds: [...], puzzles: [PuzzleDto], dueReviews,
-  newPuzzles, focusTypes: [...], boxes: [{ box, count }], streakDays }`. `puzzles` holds the
-  same puzzles as `puzzleIds`, in the same order.
+  newPuzzles, focusTypes: [...], boxes: [{ box, count }], streakDays, calibration }`. `puzzles`
+  holds the same puzzles as `puzzleIds`, in the same order.
+- New puzzles are ordered by difficulty calibration (ADR 0015). `calibration` is
+  `{ recentAttempts, recentSuccessRate, level, targetDifficulty }`, with rates and difficulties
+  between 0 and 1. `targetDifficulty` is null until the user has `CALIBRATION_MIN_ATTEMPTS` (5)
+  attempts, and then new puzzles come newest first. Due reviews are not reordered.
 - A due review is an attempted puzzle whose `due_at` has passed. The call creates box-1 schedule
   rows for the new puzzles it returns. Those stay new, not due, until they are attempted.
 - With `focus`, both due reviews and new puzzles are limited to puzzles tagged with any of the

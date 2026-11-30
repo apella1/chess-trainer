@@ -27,44 +27,43 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
     ): List<String>
 
     /**
-     * Find the next unsolved puzzle for a user, optionally filtered by theme.
-     * Excludes puzzles the user has already attempted.
+     * New (never attempted) puzzles, optionally limited to puzzles whose type is any of [types]
+     * (anyType = true ignores [types]) and to puzzles whose source mistake carries [tag].
+     *
+     * With calibrate = true, they are ordered by distance from [target] using the effective
+     * difficulty of ADR 0015: (prior * k + failures on the type) / (k + attempts on the type).
+     * This must match [effectiveDifficulty]. Ties, and all rows when not calibrating, go newest
+     * first.
      */
     @Query(
         value = """
-            SELECT * FROM puzzles p
-            WHERE p.active = true
-              AND (p.user_id = :userId OR p.user_id IS NULL)
-              AND (:theme IS NULL OR p.themes @> CAST(CONCAT('["', :theme, '"]') AS jsonb))
-              AND p.id NOT IN (
-                SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.user_id = :userId
-              )
-            ORDER BY p.created_at DESC
-        """,
-        nativeQuery = true,
-    )
-    fun findNextPuzzle(
-        @Param("userId") userId: UUID,
-        @Param("theme") theme: String?,
-        pageable: Pageable,
-    ): List<PuzzleEntity>
-
-    /**
-     * New (never attempted) puzzles for the daily queue, optionally limited to puzzles tagged
-     * with any of [types]. Pass anyType = true to ignore [types].
-     */
-    @Query(
-        value = """
-            SELECT * FROM puzzles p
+            WITH type_stats AS (
+                SELECT pa.themes->>0 AS type,
+                       count(*) AS attempts,
+                       count(*) FILTER (WHERE NOT a.solved) AS failures
+                FROM puzzle_attempts a JOIN puzzles pa ON pa.id = a.puzzle_id
+                WHERE a.user_id = :userId
+                GROUP BY pa.themes->>0
+            )
+            SELECT p.* FROM puzzles p
+            LEFT JOIN type_stats ts ON ts.type = p.themes->>0
             WHERE p.active = true
               AND (p.user_id = :userId OR p.user_id IS NULL)
               AND (:anyType = true OR EXISTS (
                 SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
               ))
+              AND (CAST(:tag AS text) IS NULL OR EXISTS (
+                SELECT 1 FROM mistakes m WHERE m.id = p.source_mistake_id AND CAST(:tag AS text) = ANY(m.tags)
+              ))
               AND p.id NOT IN (
                 SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.user_id = :userId
               )
-            ORDER BY p.created_at DESC
+            ORDER BY
+              CASE WHEN :calibrate THEN
+                abs((COALESCE(p.difficulty_prior, :defaultPrior) * :k + COALESCE(ts.failures, 0))
+                    / (:k + COALESCE(ts.attempts, 0)) - :target)
+              END ASC,
+              p.created_at DESC
         """,
         nativeQuery = true,
     )
@@ -72,6 +71,11 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
         @Param("userId") userId: UUID,
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
+        @Param("tag") tag: String?,
+        @Param("calibrate") calibrate: Boolean,
+        @Param("target") target: Double,
+        @Param("k") k: Double,
+        @Param("defaultPrior") defaultPrior: Double,
         pageable: Pageable,
     ): List<PuzzleEntity>
 }

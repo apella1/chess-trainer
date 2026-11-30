@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.practice
 
+import me.apella.chesstrainer.puzzles.CalibrationDto
 import me.apella.chesstrainer.puzzles.PuzzleDto
 import java.time.Instant
 import java.util.UUID
@@ -20,6 +21,8 @@ data class DailyQueueResponse(
     val boxes: List<BoxCount>,
     /** Consecutive UTC days, ending today or yesterday, with a recorded session. */
     val streakDays: Int,
+    /** Difficulty calibration that ordered the new puzzles (ADR 0015). */
+    val calibration: CalibrationDto,
 )
 
 data class BoxCount(
