@@ -11,8 +11,8 @@ import { fetchWeaknesses } from "@/api/stats";
 import { fetchUsers } from "@/api/users";
 import SessionRunner from "@/components/SessionRunner";
 import { STORAGE_KEYS } from "@/lib/brand";
+import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
 import type { PracticeSessionDto } from "@/types/sessions";
-import type { TrendPoint } from "@/types/stats";
 
 const TYPE_LABELS: Record<string, string> = {
   hanging_piece: "Hanging Piece",
@@ -47,24 +47,6 @@ function label(type: string) {
 interface Run {
   id: number;
   focus: string[];
-}
-
-/** Per type: rate in the first and last month with data, and whether it is falling. */
-function trendDirections(trends: TrendPoint[]) {
-  const byType = new Map<string, TrendPoint[]>();
-  for (const t of trends) {
-    if (t.type === "other") continue;
-    byType.set(t.type, [...(byType.get(t.type) ?? []), t]);
-  }
-  return [...byType.entries()]
-    .map(([type, points]) => {
-      const sorted = [...points].sort((a, b) => a.period.localeCompare(b.period));
-      const first = sorted[0];
-      const last = sorted[sorted.length - 1];
-      return { type, first, last, delta: last.ratePerHundred - first.ratePerHundred };
-    })
-    .filter((d) => d.first.period !== d.last.period)
-    .sort((a, b) => a.delta - b.delta);
 }
 
 export default function SessionsPage() {
@@ -167,19 +149,10 @@ export default function SessionsPage() {
     .filter((t) => t !== "other")
     .slice(0, FOCUS_TOP_N);
 
-  // Build trend chart data: one row per period with a key per mistake type
+  // One row per analyzed month; a type missing from a month is a 0 rate there (lib/trends).
   const trends = trendsQuery.data?.trends ?? [];
-  const trendData = (() => {
-    const periods = [...new Set(trends.map((t) => t.period))].sort();
-    return periods.map((period) => {
-      const row: Record<string, string | number> = { period };
-      trends
-        .filter((t) => t.period === period)
-        .forEach((t) => { row[t.type] = t.ratePerHundred; });
-      return row;
-    });
-  })();
-  const trendTypes = [...new Set(trends.map((t) => t.type))].filter((t) => t !== "other");
+  const trendData = trendRows(trends);
+  const chartTypes = trendTypes(trends);
   const directions = trendDirections(trends);
 
   const boxTotal = queue?.boxes.reduce((sum, b) => sum + b.count, 0) ?? 0;
@@ -333,7 +306,7 @@ export default function SessionsPage() {
                   />
                   <Legend formatter={(value) => label(value)} wrapperStyle={{ fontSize: 10 }} />
                   <ReferenceLine y={0} stroke="#e2e8f0" />
-                  {trendTypes.map((type) => (
+                  {chartTypes.map((type) => (
                     <Line
                       key={type}
                       type="monotone"
@@ -342,7 +315,6 @@ export default function SessionsPage() {
                       strokeWidth={2}
                       dot={false}
                       activeDot={{ r: 3 }}
-                      connectNulls
                     />
                   ))}
                 </LineChart>
@@ -355,7 +327,7 @@ export default function SessionsPage() {
                       <span className={d.delta < 0 ? "text-green-600" : d.delta > 0 ? "text-red-600" : "text-muted-foreground"}>
                         {d.delta < 0 ? "↓ falling" : d.delta > 0 ? "↑ rising" : "→ flat"}{" "}
                         <span className="text-muted-foreground">
-                          {d.first.ratePerHundred} → {d.last.ratePerHundred} ({d.first.period} to {d.last.period})
+                          {d.firstRate} → {d.lastRate} ({d.firstPeriod} to {d.lastPeriod})
                         </span>
                       </span>
                     </li>
