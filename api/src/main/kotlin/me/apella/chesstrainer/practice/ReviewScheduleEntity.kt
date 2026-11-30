@@ -36,4 +36,7 @@ class ReviewScheduleEntity(
     /** Consecutive correct answers. */
     @Column(nullable = false)
     var streak: Int = 0,
+    /** The account whose training this is (ADR 0017). Null only for rows not yet claimed. */
+    @Column(name = "account_id")
+    var accountId: UUID? = null,
 )

@@ -38,13 +38,16 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 | V13 | `V13__puzzle_difficulty_prior.sql` | `puzzles.difficulty_prior`, `puzzles.difficulty_version`, index on `difficulty_version` (ADR 0015) |
 | V14 | `V14__fail_stale_review_jobs.sql` | Data only: pending `review_game` jobs without `on_demand` become `failed` (ADR 0016) |
 
-Next migration: **V15**. Name it `V{n}__snake_case_description.sql`.
+| V15 | `V15__accounts_and_sessions.sql` | `accounts`, `account_players`, `SPRING_SESSION`, `SPRING_SESSION_ATTRIBUTES`; nullable `account_id` on the three training tables (ADR 0017) |
+
+Next migration: **V16**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
 ### users (V1)
-One row per chess.com username. A row is created on first sync or PGN upload. Until auth
-ships (Phase 8, ADR 0007), the username is the identity (ADR 0008).
+One row per chess.com **player** (not a login). A row is created on first sync, follow, PGN upload,
+or registration. Game data hangs off the player and is shared by every account that links it
+through `account_players` (ADR 0017). Usernames are stored lowercase.
 
 | Column            | Type        | Notes |
 |-------------------|-------------|-------|
@@ -53,6 +56,42 @@ ships (Phase 8, ADR 0007), the username is the identity (ADR 0008).
 | display_name      | text        | NOT NULL |
 | rating_band       | integer     | Nullable. Approximate rapid rating; not yet populated |
 | created_at        | timestamptz | NOT NULL, default `now()` |
+
+### accounts (V15)
+A person who signs in (ADR 0017). Passwords are BCrypt (strength 12) hashes; never returned by
+the API or logged.
+
+| Column              | Type        | Notes |
+|---------------------|-------------|-------|
+| id                  | uuid PK     | default `gen_random_uuid()` |
+| email               | text        | NOT NULL. Unique case-insensitively (`idx_accounts_email` on `lower(email)`) |
+| password_hash       | text        | NOT NULL |
+| display_name        | text        | NOT NULL |
+| created_at          | timestamptz | NOT NULL, default `now()` |
+| password_changed_at | timestamptz | NOT NULL, default `now()` |
+
+### account_players (V15)
+Which players an account sees: its own (`self`) and the players it studies (`following`).
+
+| Column     | Type        | Notes |
+|------------|-------------|-------|
+| account_id | uuid        | PK part 1 → `accounts.id`, cascade |
+| user_id    | uuid        | PK part 2 → `users.id`, cascade |
+| relation   | text        | NOT NULL, `self` or `following` |
+| created_at | timestamptz | NOT NULL, default `now()` |
+
+Indexes: `(user_id)`; partial unique `(user_id) WHERE relation = 'self'` (a player is `self` for at
+most one account); partial unique `(account_id) WHERE relation = 'self'` (one own player per
+account).
+
+The first account registered claims data from before accounts: every unlinked player becomes
+`following`, and training rows with a null `account_id` are set to it (`AuthService`).
+
+### SPRING_SESSION, SPRING_SESSION_ATTRIBUTES (V15)
+Login sessions, owned by Spring Session JDBC. The DDL is copied verbatim from
+spring-session-jdbc 4.1.1 `schema-postgresql.sql`; Spring's own schema initializer is off
+(`spring.session.jdbc.initialize-schema: never`). Expired sessions are removed by Spring Session's
+cleanup job every 30 minutes.
 
 ### service_heartbeats (V1)
 Upserted by each worker instance every `WORKER_POLL_SECONDS`. Read by `/api/status`.
@@ -234,7 +273,7 @@ Generated from mistakes by the `generate_puzzles` job. Deduplicated by FEN per u
 
 Indexes: `(user_id, active)`, `(difficulty_version)`.
 
-### puzzle_attempts (V6)
+### puzzle_attempts (V6, V15)
 
 | Column       | Type        | Notes |
 |--------------|-------------|-------|
@@ -246,8 +285,10 @@ Indexes: `(user_id, active)`, `(difficulty_version)`.
 | time_ms      | integer     | |
 | hints_used   | integer     | NOT NULL, default 0 |
 | attempted_at | timestamptz | NOT NULL, default `now()` |
+| account_id   | uuid        | Nullable → `accounts.id`, cascade (V15). The account that trained |
 
-Indexes: `(puzzle_id)`, `(user_id, attempted_at DESC)`.
+Indexes: `(puzzle_id)`, `(user_id, attempted_at DESC)`, `(account_id, attempted_at DESC)`.
+Since V15, `user_id` is the training account's own player, not the puzzle's player.
 
 ### game_reviews (V9)
 LLM review per game. Unique per `(game, model, prompt_version)`, so regenerating under a new
@@ -269,8 +310,9 @@ model or prompt keeps history.
 Unique: `(game_id, model, prompt_version)`. Index: `(game_id)`. A regenerate under the same
 model and prompt version overwrites the row in place (`ON CONFLICT ... DO UPDATE`).
 
-### review_schedule (V11)
-Five-box Leitner schedule, one row per `(puzzle, user)`. Box intervals live in `PracticeService`:
+### review_schedule (V11, V15)
+Five-box Leitner schedule, one row per `(puzzle, account)`. New rows set `user_id` to the account's
+own player, so the `(puzzle_id, user_id)` key stays unique per account (ADR 0017). Box intervals live in `PracticeService`:
 box 1 = due now, 2 = 1 day, 3 = 3 days, 4 = 8 days, 5 = 16 days. A failed attempt returns the
 puzzle to box 1.
 
@@ -282,11 +324,13 @@ puzzle to box 1.
 | due_at      | timestamptz | NOT NULL, default `now()` |
 | last_result | boolean     | |
 | streak      | integer     | NOT NULL, default 0 |
+| account_id  | uuid        | Nullable → `accounts.id`, cascade (V15) |
 
-Index: `(user_id, due_at)`.
+Indexes: `(user_id, due_at)`, `(account_id, due_at)`, partial unique `(puzzle_id, account_id)
+WHERE account_id IS NOT NULL`.
 
-### practice_sessions (V11)
-A completed practice session (ADR 0010).
+### practice_sessions (V11, V15)
+A completed practice session (ADR 0010), owned by an account (ADR 0017).
 
 | Column         | Type        | Notes |
 |----------------|-------------|-------|
@@ -298,5 +342,6 @@ A completed practice session (ADR 0010).
 | puzzles_solved | integer     | NOT NULL, default 0 |
 | focus_types    | jsonb       | NOT NULL, default `[]`. Mistake types targeted |
 | duration_ms    | bigint      | |
+| account_id     | uuid        | Nullable → `accounts.id`, cascade (V15) |
 
-Index: `(user_id, started_at DESC)`.
+Indexes: `(user_id, started_at DESC)`, `(account_id, started_at DESC)`.

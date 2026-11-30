@@ -32,4 +32,7 @@ class PracticeSessionEntity(
     var focusTypes: List<String> = emptyList(),
     @Column(name = "duration_ms")
     var durationMs: Long? = null,
+    /** The account whose session this is (ADR 0017). */
+    @Column(name = "account_id")
+    var accountId: UUID? = null,
 )

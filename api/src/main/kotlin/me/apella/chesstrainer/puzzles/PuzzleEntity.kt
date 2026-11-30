@@ -68,4 +68,7 @@ class PuzzleAttemptEntity(
     val hintsUsed: Int = 0,
     @Column(name = "attempted_at", nullable = false)
     val attemptedAt: Instant = Instant.now(),
+    /** The account that made the attempt (ADR 0017). */
+    @Column(name = "account_id")
+    val accountId: UUID? = null,
 )
