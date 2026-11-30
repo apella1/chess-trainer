@@ -109,6 +109,8 @@ def _game(c, uid: str) -> str:
 
 def _job(c, uid: str, kind: str = "analyze_game", created: str = "now()", **cols) -> str:
     jid = str(uuid.uuid4())
+    if kind == "review_game" and "payload" not in cols:
+        cols["payload"] = '{"on_demand": true}'  # as the API queues them (ADR 0014)
     extra = "".join(f", {k}" for k in cols)
     vals = "".join(", %s" for _ in cols)
     c.execute(
@@ -150,23 +152,29 @@ class TestClaim:
         _job(conn, uid, attempts=3, max_attempts=3)
         assert db.claim_job("w") is None
 
-    def test_normal_order_puzzles_then_analysis_then_reviews(self, conn):
+    def test_order_is_requested_reviews_then_puzzles_then_analysis(self, conn):
         uid = _user(conn)
-        review = _job(conn, uid, "review_game", created="now() - interval '3 minutes'")
-        analyze = _job(conn, uid, "analyze_game", created="now() - interval '2 minutes'")
-        puzzles = _job(conn, uid, "generate_puzzles", created="now() - interval '1 minute'")
+        analyze = _job(conn, uid, "analyze_game", created="now() - interval '3 minutes'")
+        puzzles = _job(conn, uid, "generate_puzzles", created="now() - interval '2 minutes'")
+        review = _job(conn, uid, "review_game", created="now() - interval '1 minute'")
 
         order = [str(db.claim_job("w")["id"]) for _ in range(3)]
 
-        assert order == [puzzles, analyze, review]
+        assert order == [review, puzzles, analyze]
 
-    def test_review_slot_takes_the_newest_review_first(self, conn):
+    def test_requested_reviews_run_oldest_first(self, conn):
         uid = _user(conn)
-        _job(conn, uid, "analyze_game", created="now() - interval '9 minutes'")
-        _job(conn, uid, "review_game", created="now() - interval '5 minutes'")
-        newest_review = _job(conn, uid, "review_game", created="now() - interval '1 minute'")
+        oldest = _job(conn, uid, "review_game", created="now() - interval '5 minutes'")
+        _job(conn, uid, "review_game", created="now() - interval '1 minute'")
 
-        assert str(db.claim_job("w", prefer_review=True)["id"]) == newest_review
+        assert str(db.claim_job("w")["id"]) == oldest
+
+    @pytest.mark.parametrize("payload", ['{}', '{"regenerate": true}', '{"on_demand": false}'])
+    def test_reviews_not_requested_on_demand_are_never_claimed(self, conn, payload):
+        """ADR 0014: review jobs queued automatically before on-demand reviews are ignored."""
+        uid = _user(conn)
+        _job(conn, uid, "review_game", payload=payload)
+        assert db.claim_job("w") is None
 
     def test_a_locked_job_is_skipped_not_waited_for(self, conn, admin_url):
         """SKIP LOCKED: a row locked by another transaction is skipped; the next job is claimed."""

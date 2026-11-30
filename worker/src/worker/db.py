@@ -76,18 +76,14 @@ def get_latest_heartbeat(service: str) -> dict[str, Any] | None:
     return dict(row) if row else None
 
 
-# Claim priority by job kind (F21, job_queue.md "Claim order").
-# normal: puzzles are cheap (no engine, no LLM), so they run as soon as their analysis is done;
-#         then analysis; reviews last so Ollama stays mostly idle while Stockfish works.
-# review_slot: used after every REVIEW_EVERY_N_ANALYSES analyses (main.ClaimPolicy) so reviews
-#         keep flowing instead of waiting for the whole analysis backlog.
-CLAIM_KIND_ORDER: dict[str, tuple[str, str, str]] = {
-    "normal": ("generate_puzzles", "analyze_game", "review_game"),
-    "review_slot": ("review_game", "generate_puzzles", "analyze_game"),
-}
+# Claim priority by job kind (job_queue.md "Claim order", ADR 0014).
+# Reviews are on demand: a user is waiting on the game page, so requested reviews go first.
+# Puzzles are cheap (no engine, no LLM), so they run as soon as their analysis is done; then
+# analysis drains the backlog.
+CLAIM_KIND_ORDER: tuple[str, str, str] = ("review_game", "generate_puzzles", "analyze_game")
 
 
-def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] | None:
+def claim_job(instance_id: str) -> dict[str, Any] | None:
     """
     Claim the next pending job using SELECT ... FOR UPDATE SKIP LOCKED.
     Returns the job row or None if no job is available.
@@ -95,11 +91,11 @@ def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] |
     Returns None (rather than raising) if the analysis_jobs table does not exist
     yet — this happens during early phases before the jobs migration has run.
 
-    Kind priority comes from CLAIM_KIND_ORDER ("review_slot" if prefer_review). Within a kind,
-    jobs run oldest first, except reviews, which run newest first so the most recently analyzed
-    games are reviewed before an old backlog.
+    Kind priority comes from CLAIM_KIND_ORDER; within a kind, jobs run oldest first.
+    Only review jobs requested on demand (payload "on_demand": true, ADR 0014) are claimed;
+    review jobs queued automatically before ADR 0014 are ignored.
     """
-    order = CLAIM_KIND_ORDER["review_slot" if prefer_review else "normal"]
+    order = CLAIM_KIND_ORDER
     try:
         with get_conn() as conn:
             row = conn.execute(
@@ -115,6 +111,7 @@ def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] |
                     WHERE  status = 'pending'
                       AND  attempts < max_attempts
                       AND  created_at <= now()  -- retry delay (fail_job) has passed (F18)
+                      AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')  -- ADR 0014
                     ORDER BY
                         CASE kind
                             WHEN %s THEN 1
@@ -122,7 +119,6 @@ def claim_job(instance_id: str, prefer_review: bool = False) -> dict[str, Any] |
                             WHEN %s THEN 3
                             ELSE 4
                         END,
-                        CASE WHEN kind = 'review_game' THEN created_at END DESC NULLS LAST,
                         created_at
                     FOR UPDATE SKIP LOCKED
                     LIMIT 1

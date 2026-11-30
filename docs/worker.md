@@ -111,10 +111,11 @@ The engine name and version are read from the UCI `id name` line on startup and 
 
 ## Resource Constraint
 
-Stockfish analysis and Ollama inference should not run at the same time on a 24 GB machine. The
-claim query orders pending jobs by kind (`analyze_game`, then `generate_puzzles`, then
-`review_game`) and then by `created_at`. Reviews therefore run after the analysis backlog drains.
-With one worker instance, nothing runs concurrently.
+Stockfish analysis and Ollama inference should not run at the same time on a 24 GB machine. With
+one worker instance, jobs run one at a time, so they never do. Reviews are generated only on
+demand (ADR 0014), and the claim order (`review_game`, then `generate_puzzles`, then
+`analyze_game`; see `job_queue.md`) puts a requested review ahead of the analysis backlog, so it
+waits for at most the analysis already running.
 
 ## Testing
 

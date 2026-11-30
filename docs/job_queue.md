@@ -35,8 +35,8 @@ SET    status = 'running', locked_by = :instance_id, locked_at = now(),
 WHERE  id = (
     SELECT id FROM analysis_jobs
     WHERE  status = 'pending' AND attempts < max_attempts AND created_at <= now()
+      AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')
     ORDER  BY CASE kind WHEN :k1 THEN 1 WHEN :k2 THEN 2 WHEN :k3 THEN 3 ELSE 4 END,
-              CASE WHEN kind = 'review_game' THEN created_at END DESC NULLS LAST,
               created_at
     FOR UPDATE SKIP LOCKED
     LIMIT 1
@@ -46,22 +46,20 @@ RETURNING *;
 
 `SKIP LOCKED` means concurrent workers each get a different job, with no contention or deadlocks.
 
-### Claim order (F21)
+### Claim order (ADR 0014)
 
-`k1..k3` come from `db.CLAIM_KIND_ORDER`:
+`k1..k3` come from `db.CLAIM_KIND_ORDER`: `review_game`, `generate_puzzles`, `analyze_game`.
 
-| Mode | Order | When |
-|---|---|---|
-| `normal` | `generate_puzzles`, `analyze_game`, `review_game` | Default |
-| `review_slot` | `review_game`, `generate_puzzles`, `analyze_game` | After every `REVIEW_EVERY_N_ANALYSES` (5, in `main.py`) claimed analyses |
-
-- Puzzles go first because they are cheap (no engine, no LLM). Each game's puzzles appear right
+- Reviews are on demand: a job exists only because a user opened the game (or pressed
+  Regenerate) and is waiting on the page, so it goes first.
+- Puzzles go next because they are cheap (no engine, no LLM). Each game's puzzles appear right
   after its analysis instead of after the whole backlog.
-- Within a kind, jobs run oldest first, except reviews, which run **newest first**. Recently
-  analyzed games are reviewed before an old backlog.
-- The counter (`main.ClaimPolicy`) lives in memory and resets when the worker restarts. Order is a
-  preference, never a filter: if no job of the preferred kind is pending, the next kind runs.
+- Within a kind, jobs run oldest first. Order is a preference, never a filter: if no job of the
+  first kind is pending, the next kind runs.
+- Only review jobs with `"on_demand": true` in the payload are claimed. Review jobs queued
+  automatically before ADR 0014 are ignored, and the job summary does not count them as pending.
 - `created_at <= now()` skips jobs whose retry delay (below) has not passed yet (F18).
+- This replaces the F21 review slot (`main.ClaimPolicy`, `REVIEW_EVERY_N_ANALYSES`), now removed.
 
 ## Reaper
 
@@ -100,7 +98,7 @@ missing handler (`NotImplementedError`) fails immediately and is not retried.
 |-------------------|-------------------------|-----------------------------------------------|
 | analyze_game      | sync / PGN upload       | Runs Stockfish, writes moves, move_evals, mistakes |
 | generate_puzzles  | analyze_game completion | Creates puzzles from qualifying mistakes      |
-| review_game       | analyze_game completion | Builds facts package, calls Ollama, writes review |
+| review_game       | `POST /api/games/{id}/review` or `/review/regenerate`, payload `{"on_demand": true}` (ADR 0014) | Builds facts package, calls Ollama, writes review |
 
 ## Idempotency
 

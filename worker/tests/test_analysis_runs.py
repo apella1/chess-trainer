@@ -74,7 +74,7 @@ def test_new_run_records_classifier_version_and_becomes_current(calls):
     assert calls["create"][0]["classifier_version"] == CLASSIFIER_VERSION
     assert calls["complete"] == [("run-new", "g-1")]
     assert calls["fail"] == []
-    assert calls["enqueue"] == ["generate_puzzles", "review_game"]
+    assert calls["enqueue"] == ["generate_puzzles"]  # reviews are on demand (ADR 0014)
 
 
 def test_failed_analysis_marks_run_and_game_failed(calls):
@@ -92,7 +92,7 @@ def test_same_settings_are_skipped_but_follow_ups_are_ensured(calls):
     analysis.analyze_game({"game_id": "g-1"}, _Engine())
 
     assert calls["create"] == []
-    assert calls["enqueue"] == ["generate_puzzles", "review_game"]
+    assert calls["enqueue"] == ["generate_puzzles"]  # reviews are on demand (ADR 0014)
 
 
 @pytest.mark.parametrize(
