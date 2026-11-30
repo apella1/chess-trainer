@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–5 are complete. Current work is [Phase 6a](docs/plan/phase-6a-practice-sessions.md).
+Phases 0–6a are complete. Current work is [Phase 6b](docs/plan/phase-6b-calibration-drills.md).
 
 | Phase | Highlights |
 |---|---|
@@ -90,7 +90,7 @@ Phases 0–5 are complete. Current work is [Phase 6a](docs/plan/phase-6a-practic
 | 3 Puzzles | Quality-filtered puzzles, click-to-move and drag, hints, restart, attempts persisted |
 | 4 LLM reviews | Facts package → Ollama → validated JSON review; regenerate; model/prompt tag |
 | 5 Weakness profile | Mistake heuristics, ECO book, phases, rate-per-100 ranking, Train Weakness, optional Maia |
-| 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, trends (demo pending) |
+| 6a Practice sessions | Daily and focused sessions on the Train board, Leitner boxes, streak, history, falling/rising trends |
 
 ## Demos
 

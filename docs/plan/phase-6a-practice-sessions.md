@@ -3,8 +3,8 @@
 **Goal:** the user can run a daily practice session over spaced-repetition reviews and new puzzles,
 and see their history and weakness trends.
 **Depends on:** Phases 3 and 5, and the stabilization fixes for F14 and F16 (S6).
-**Status:** in progress. Code complete (2026-11-30): the session runner, focus option, and Sessions
-page are built and tested. The acceptance checks that need a browser are waiting on the owner's demo run.
+**Status:** done (2026-11-30). All acceptance checks pass. The browser demo ran headless (Playwright)
+against an isolated stack seeded from `fixtures/pgn`, not the live database.
 
 ## Deliverables
 - **DB:** V11 `review_schedule` and `practice_sessions` (exists).
@@ -59,8 +59,14 @@ page are built and tested. The acceptance checks that need a browser are waiting
 - [x] Failed puzzles return to box 1. Solved puzzles advance to longer intervals. Both happen
       across repeat attempts. *(`PracticeQueueIntegrationTest`: boxes 1→2→3→4→5→5→1, with
       due-now only in box 1.)*
-- [ ] A session can be started, completed, and recorded with no placeholder UI left (AGENTS rule 14).
+- [x] A session can be started, completed, and recorded with no placeholder UI left (AGENTS rule 14).
+      *(Browser demo: Start Session stays on `/sessions` and runs 4 puzzles with n of N progress
+      and no Try Again. The summary shows 2 of 4 and is saved once. History shows 2/4. Boxes go
+      to 2,2,0,0,0 with 2 due again. A focused session ended early records 1/1 with its focus
+      types. Each session is POSTed exactly once, with no console errors.)*
 - [x] A focused session draws puzzles from the user's top weakness types. *(Integration test.
       Against the live data on 2026-11-30, every puzzle in the focused queue for two accounts
       carried one of that account's top three types.)*
-- [ ] The trend chart shows whether a mistake type's rate is falling across months.
+- [x] The trend chart shows whether a mistake type's rate is falling across months.
+      *(Browser demo: "Hanging Piece ↓ falling 14.29 → 0 (2026-09 to 2026-11)". A type missing
+      from an analyzed month counts as 0; see `lib/trends.test.ts`.)*
