@@ -162,6 +162,25 @@ class TestClaim:
 
         assert order == [review, puzzles, analyze]
 
+    def test_players_take_turns_within_a_kind(self, conn):
+        """ADR 0017: a bulk backlog from one player does not starve another player's game."""
+        bulk = _user(conn)
+        single = _user(conn)
+        bulk_jobs = [_job(conn, bulk, created=f"now() - interval '{10 - i} minutes'") for i in range(3)]
+        lone = _job(conn, single, created="now() - interval '1 minute'")
+
+        order = [str(db.claim_job("w")["id"]) for _ in range(4)]
+
+        assert order == [bulk_jobs[0], lone, bulk_jobs[1], bulk_jobs[2]]
+
+    def test_kind_priority_still_beats_turns(self, conn):
+        a = _user(conn)
+        b = _user(conn)
+        _job(conn, a, "analyze_game", created="now() - interval '9 minutes'")
+        puzzles = _job(conn, b, "generate_puzzles", created="now() - interval '1 minute'")
+
+        assert str(db.claim_job("w")["id"]) == puzzles
+
     def test_requested_reviews_run_oldest_first(self, conn):
         uid = _user(conn)
         oldest = _job(conn, uid, "review_game", created="now() - interval '5 minutes'")

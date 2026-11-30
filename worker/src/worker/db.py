@@ -80,6 +80,9 @@ def get_latest_heartbeat(service: str) -> dict[str, Any] | None:
 # Reviews are on demand: a user is waiting on the game page, so requested reviews go first.
 # Puzzles are cheap (no engine, no LLM), so they run as soon as their analysis is done; then
 # analysis drains the backlog.
+# Fair share looks back this far for when each player was last served (ADR 0017).
+FAIR_SHARE_WINDOW_SECONDS = 24 * 60 * 60
+
 CLAIM_KIND_ORDER: tuple[str, str, str] = ("review_game", "generate_puzzles", "analyze_game")
 
 
@@ -91,7 +94,8 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
     Returns None (rather than raising) if the analysis_jobs table does not exist
     yet — this happens during early phases before the jobs migration has run.
 
-    Kind priority comes from CLAIM_KIND_ORDER; within a kind, jobs run oldest first.
+    Kind priority comes from CLAIM_KIND_ORDER. Within a kind, players take turns (ADR 0017): the
+    player served least recently goes next, and each player's jobs run oldest first.
     Only review jobs requested on demand (payload "on_demand": true, ADR 0014) are claimed;
     review jobs queued automatically before ADR 0014 are ignored.
     """
@@ -107,25 +111,39 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                        attempts   = attempts + 1,
                        started_at = now()
                 WHERE  id = (
-                    SELECT id FROM analysis_jobs
-                    WHERE  status = 'pending'
-                      AND  attempts < max_attempts
-                      AND  created_at <= now()  -- retry delay (fail_job) has passed (F18)
-                      AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')  -- ADR 0014
-                    ORDER BY
-                        CASE kind
-                            WHEN %s THEN 1
-                            WHEN %s THEN 2
-                            WHEN %s THEN 3
-                            ELSE 4
-                        END,
-                        created_at
-                    FOR UPDATE SKIP LOCKED
+                    WITH pending AS (
+                        SELECT id, user_id, created_at,
+                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 ELSE 4 END AS prio
+                        FROM   analysis_jobs
+                        WHERE  status = 'pending'
+                          AND  attempts < max_attempts
+                          AND  created_at <= now()  -- retry delay (fail_job) has passed (F18)
+                          AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')  -- ADR 0014
+                    ),
+                    served AS (
+                        -- When each player was last served at each priority (recent claims only).
+                        SELECT user_id,
+                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 ELSE 4 END AS prio,
+                               max(started_at) AS last_served
+                        FROM   analysis_jobs
+                        WHERE  started_at > now() - make_interval(secs => %s)
+                        GROUP BY 1, 2
+                    )
+                    -- Fair share (ADR 0017): within a priority, the least recently served
+                    -- player goes next, so a bulk sync cannot starve another player's game.
+                    -- A locked job falls through to the next one (SKIP LOCKED).
+                    SELECT j.id
+                    FROM   pending h
+                    JOIN   analysis_jobs j ON j.id = h.id
+                    LEFT JOIN served s ON s.user_id = h.user_id AND s.prio = h.prio
+                    WHERE  j.status = 'pending'  -- rechecked after the row lock
+                    ORDER BY h.prio, s.last_served NULLS FIRST, h.created_at
+                    FOR UPDATE OF j SKIP LOCKED
                     LIMIT 1
                 )
                 RETURNING *
                 """,
-                (instance_id, *order),
+                (instance_id, *order, *order, FAIR_SHARE_WINDOW_SECONDS),
             ).fetchone()
         return dict(row) if row else None
     except psycopg.errors.UndefinedTable:
