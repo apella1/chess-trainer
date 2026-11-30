@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { fetchStatus } from "@/api/status";
+import FailedJobs from "@/components/FailedJobs";
 import { POLLING } from "@/lib/polling";
 import type { OllamaStatus, StatusResponse } from "@/types/status";
 import { APP, PAGES } from "@/lib/brand";
@@ -119,6 +120,8 @@ export default function StatusPage() {
           {POLLING.STATUS_PAGE / 1000}s
         </p>
       )}
+
+      <FailedJobs />
     </div>
   );
 }
