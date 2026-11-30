@@ -5,6 +5,7 @@ import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.games.GameRepository
 import me.apella.chesstrainer.jobs.JobService
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
 @Service
@@ -16,23 +17,37 @@ class ReviewService(
     /**
      * Get the latest review for a game. Returns null if none exists yet.
      */
-    fun getLatestReview(gameId: UUID): ReviewDto? = reviewRepository.findFirstByGameIdOrderByCreatedAtDesc(gameId)?.toDto()
+    fun getLatestReview(gameId: UUID): ReviewDto? = reviewRepository.findLatestWithContent(gameId)?.toDto()
 
     /**
-     * Enqueue a new review_game job for a game.
-     * Idempotent: the worker checks for an existing review and skips if one exists.
+     * On-demand review request (ADR 0014), called when the game page is viewed.
+     * Idempotent: queues a job only if the game has no review and no review job in progress.
      */
-    fun enqueueReview(gameId: UUID): Boolean {
-        val game =
-            gameRepository
-                .findById(gameId)
-                .orElseThrow { NotFoundException("Game $gameId not found") }
-
-        if (game.analysisStatus != "done") {
-            throw ConflictException("Game $gameId has not been analyzed yet")
+    @Transactional
+    fun requestReview(gameId: UUID): ReviewRequestResponse {
+        val game = analyzedGame(gameId)
+        if (reviewRepository.findLatestWithContent(gameId) != null) {
+            return ReviewRequestResponse(ReviewRequestStatus.EXISTS)
         }
-
-        jobService.enqueueReview(game.userId, gameId)
-        return true
+        val queued = jobService.enqueueReview(game.userId, gameId, regenerate = false)
+        return ReviewRequestResponse(if (queued) ReviewRequestStatus.QUEUED else ReviewRequestStatus.PENDING)
     }
+
+    /** Explicitly ask for a new review, even if one exists (the Regenerate button). */
+    @Transactional
+    fun regenerateReview(gameId: UUID): ReviewRequestResponse {
+        val game = analyzedGame(gameId)
+        val queued = jobService.enqueueReview(game.userId, gameId, regenerate = true)
+        return ReviewRequestResponse(if (queued) ReviewRequestStatus.QUEUED else ReviewRequestStatus.PENDING)
+    }
+
+    private fun analyzedGame(gameId: UUID) =
+        gameRepository
+            .findById(gameId)
+            .orElseThrow { NotFoundException("Game $gameId not found") }
+            .also {
+                if (it.analysisStatus != "done") {
+                    throw ConflictException("Game $gameId has not been analyzed yet")
+                }
+            }
 }

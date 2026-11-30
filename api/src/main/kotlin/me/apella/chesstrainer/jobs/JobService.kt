@@ -67,22 +67,23 @@ class JobService(
     }
 
     /**
-     * Enqueue a review_game job. Multiple review jobs are allowed (for regeneration);
-     * the worker skips if a review already exists for the current model+version.
+     * Enqueue an on-demand review_game job (ADR 0014); the worker claims only these.
+     * Returns false, and enqueues nothing, if one is already pending or running for the game.
+     * `regenerate` asks the worker for a new review even if one exists.
      */
     @Transactional
     fun enqueueReview(
         userId: UUID,
         gameId: UUID,
-    ) {
-        val job =
-            JobEntity(
-                userId = userId,
-                gameId = gameId,
-                kind = "review_game",
-                payload = mapOf("regenerate" to true),
-            )
-        jobRepository.save(job)
-        log.info("Enqueued review_game job for game {}", gameId)
+        regenerate: Boolean,
+    ): Boolean {
+        if (jobRepository.hasActiveReviewRequest(gameId)) {
+            return false
+        }
+        val payload = mutableMapOf<String, Any>("on_demand" to true)
+        if (regenerate) payload["regenerate"] = true
+        jobRepository.save(JobEntity(userId = userId, gameId = gameId, kind = "review_game", payload = payload))
+        log.info("Enqueued on-demand review_game job for game {} (regenerate={})", gameId, regenerate)
+        return true
     }
 }

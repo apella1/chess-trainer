@@ -25,3 +25,19 @@ fun ReviewEntity.toDto() =
         validationStatus = validationStatus,
         createdAt = createdAt,
     )
+
+/** Outcome of a review request (ADR 0014). */
+enum class ReviewRequestStatus {
+    /** A review with content already exists; nothing was queued. */
+    EXISTS,
+
+    /** A new on-demand review job was queued. */
+    QUEUED,
+
+    /** A review job for the game is already pending or running; nothing was queued. */
+    PENDING,
+}
+
+data class ReviewRequestResponse(
+    val status: ReviewRequestStatus,
+)

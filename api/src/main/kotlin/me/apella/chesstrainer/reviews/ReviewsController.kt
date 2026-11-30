@@ -34,16 +34,25 @@ class ReviewsController(
     }
 
     /**
-     * POST /api/games/{gameId}/review/regenerate — enqueue a new review job.
-     * Returns 202 Accepted.
+     * POST /api/games/{gameId}/review — request the review on demand (ADR 0014).
+     * 200 with status EXISTS if a review exists; otherwise 202 with QUEUED or PENDING.
+     */
+    @PostMapping
+    fun requestReview(
+        @PathVariable gameId: UUID,
+    ): ResponseEntity<ReviewRequestResponse> = accepted(reviewService.requestReview(gameId))
+
+    /**
+     * POST /api/games/{gameId}/review/regenerate — ask for a new review even if one exists.
+     * 202 with status QUEUED, or PENDING if a review job is already in progress.
      */
     @PostMapping("/regenerate")
     fun regenerateReview(
         @PathVariable gameId: UUID,
-    ): ResponseEntity<Map<String, String>> {
-        reviewService.enqueueReview(gameId)
-        return ResponseEntity
-            .status(HttpStatus.ACCEPTED)
-            .body(mapOf("message" to "Review generation queued for game $gameId"))
-    }
+    ): ResponseEntity<ReviewRequestResponse> = accepted(reviewService.regenerateReview(gameId))
+
+    private fun accepted(response: ReviewRequestResponse) =
+        ResponseEntity
+            .status(if (response.status == ReviewRequestStatus.EXISTS) HttpStatus.OK else HttpStatus.ACCEPTED)
+            .body(response)
 }

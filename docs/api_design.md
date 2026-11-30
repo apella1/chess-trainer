@@ -141,8 +141,13 @@ These counts cover all users.
 
 | Method | Path | Response |
 |---|---|---|
-| GET | `/api/games/{gameId}/review` | `ReviewDto`, or 204 if no review exists yet |
-| POST | `/api/games/{gameId}/review/regenerate` | `202` `{ message }`. Enqueues `review_game` with `{"regenerate": true}`. `409` if the game is not analyzed yet |
+| GET | `/api/games/{gameId}/review` | `ReviewDto` (latest review with content), or 204 if there is none yet. No side effects |
+| POST | `/api/games/{gameId}/review` | Request the review on demand (ADR 0014). `200` `{ status: "EXISTS" }` if a review exists; otherwise `202` `{ status: "QUEUED" }` (enqueued `review_game` with `{"on_demand": true}`) or `202` `{ status: "PENDING" }` (one is already pending or running; nothing enqueued). `409` if the game is not analyzed yet |
+| POST | `/api/games/{gameId}/review/regenerate` | Ask for a new review even if one exists. `202` `{ status: "QUEUED" }` (enqueued with `{"on_demand": true, "regenerate": true}`) or `{ status: "PENDING" }`. `409` if the game is not analyzed yet |
+
+Reviews are generated only through these two POSTs; analysis does not queue them. The web app
+calls the first one from the game page, only while the page is visible. Empty review rows left by
+Ollama outages (F26) count as no review.
 
 `ReviewDto` is `{ id, gameId, model, promptVersion, reviewText, reviewJson, validationStatus,
 createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
