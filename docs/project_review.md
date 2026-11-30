@@ -155,7 +155,8 @@ generated. The only affected data is 42,795 legacy opponent rows in `mistakes`, 
 consumer filters out. The fix also excludes inactive puzzles from the review queue.
 
 **F21. No puzzles or reviews until the whole analysis backlog is done.** (Found during the F14
-audit.)
+audit. The review slot was superseded 2026-11-30 by on-demand reviews, ADR 0014; puzzles still
+run before analysis.)
 - The claim query runs every pending `analyze_game` before any `generate_puzzles` or `review_game`.
 - On 2026-11-29 there were 21,771 pending analyses, against 6,668 done.
 - So the live database had **0 puzzles and 0 reviews**, and none would appear until the entire

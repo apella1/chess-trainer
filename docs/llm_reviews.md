@@ -12,9 +12,11 @@ rated player.
 - No API costs or rate limits.
 - The model can stay loaded between games using Ollama's `keep_alive` parameter, making
   batch processing fast.
-- If the model is unavailable or produces invalid output, the review is stored with
-  `validation_status = flagged` rather than crashing the pipeline. Analysis and puzzles
-  are not blocked by review generation.
+- Reviews are generated on demand, only for games the user opens (ADR 0014), so Ollama time is
+  spent only on reviews someone reads.
+- If the model produces invalid output, the review is stored with `validation_status = flagged`
+  rather than crashing the pipeline. If the model is unreachable, the job is retried (F26).
+  Analysis and puzzles are not blocked by review generation.
 
 ## Model
 

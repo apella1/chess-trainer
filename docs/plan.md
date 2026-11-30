@@ -36,7 +36,8 @@ faster, and they also want to learn the chess software ecosystem by building the
 2. Analyzes every move with Stockfish and converts evaluations into win-probability loss, so
    errors are judged sensibly.
 3. Turns the user's own mistakes into solvable puzzles, with quality filters.
-4. Writes a local-LLM review for every analyzed game and saves it.
+4. Writes a local-LLM review of an analyzed game when the user opens it, and saves it
+   (on demand, ADR 0014).
 5. Classifies mistakes by type and builds a weakness profile from error rates.
 6. Schedules deliberate practice (spaced repetition, targeted sessions) and measures whether
    real-game error rates fall.
@@ -103,10 +104,11 @@ Spring Boot API (:8084) ──── Postgres 16 (:5432) ────  Python wo
    and enqueues one `analyze_game` job per new game.
 2. The worker claims the job, parses the PGN, writes `moves`, runs Stockfish on each position,
    writes `move_evals`, classifies moves, and writes `mistakes`.
-3. On success the worker enqueues `generate_puzzles`, then `review_game`.
+3. On success the worker enqueues `generate_puzzles`.
 4. `generate_puzzles` creates puzzles from qualifying mistakes and missed opportunities.
-5. `review_game` builds the facts package, calls Ollama, validates the JSON, and writes
-   `game_reviews`.
+5. When the user opens an analyzed game, the page calls `POST /api/games/{id}/review`, which
+   enqueues an on-demand `review_game` (ADR 0014). The worker builds the facts package, calls
+   Ollama, validates the JSON, and writes `game_reviews`.
 6. The UI reads results through Spring and polls job progress.
 
 Details: [`architecture_overview.md`](architecture_overview.md), [`job_queue.md`](job_queue.md),
@@ -246,7 +248,7 @@ A phase is complete only when its acceptance checks pass and the app runs end to
   winprob, classify, and puzzle filters. LLM tests use recorded and deliberately broken outputs.
 - **Web:** Vitest and Testing Library.
 - **End to end:** a smoke script runs the full pipeline on a three-game fixture and asserts that
-  each game gets a review. It is planned and not yet written.
+  requesting a review for each game produces one. It is planned and not yet written.
 
 Details and commands: [`testing_strategy.md`](testing_strategy.md).
 
