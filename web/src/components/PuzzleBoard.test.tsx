@@ -27,6 +27,8 @@ const puzzle: PuzzleDto = {
   solutionLength: 1,
   themes: ["hanging_piece", "blunder"],
   source: "own_game",
+  gameId: null,
+  ply: null,
 };
 
 function renderBoard(props: Partial<Parameters<typeof PuzzleBoard>[0]> = {}) {

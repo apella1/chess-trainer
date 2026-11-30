@@ -10,6 +10,10 @@ data class PuzzleDto(
     val solutionLength: Int,
     val themes: List<String>,
     val source: String,
+    /** The game the puzzle came from, or null when it has no source mistake. */
+    val gameId: UUID? = null,
+    /** The ply of the source mistake in that game (1-based), or null. */
+    val ply: Int? = null,
 )
 
 data class AttemptRequest(
@@ -36,14 +40,16 @@ data class PuzzleSolutionDto(
     val solutionUci: List<String>,
 )
 
-fun PuzzleEntity.toDto() =
+fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
     PuzzleDto(
         id = id!!,
         fen = fen,
         sideToMove = sideToMove,
         solutionLength = solutionUci.size,
         themes = themes,
-        source = source,
+        source = this.source,
+        gameId = source?.gameId,
+        ply = source?.ply,
     )
 
 fun PuzzleAttemptEntity.toResponse() =

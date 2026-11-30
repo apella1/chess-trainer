@@ -5,7 +5,7 @@ import me.apella.chesstrainer.puzzles.DifficultyCalibrator
 import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
 import me.apella.chesstrainer.puzzles.findNewCalibrated
-import me.apella.chesstrainer.puzzles.toDto
+import me.apella.chesstrainer.puzzles.toDtos
 import me.apella.chesstrainer.users.UserService
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -74,13 +74,15 @@ class PracticeService(
      *
      * When [focus] is non-empty, both parts are limited to puzzles tagged with any of those
      * mistake types. When [tag] is set, both are limited to puzzles whose source mistake carries
-     * that tag (for example `time_pressure`, for timed drills). Returns puzzles in priority order.
+     * that tag (for example `time_pressure`, for timed drills). When [gameId] is set, both are
+     * limited to puzzles from that game's mistakes. Returns puzzles in priority order.
      */
     @Transactional
     fun getTodayQueue(
         username: String,
         focus: List<String> = emptyList(),
         tag: String? = null,
+        gameId: UUID? = null,
     ): DailyQueueResponse {
         val focusTypes = focus.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val focusTag = tag?.trim()?.takeIf { it.isNotEmpty() }
@@ -94,6 +96,7 @@ class PracticeService(
                     newPuzzles = 0,
                     focusTypes = focusTypes,
                     tag = focusTag,
+                    gameId = gameId,
                     boxes = (1..MAX_BOX).map { BoxCount(it, 0) },
                     streakDays = 0,
                     calibration = CalibrationDto(0, null, null, null),
@@ -105,7 +108,7 @@ class PracticeService(
         val types = focusTypes.ifEmpty { listOf("") }
 
         // Due reviews
-        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types, focusTag)
+        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types, focusTag, gameId)
         val duePuzzleIds = dueReviews.map { it.puzzleId }
         val duePuzzlesById = puzzleRepository.findAllById(duePuzzleIds).associateBy { it.id }
         val duePuzzles = duePuzzleIds.mapNotNull { duePuzzlesById[it] }
@@ -117,7 +120,7 @@ class PracticeService(
         val newPuzzles =
             if (remaining > 0) {
                 puzzleRepository
-                    .findNewCalibrated(userId, calibration, remaining, focusTypes, focusTag)
+                    .findNewCalibrated(userId, calibration, remaining, focusTypes, focusTag, gameId)
                     .filter { it.id !in duePuzzleIds }
                     .take(remaining)
             } else {
@@ -144,11 +147,12 @@ class PracticeService(
         return DailyQueueResponse(
             username = username,
             puzzleIds = puzzles.mapNotNull { it.id },
-            puzzles = puzzles.map { it.toDto() },
+            puzzles = puzzleRepository.toDtos(puzzles),
             dueReviews = duePuzzles.size,
             newPuzzles = newPuzzles.size,
             focusTypes = focusTypes,
             tag = focusTag,
+            gameId = gameId,
             boxes = (1..MAX_BOX).map { BoxCount(it, boxCounts[it] ?: 0) },
             streakDays = practiceStreak(practiceDays, LocalDate.now(ZoneOffset.UTC)),
             calibration = calibration,

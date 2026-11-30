@@ -130,6 +130,7 @@ fun PuzzleRepository.findNewCalibrated(
     limit: Int,
     types: List<String> = emptyList(),
     tag: String? = null,
+    gameId: UUID? = null,
 ): List<PuzzleEntity> =
     findNewPuzzles(
         userId = userId,
@@ -137,6 +138,7 @@ fun PuzzleRepository.findNewCalibrated(
         // An empty IN () list is invalid SQL; the placeholder is ignored when anyType is true.
         types = types.ifEmpty { listOf("") },
         tag = tag,
+        gameId = gameId,
         calibrate = calibration.targetDifficulty != null,
         target = calibration.targetDifficulty ?: 0.0,
         k = BLEND_PSEUDO_ATTEMPTS,

@@ -26,6 +26,9 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
               AND (CAST(:tag AS text) IS NULL OR EXISTS (
                 SELECT 1 FROM mistakes m WHERE m.id = p.source_mistake_id AND CAST(:tag AS text) = ANY(m.tags)
               ))
+              AND (CAST(:gameId AS uuid) IS NULL OR EXISTS (
+                SELECT 1 FROM mistakes mg WHERE mg.id = p.source_mistake_id AND mg.game_id = CAST(:gameId AS uuid)
+              ))
             ORDER BY rs.box ASC, rs.due_at ASC
             LIMIT :limit
         """,
@@ -37,6 +40,7 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
         @Param("tag") tag: String?,
+        @Param("gameId") gameId: UUID?,
     ): List<ReviewScheduleEntity>
 
     /** Attempted, active puzzles per Leitner box. Boxes with no puzzles are absent. */

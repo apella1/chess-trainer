@@ -31,8 +31,8 @@ class PuzzleService(
         val userId = user.id!!
         return puzzleRepository
             .findNewCalibrated(userId, calibrator.forUser(userId), limit = 1, types = listOfNotNull(theme))
+            .let { puzzleRepository.toDtos(it) }
             .firstOrNull()
-            ?.toDto()
     }
 
     fun getThemes(username: String): List<String> {

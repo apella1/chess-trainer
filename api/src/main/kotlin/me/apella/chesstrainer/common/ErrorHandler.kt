@@ -6,6 +6,7 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
 import java.time.Instant
 
 data class ApiError(
@@ -67,6 +68,21 @@ class GlobalExceptionHandler {
                 status = 400,
                 error = "Bad Request",
                 message = ex.message ?: "Invalid request",
+                path = request.requestURI,
+            ),
+        )
+
+    /** A path or query parameter that cannot be converted, for example a malformed UUID. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleTypeMismatch(
+        ex: MethodArgumentTypeMismatchException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.BAD_REQUEST).body(
+            ApiError(
+                status = 400,
+                error = "Bad Request",
+                message = "Invalid value for parameter '${ex.name}'",
                 path = request.requestURI,
             ),
         )

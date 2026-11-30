@@ -38,7 +38,7 @@ const api = vi.mocked(sessionsApi);
 
 const puzzle = (id: string): PuzzleDto => ({
   id, fen: "8/8/8/8/8/8/8/K6k w - - 0 1", sideToMove: "white", solutionLength: 1,
-  themes: ["missed_fork", "blunder"], source: "own_game",
+  themes: ["missed_fork", "blunder"], source: "own_game", gameId: null, ply: null,
 });
 
 function renderRunner(props: Partial<Parameters<typeof SessionRunner>[0]> = {}) {

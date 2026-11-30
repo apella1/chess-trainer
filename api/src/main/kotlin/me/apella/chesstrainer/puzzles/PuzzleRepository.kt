@@ -27,6 +27,25 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
     ): List<String>
 
     /**
+     * Where each puzzle came from: the game and the ply of the source mistake. Puzzles with no
+     * source mistake are absent.
+     */
+    @Query(
+        value = """
+            SELECT p.id AS puzzleId, m.game_id AS gameId, mv.ply AS ply
+            FROM puzzles p
+            JOIN mistakes m ON m.id = p.source_mistake_id
+            JOIN move_evals me ON me.id = m.move_eval_id
+            JOIN moves mv ON mv.id = me.move_id
+            WHERE p.id IN (:ids)
+        """,
+        nativeQuery = true,
+    )
+    fun findSources(
+        @Param("ids") ids: Collection<UUID>,
+    ): List<PuzzleSourceRow>
+
+    /**
      * New (never attempted) puzzles, optionally limited to puzzles whose type is any of [types]
      * (anyType = true ignores [types]) and to puzzles whose source mistake carries [tag].
      *
@@ -55,6 +74,9 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
               AND (CAST(:tag AS text) IS NULL OR EXISTS (
                 SELECT 1 FROM mistakes m WHERE m.id = p.source_mistake_id AND CAST(:tag AS text) = ANY(m.tags)
               ))
+              AND (CAST(:gameId AS uuid) IS NULL OR EXISTS (
+                SELECT 1 FROM mistakes mg WHERE mg.id = p.source_mistake_id AND mg.game_id = CAST(:gameId AS uuid)
+              ))
               AND p.id NOT IN (
                 SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.user_id = :userId
               )
@@ -72,12 +94,26 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
         @Param("tag") tag: String?,
+        @Param("gameId") gameId: UUID?,
         @Param("calibrate") calibrate: Boolean,
         @Param("target") target: Double,
         @Param("k") k: Double,
         @Param("defaultPrior") defaultPrior: Double,
         pageable: Pageable,
     ): List<PuzzleEntity>
+}
+
+interface PuzzleSourceRow {
+    val puzzleId: UUID
+    val gameId: UUID
+    val ply: Int
+}
+
+/** Puzzles as DTOs, each with its source game and ply when it has one. */
+fun PuzzleRepository.toDtos(puzzles: List<PuzzleEntity>): List<PuzzleDto> {
+    val ids = puzzles.mapNotNull { it.id }
+    val sources = if (ids.isEmpty()) emptyMap() else findSources(ids).associateBy { it.puzzleId }
+    return puzzles.map { it.toDto(sources[it.id]) }
 }
 
 @Repository

@@ -5,6 +5,10 @@ export interface PuzzleDto {
   solutionLength: number;
   themes: string[];
   source: string;
+  /** The game the puzzle came from, or null when it has no source mistake. */
+  gameId: string | null;
+  /** The ply of the source mistake in that game (1-based), or null. */
+  ply: number | null;
 }
 
 export interface AttemptRequest {

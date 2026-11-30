@@ -8,6 +8,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
 
 /**
  * Thin HTTP layer. All business logic is in PracticeService.
@@ -18,7 +19,7 @@ class PracticeController(
     private val practiceService: PracticeService,
 ) {
     /**
-     * GET /api/sessions/today?username=...&focus=type1,type2&tag=time_pressure
+     * GET /api/sessions/today?username=...&focus=type1,type2&tag=time_pressure&gameId=...
      * Returns today's practice queue: due reviews + new puzzles up to SESSION_SIZE, optionally
      * limited to the given mistake types.
      */
@@ -27,7 +28,8 @@ class PracticeController(
         @RequestParam username: String,
         @RequestParam(required = false) focus: List<String>?,
         @RequestParam(required = false) tag: String?,
-    ): DailyQueueResponse = practiceService.getTodayQueue(username, focus.orEmpty(), tag)
+        @RequestParam(required = false) gameId: UUID?,
+    ): DailyQueueResponse = practiceService.getTodayQueue(username, focus.orEmpty(), tag, gameId)
 
     /**
      * POST /api/sessions?username=...
