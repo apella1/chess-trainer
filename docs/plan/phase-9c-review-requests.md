@@ -28,6 +28,9 @@ which mean little to a player now that reviews are the visible background work.
 - **Header (web):** remove the "Analyzing N" count and the failed-jobs badge from the header pill
   (2.4). The pill shows only the player's pending review requests. Engine and job health stay on
   the Status page.
+- **Review history (A10):** regenerating keeps the previous review as a versioned row instead of
+  overwriting it (AGENTS rule 11); the ADR decides the key.
+- **Demo data (A12):** a fixture game whose mistake yields a qualifying puzzle.
 - **States:** requested, queued (with estimate), writing, ready, flagged (validation failed,
   shown with the existing notice), failed (with retry).
 

@@ -221,7 +221,7 @@ Environment variables are listed in `.env.example` (the owner). Setup and comman
 A phase is complete only when its acceptance checks pass and the app runs end to end from
 `docker compose up`. Every phase file uses the template in `project_review.md` §6.
 
-**Stabilization:** workstreams S1–S6 (done) and S7 (open, the current work) in
+**Stabilization:** workstreams S1–S7 (all done) in
 [`project_review.md`](project_review.md) §4. The owner's 2026-11-30 improvement request is
 inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 
@@ -240,7 +240,7 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
 | 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | Done |
 | 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Deferred (owner, 2026-11-30) |
-| 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Planned (after S7) |
+| 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Planned (next) |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Planned (after 9c) |
 | 10b | [AI coach and integrated analysis](plan/phase-10b-ai-coach.md) | Planned |
 | 10c | [Training ground](plan/phase-10c-training-ground.md) | Planned |

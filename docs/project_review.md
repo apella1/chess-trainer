@@ -503,29 +503,33 @@ In priority order. Fixes that touch live data use additive migrations and take a
 **Accept when:** each fix has a test that fails before the fix and passes after it, and the live
 database survives every migration intact (backup taken, row counts checked).
 
-### S7. UX defects and shared components — OPEN (2026-11-30, owner feedback)
+### S7. UX defects and shared components — DONE (2026-11-30)
 
 From the owner's feedback after Phase 9; inventory and history in
 [`improvement_plan.md`](improvement_plan.md). Web only: no tables, endpoints, or job kinds.
 
 1. **1.1 / A2: "Home" looks like a sign-out.** The app logo links to `/`, the public landing
    page, which shows Sign in / Get started. Signed in, the logo goes to `/sessions`; `/`, `/login`,
-   and `/register` redirect a signed-in user to the app (using `/api/auth/me`, never the
-   localStorage hint alone). The session is only lost on expiry or sign-out.
+   and `/register` redirect a signed-in browser to the app. As built, the redirect reads the local
+   sign-in hint, because a public page may not call the API (AGENTS rule 15); `RequireAuth` then
+   checks `/api/auth/me` and clears a stale hint, so an expired session ends on the sign-in form
+   without a loop. The session is only lost on expiry (14 days) or sign-out.
 2. **1.5: hints show only the piece.** `PuzzleBoard` highlights the from-square only, in Train,
    sessions, and drills. (A server-side hint that keeps the move out of the browser, A1, is
    Phase 10b.)
 3. **1.2 / A7 / A8: keyboard move navigation.** One hook, used by the game view and the landing
    replay: ←/→ previous/next move, ↑/↓ first/last. Ignored while typing in a field or when a
    modifier is held; the shortcut list in the help dialog is updated.
-4. **1.3 / A3: app dialogs.** A shared confirm dialog on the Radix primitive already in the BOM
-   (an installed dependency, called out in the report). Replaces `window.confirm` for unfollow
-   and is used for every destructive action (sign out of all sessions, regenerate review if it
-   replaces visible text).
+4. **1.3 / A3: app dialogs.** A shared `ConfirmDialog` on the native `<dialog>` the app already
+   uses (`useModal`, moved to `hooks/`), so no new dependency. Replaces `window.confirm` for
+   unfollow and asks before regenerating a review, which replaces the visible one (finding A10).
+   Sign-out is not confirmed: it loses nothing.
 5. **1.4 / A3: one button hierarchy.** Shared `Button` variants (primary, secondary, ghost,
    destructive) and sizes; each view has at most one primary action. Replaces the 8 hand-written
    primary-button class strings.
 6. **A4:** correct the eval chart legend direction.
+
+**Result:** done 2026-11-30; see the history in [`improvement_plan.md`](improvement_plan.md).
 
 **Accept when:** each defect has a test that fails before the fix; no `window.confirm` or
 `window.alert` remains; every primary action uses the shared `Button`; `make test`, `make lint`,

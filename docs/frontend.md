@@ -81,6 +81,13 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
   without a new dependency.
 - **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `w`, `p`, `h` or `,` (Sessions, Games, Train,
   Weaknesses, Players, Status, Settings). `?` lists them. Ignored while typing or with a modifier key.
+- **Move keys** (`useMoveNavigation`, every game view): ← / → previous and next move, ↑ / ↓ first
+  and last. Window-wide in the game view; on the landing page only while the sample replay has
+  focus, so ↑ / ↓ keep scrolling the page. Ignored while typing, with a modifier, or while a modal
+  is open.
+- **Logo and home:** inside the app the logo goes to `/sessions`. `/`, `/login`, and `/register`
+  send a browser with the sign-in hint to the app (`RedirectIfSignedIn`), without calling the
+  API; `RequireAuth` clears a stale hint, so an expired session ends on the sign-in form.
 - **Activity pill** (header): sync, analysis, and review progress plus the failed-job count. It
   polls `/api/jobs/summary`, and follows the sync this tab started (`src/lib/activeSync.ts`, set by
   the Games page) from any page. It links to `/status`, or to `#failed-jobs` when jobs failed.
@@ -127,8 +134,11 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | Component      | Purpose                                                     |
 |----------------|-------------------------------------------------------------|
 | `PageShell`    | Common page layout                                          |
+| `ui/Button`, `ui/buttonVariants` | The one button hierarchy (S7): `primary` (at most one per view), `secondary`, `ghost`, `destructive`; sizes `sm`, `md`, `lg`, `icon`. Links styled as buttons use `buttonVariants(...)` |
+| `ui/ConfirmDialog` | Confirmation modal for destructive or significant actions, on the native `<dialog>` (`hooks/useModal`). Focus starts on Cancel. Never use `window.confirm` or `window.alert` |
+| `RedirectIfSignedIn` | Sends a signed-in browser from `/`, `/login`, `/register` to the app (tested in `RedirectIfSignedIn.test.tsx`) |
 | `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
-| `ReviewPanel`  | LLM review, model/prompt tag, regenerate. Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
+| `ReviewPanel`  | LLM review, model/prompt tag, regenerate (asks first in a `ConfirmDialog`: it replaces the review). Requests the review on demand (`POST /review`) once, only while the page is visible (`usePageVisible`, ADR 0014); tested in `ReviewPanel.test.tsx` |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running (Games page) |
 | `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`) |
 | `ActivityPill` | Header indicator for background work and failed jobs (tested in `ActivityPill.test.tsx`) |
@@ -184,4 +194,6 @@ The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and
 - No inline styles. Tailwind utilities only.
 - Accessible by default. No shadcn/Radix components are installed yet. Interactive controls use
   native elements with the right roles (`<dialog>` for the drawer and dialogs, `role="switch"`
-  for settings toggles).
+  for settings toggles). Buttons and confirmations use the shared `ui/` components; the variants
+  are built with `class-variance-authority`, already a dependency.
+- Hints mark only the square of the piece to move, never the destination (S7).

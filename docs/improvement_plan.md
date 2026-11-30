@@ -35,11 +35,11 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 
 | ID | Item | Type | Severity | Complexity | Depends on | Unit | Status |
 |---|---|---|---|---|---|---|---|
-| 1.1 | Going "home" seems to sign you out | Bug (UX) | High | S | — | S7 | Pending |
-| 1.2 | Arrow keys: ←/→ previous/next move, ↑/↓ first/last move, in every game view | Bug (UX) | Medium | S | — | S7 | Pending |
-| 1.3 | App modals instead of browser confirms (unfollow and any other destructive action) | Improvement | Medium | M | Dialog primitive (Radix, already in the BOM) | S7 | Pending |
-| 1.4 | Prominent, consistent calls to action (one button hierarchy) | Improvement | Medium | M | — | S7 | Pending |
-| 1.5 | Hints reveal only the piece to move, never the destination | Bug | High | S | — | S7 | Pending |
+| 1.1 | Going "home" seems to sign you out | Bug (UX) | High | S | — | S7 | Done (S7) |
+| 1.2 | Arrow keys: ←/→ previous/next move, ↑/↓ first/last move, in every game view | Bug (UX) | Medium | S | — | S7 | Done (S7) |
+| 1.3 | App modals instead of browser confirms (unfollow and any other destructive action) | Improvement | Medium | M | Dialog primitive (Radix, already in the BOM) | S7 | Done (S7) |
+| 1.4 | Prominent, consistent calls to action (one button hierarchy) | Improvement | Medium | M | — | S7 | Done (S7) |
+| 1.5 | Hints reveal only the piece to move, never the destination | Bug | High | S | — | S7 | Done (S7) |
 | 2.1 | Reviews start only when requested, show an estimate, keep running in the background, and notify on completion | Feature change | Medium | L | S7 (components) | 9c | Pending |
 | 2.2 | AI conversations about puzzles, practice positions, and reviews, persisted per puzzle and per game | Feature | Medium | XL | 9c | 10b | Pending |
 | 2.3 | Analysis integrated into the game view; explanations of why (threats, ideas, why alternatives fail) | Feature | Medium | XL | 10b's grounding | 10b | Pending |
@@ -54,14 +54,17 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 
 | ID | Finding | Severity | Unit | Status |
 |---|---|---|---|---|
-| A1 | The hint fetches the full solution to the browser (`PuzzleBoard.handleHint` calls `fetchPuzzleSolution`), so dev tools reveal it. With 1.5 the board shows only the piece; a server-side hint that never sends the move is decided in 10b (new endpoint, ADR). | Low | S7 (UI), 10b (endpoint) | Pending |
-| A2 | 1.1's cause: the app's logo links to `/`, the public landing page, which looks signed out (before Phase 9 it offered only "Create an account" and "Sign in"). The session itself is intact. `/login` and `/register` also show their forms to a signed-in browser. | High | S7 | Pending |
-| A3 | No shared button or dialog components: 8 different primary-button class strings in 14 files. Radix is in the BOM but not installed (`frontend.md`). | Medium | S7 | Pending |
-| A4 | The eval chart legend ("White winning ←, → Black winning") points the wrong way (Phase 9 follow-up). | Low | S7 | Pending |
+| A1 | The hint fetches the full solution to the browser (`PuzzleBoard.handleHint` calls `fetchPuzzleSolution`), so dev tools reveal it. With 1.5 the board shows only the piece; a server-side hint that never sends the move is decided in 10b (new endpoint, ADR). | Low | S7 (UI), 10b (endpoint) | UI done (S7); endpoint pending (10b) |
+| A2 | 1.1's cause: the app's logo links to `/`, the public landing page, which looks signed out (before Phase 9 it offered only "Create an account" and "Sign in"). The session itself is intact. `/login` and `/register` also show their forms to a signed-in browser. | High | S7 | Done (S7) |
+| A3 | No shared button or dialog components: 8 different primary-button class strings in 14 files. Radix is in the BOM but not installed (`frontend.md`). | Medium | S7 | Done (S7) |
+| A4 | The eval chart legend ("White winning ←, → Black winning") points the wrong way (Phase 9 follow-up). | Low | S7 | Done (S7) |
 | A5 | Puzzles whose source move is no longer an error under classifier `6`/`7` are still served (Phase 8b follow-up). Retiring them must be versioned (AGENTS rule 11). | Medium | 10c | Pending |
 | A6 | Review polling stops while the tab is hidden (ADR 0014). That conflicts with "keep running in the background and notify" (2.1). | Medium | 9c | Pending |
-| A7 | ↑/↓ scroll the page by default. 1.2 must not steal them while the user is typing or scrolling a list; the handler must be scoped. | Low | S7 | Pending |
-| A8 | The landing page's sample replay has no keyboard navigation (same pattern as 1.2). | Low | S7 | Pending |
+| A7 | ↑/↓ scroll the page by default. 1.2 must not steal them while the user is typing or scrolling a list; the handler must be scoped. | Low | S7 | Done (S7) |
+| A8 | The landing page's sample replay has no keyboard navigation (same pattern as 1.2). | Low | S7 | Done (S7) |
+| A10 | Regenerating a review with the same model and prompt version replaces the stored review (`db.insert_review`, `ON CONFLICT ... DO UPDATE`), so the earlier text is lost. That conflicts with AGENTS rule 11 (re-derived data keeps history). S7 makes the UI say so and confirm first; keeping history needs a versioned row (additive migration, ADR). | Medium | 9c | Pending |
+| A11 | Arrow presses that arrived before a re-render were lost: `setSearchParams` gives its updater the last render's URL. Found by the S7 browser check. | Medium | S7 | Done (S7) |
+| A12 | The fixture games produce no puzzles that pass the puzzle filters, so browser checks of Train must seed one (Phase 9 hit the same limit). A fixture game with a qualifying puzzle would make cold-start demos complete. | Low | 9c | Pending |
 | A9 | Phase 12d (LLM puzzle hints) overlaps 2.2; Phase 12a (Lichess puzzles, CC0) is the natural source for 3.4's themes. Both moved. | — | 10b, 10c | Done (docs) |
 
 ## 3. Progress
@@ -71,8 +74,8 @@ inventory rows above and add a history entry below for every change in status.
 
 | Unit | Status | Blocked on |
 |---|---|---|
-| S7 | Pending (next) | — |
-| 9c | Pending | S7 |
+| S7 | Done (2026-11-30) | — |
+| 9c | Pending (next) | ADR for requests and notifications (owner approval) |
 | 10 | Pending | S7, 9c |
 | 10b | Pending | 10; owner decisions listed in the phase file |
 | 10c | Pending | 10b; owner decisions on content sources |
@@ -83,6 +86,21 @@ inventory rows above and add a history entry below for every change in status.
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-11-30 — S7 done** (`cdde568`, `17e41c8`, docs in the following commit).
+  - 1.1: the logo goes to `/sessions`; `RedirectIfSignedIn` sends a signed-in browser from `/`,
+    `/login`, and `/register` to the app using the local hint only (rule 15), and `RequireAuth`
+    clears a stale hint so an expired session ends on the sign-in form.
+  - 1.2: `useMoveNavigation` (←/→, ↑/↓) in the game view, and in the landing replay only while it
+    has focus. The browser check found lost presses (A11), fixed with a ref.
+  - 1.3: `ui/ConfirmDialog` on the native `<dialog>` (`hooks/useModal`, moved out of `AppShell`):
+    unfollow, and regenerate review (which replaces the review, finding A10).
+  - 1.4: `ui/Button` and `buttonVariants` (primary, secondary, ghost, destructive; sm, md, lg) replace
+    the hand-written button classes in 15 files; error-state retries became buttons.
+  - 1.5: hints mark only the piece's square.
+  - A4: the eval legend reads "Above 50%: White is winning".
+  - Decisions: no Radix dependency (the native dialog already gives focus trapping, Escape, and an
+    inert background); the redirect trusts the hint and lets `RequireAuth` verify, instead of
+    calling `/api/auth/me` from public pages.
 - **2026-11-30 — Triage (docs only).** The request was inventoried and mapped to S7, 9c, 10, 10b,
   10c, and 11 (section 1). Phase 10 was amended (depends on S7 and 9c), Phase 11 gained
   recommendations (3.3), Phase 12a and 12d were moved into 10c and 10b, and new phase files were
@@ -99,3 +117,4 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| S7 | Unit: 10 new web tests (redirect ×6, hint, unfollow dialog ×2, regenerate dialog, arrow keys ×4 including fast presses, logo, shortcut help, landing replay); 10 of them fail with the fixes reverted. `make test` (API, worker 223 + 35 DB, web 85) and `make lint` pass. Browser, cold clean-clone stack: 21 checks covering logo, `/`, `/login`, `/register` redirects, reload, arrow keys, hint, unfollow modal (focus on Cancel, Escape cancels), sign-out, stale hint, legend, and console errors; all pass after fix A11. | The redirect tests pass without `App.tsx` wiring (they mount the component); the wiring is covered by the browser check only. Touch devices not tested. |
