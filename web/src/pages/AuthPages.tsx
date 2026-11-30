@@ -2,8 +2,10 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { login, register } from "@/api/auth";
+import { startSync } from "@/api/sync";
 import { ME_QUERY_KEY, selectPlayer } from "@/hooks/usePlayer";
 import { APP } from "@/lib/brand";
+import { setActiveSyncId } from "@/lib/activeSync";
 import { safeNext } from "@/lib/auth";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS, type Me } from "@/types/auth";
 
@@ -99,7 +101,18 @@ export function RegisterPage() {
   const [displayName, setDisplayName] = useState("");
   const [params] = useSearchParams();
   const onSignedIn = useSignedIn();
-  const mutation = useMutation({ mutationFn: register, onSuccess: onSignedIn });
+  const mutation = useMutation({
+    mutationFn: register,
+    onSuccess: (me) => {
+      // A new player has no games yet: start importing them right away. The header pill shows
+      // the progress; if chess.com is unreachable, Games offers "Sync new games" again.
+      const self = me.players.find((p) => p.relation === "self");
+      if (self && self.gameCount === 0) {
+        startSync(self.username).then((res) => setActiveSyncId(res.syncId)).catch(() => undefined);
+      }
+      onSignedIn(me);
+    },
+  });
 
   const tooLong = new TextEncoder().encode(password).length > PASSWORD_MAX_BYTES;
   const submit = (e: FormEvent) => {

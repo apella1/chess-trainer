@@ -1,13 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { LoginPage, RegisterPage } from "@/pages/AuthPages";
 import * as authApi from "@/api/auth";
 import { HttpError } from "@/api/http";
+import * as syncApi from "@/api/sync";
 
 vi.mock("@/api/auth", () => ({ login: vi.fn(), register: vi.fn() }));
+vi.mock("@/api/sync", () => ({ startSync: vi.fn() }));
 const auth = vi.mocked(authApi);
+const sync = vi.mocked(syncApi);
 
 const me = { email: "a@example.com", displayName: "A", players: [] };
 
@@ -53,8 +56,12 @@ describe("sign-in and registration", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("Invalid email or password");
   });
 
-  it("registers with the user's own chess.com username", async () => {
-    auth.register.mockResolvedValue(me);
+  it("registers with the user's own chess.com username and starts importing their games", async () => {
+    auth.register.mockResolvedValue({
+      ...me,
+      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0 }],
+    });
+    sync.startSync.mockResolvedValue({ syncId: "s9", username: "alice_1", status: "running" });
     renderAt("/register");
     fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
     fireEvent.change(screen.getByLabelText("Your chess.com username"), { target: { value: "Alice_1" } });
@@ -62,5 +69,7 @@ describe("sign-in and registration", () => {
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
     expect(await screen.findByTestId("where")).toHaveTextContent("/sessions");
     expect(auth.register.mock.calls[0][0]).toMatchObject({ chesscomUsername: "Alice_1", password: "correct horse battery" });
+    expect(sync.startSync).toHaveBeenCalledWith("alice_1");
+    await waitFor(() => expect(sessionStorage.getItem("chess-trainer-active-sync")).toBe("s9"));
   });
 });
