@@ -1,8 +1,8 @@
 package me.apella.chesstrainer.puzzles
 
+import me.apella.chesstrainer.accounts.Trainer
 import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.practice.PracticeService
-import me.apella.chesstrainer.users.UserService
 import org.springframework.context.annotation.Lazy
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -15,7 +15,6 @@ import java.util.UUID
 class PuzzleService(
     private val puzzleRepository: PuzzleRepository,
     private val attemptRepository: PuzzleAttemptRepository,
-    private val userService: UserService,
     private val calibrator: DifficultyCalibrator,
     @Lazy private val practiceService: PracticeService,
 ) {
@@ -24,21 +23,21 @@ class PuzzleService(
      * Returns null if no more puzzles available.
      */
     fun getNextPuzzle(
-        username: String,
+        trainer: Trainer,
+        playerId: UUID,
         theme: String? = null,
-    ): PuzzleDto? {
-        val user = userService.findByUsername(username) ?: return null
-        val userId = user.id!!
-        return puzzleRepository
-            .findNewCalibrated(userId, calibrator.forUser(userId), limit = 1, types = listOfNotNull(theme))
-            .let { puzzleRepository.toDtos(it) }
+    ): PuzzleDto? =
+        puzzleRepository
+            .findNewCalibrated(
+                trainer.accountId,
+                playerId,
+                calibrator.forAccount(trainer.accountId),
+                limit = 1,
+                types = listOfNotNull(theme),
+            ).let { puzzleRepository.toDtos(it) }
             .firstOrNull()
-    }
 
-    fun getThemes(username: String): List<String> {
-        val user = userService.findByUsername(username) ?: return emptyList()
-        return puzzleRepository.findThemesByUserId(user.id!!)
-    }
+    fun getThemes(playerId: UUID): List<String> = puzzleRepository.findThemesByUserId(playerId)
 
     /**
      * Get the solution for a puzzle (for refutation display after solving).
@@ -59,13 +58,9 @@ class PuzzleService(
     @Transactional
     fun recordAttempt(
         puzzleId: UUID,
-        username: String,
+        trainer: Trainer,
         request: AttemptRequest,
     ): AttemptResponse {
-        val user =
-            userService.findByUsername(username)
-                ?: throw NotFoundException("User $username not found")
-
         if (!puzzleRepository.existsById(puzzleId)) {
             throw NotFoundException("Puzzle $puzzleId not found")
         }
@@ -79,7 +74,8 @@ class PuzzleService(
         val attempt =
             PuzzleAttemptEntity(
                 puzzleId = puzzleId,
-                userId = user.id!!,
+                userId = trainer.selfUserId,
+                accountId = trainer.accountId,
                 solved = solved,
                 movesTried = request.movesTried,
                 timeMs = request.timeMs,
@@ -89,7 +85,7 @@ class PuzzleService(
         val saved = attemptRepository.save(attempt)
 
         // Update Leitner schedule
-        practiceService.updateSchedule(puzzleId, user.id!!, solved)
+        practiceService.updateSchedule(puzzleId, trainer, solved)
 
         return saved.toResponse()
     }

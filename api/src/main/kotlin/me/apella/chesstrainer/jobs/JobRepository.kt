@@ -20,13 +20,16 @@ interface JobRepository : JpaRepository<JobEntity, UUID> {
         value = """
         SELECT j.status, j.kind, COUNT(*)
         FROM analysis_jobs j
-        WHERE NOT (j.kind = 'review_game' AND j.status = 'pending'
+        WHERE j.user_id IN (:userIds)
+          AND NOT (j.kind = 'review_game' AND j.status = 'pending'
                    AND COALESCE(j.payload->>'on_demand', '') <> 'true')
         GROUP BY j.status, j.kind
         """,
         nativeQuery = true,
     )
-    fun countByStatusAndKind(): List<Array<Any>>
+    fun countByStatusAndKind(
+        @Param("userIds") userIds: Collection<UUID>,
+    ): List<Array<Any>>
 
     /** True if an on-demand review job for the game is pending or running (ADR 0014). */
     @Query(
@@ -55,10 +58,11 @@ interface JobRepository : JpaRepository<JobEntity, UUID> {
 
     /** Failed jobs, newest first, optionally of one kind (ADR 0016). */
     @Query(
-        "SELECT j FROM JobEntity j WHERE j.status = 'failed' AND (:kind IS NULL OR j.kind = :kind) " +
+        "SELECT j FROM JobEntity j WHERE j.status = 'failed' AND j.userId IN :userIds AND (:kind IS NULL OR j.kind = :kind) " +
             "ORDER BY COALESCE(j.finishedAt, j.createdAt) DESC, j.id",
     )
     fun findFailed(
+        @Param("userIds") userIds: Collection<UUID>,
         @Param("kind") kind: String?,
         pageable: Pageable,
     ): Page<JobEntity>
@@ -66,5 +70,5 @@ interface JobRepository : JpaRepository<JobEntity, UUID> {
     /**
      * Get job counts grouped by status and kind.
      */
-    fun getSummary(): List<Array<Any>> = countByStatusAndKind()
+    fun getSummary(userIds: Collection<UUID>): List<Array<Any>> = countByStatusAndKind(userIds)
 }

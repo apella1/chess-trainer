@@ -36,7 +36,7 @@ function renderBoard(props: Partial<Parameters<typeof PuzzleBoard>[0]> = {}) {
   const onResult = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <PuzzleBoard puzzle={puzzle} username="alice" onResult={onResult} {...props} />
+      <PuzzleBoard puzzle={puzzle} onResult={onResult} {...props} />
     </QueryClientProvider>,
   );
   return { onResult };
@@ -64,7 +64,7 @@ describe("PuzzleBoard timed drill", () => {
 
     expect(await screen.findByText("⏱ Time's up")).toBeInTheDocument();
     await waitFor(() => expect(api.submitAttempt).toHaveBeenCalledTimes(1));
-    expect(api.submitAttempt).toHaveBeenCalledWith("p1", "alice", expect.objectContaining({
+    expect(api.submitAttempt).toHaveBeenCalledWith("p1", expect.objectContaining({
       solved: false, timeMs: 20_000, timeLimitMs: 20_000,
     }));
     expect(onResult).toHaveBeenCalledWith(false);
@@ -85,7 +85,7 @@ describe("PuzzleBoard timed drill", () => {
     expect(await screen.findByText("✓ Correct!")).toBeInTheDocument();
     act(() => { vi.advanceTimersByTime(30_000); }); // the expired clock must not fire
     expect(api.submitAttempt).toHaveBeenCalledTimes(1);
-    const [, , attempt] = api.submitAttempt.mock.calls[0];
+    const [, attempt] = api.submitAttempt.mock.calls[0];
     expect(attempt).toMatchObject({ solved: true, timeLimitMs: 20_000 });
     expect(attempt.timeMs).toBeGreaterThanOrEqual(7_000);
     expect(attempt.timeMs).toBeLessThan(20_000);
@@ -99,6 +99,6 @@ describe("PuzzleBoard timed drill", () => {
 
     fireEvent.click(screen.getByText("play e2e4"));
     await waitFor(() => expect(api.submitAttempt).toHaveBeenCalledTimes(1));
-    expect(api.submitAttempt.mock.calls[0][2]).not.toHaveProperty("timeLimitMs");
+    expect(api.submitAttempt.mock.calls[0][1]).not.toHaveProperty("timeLimitMs");
   });
 });

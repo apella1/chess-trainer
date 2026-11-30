@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { fetchWeaknesses } from "@/api/stats";
-import { fetchUsers } from "@/api/users";
-import { saveUsername, useUsername } from "@/hooks/useUsername";
+import PlayerContext from "@/components/PlayerContext";
+import { useCurrentPlayer } from "@/hooks/usePlayer";
 import type { WeaknessEntry } from "@/types/stats";
 
 const TYPE_LABELS: Record<string, string> = {
@@ -130,10 +130,9 @@ function WeaknessCard({
 
 export default function WeaknessesPage() {
   const navigate = useNavigate();
-  const username = useUsername();
+  const player = useCurrentPlayer();
+  const username = player?.username ?? "";
   const [phaseFilter, setPhaseFilter] = useState("all");
-
-  const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
 
   const weaknessQuery = useQuery({
     queryKey: ["weaknesses", username, phaseFilter],
@@ -147,7 +146,9 @@ export default function WeaknessesPage() {
   return (
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Weaknesses</h1>
+        <h1 className="text-2xl font-bold">
+          {player?.relation === "following" ? `${player.displayName}'s weaknesses` : "Weaknesses"}
+        </h1>
         <button
           onClick={() => navigate("/train")}
           className="text-xs font-medium text-primary hover:underline"
@@ -156,27 +157,7 @@ export default function WeaknessesPage() {
         </button>
       </div>
 
-      {/* Account picker */}
-      {(usersQuery.data?.length ?? 0) > 0 && (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Account:</span>
-          {usersQuery.data!.map((u) => (
-            <button
-              key={u.username}
-              onClick={() => {
-                saveUsername(u.username);
-              }}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                u.username === username
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "hover:bg-muted"
-              }`}
-            >
-              {u.username}
-            </button>
-          ))}
-        </div>
-      )}
+      <PlayerContext />
 
       {/* Phase Filters */}
       <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b pb-3">

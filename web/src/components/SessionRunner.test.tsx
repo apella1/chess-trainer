@@ -93,7 +93,7 @@ describe("SessionRunner", () => {
 
     unmount(); // leaving the summary must not record again
     expect(api.recordSession).toHaveBeenCalledTimes(1);
-    expect(api.recordSession).toHaveBeenCalledWith("alice", expect.objectContaining({
+    expect(api.recordSession).toHaveBeenCalledWith(expect.objectContaining({
       puzzlesTotal: 3, puzzlesSolved: 2, focusTypes: ["missed_fork"],
     }));
   });
@@ -106,7 +106,7 @@ describe("SessionRunner", () => {
 
     expect(await screen.findByText("Session complete")).toBeInTheDocument();
     await waitFor(() => expect(api.recordSession).toHaveBeenCalledTimes(1));
-    expect(api.recordSession).toHaveBeenCalledWith("alice", expect.objectContaining({
+    expect(api.recordSession).toHaveBeenCalledWith(expect.objectContaining({
       puzzlesTotal: 1, puzzlesSolved: 0,
     }));
   });
@@ -118,7 +118,7 @@ describe("SessionRunner", () => {
     unmount();
 
     await waitFor(() => expect(api.recordSession).toHaveBeenCalledTimes(1));
-    expect(api.recordSession).toHaveBeenCalledWith("alice", expect.objectContaining({
+    expect(api.recordSession).toHaveBeenCalledWith(expect.objectContaining({
       puzzlesTotal: 1, puzzlesSolved: 1,
     }));
   });

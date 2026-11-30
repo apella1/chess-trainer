@@ -1,39 +1,21 @@
+import { apiFetch, ensureOk, getJson, sendJson, withPlayer } from "@/api/http";
 import type { AttemptRequest, AttemptResponse, PuzzleDto, PuzzleSolutionDto } from "@/types/puzzles";
 
-export async function fetchNextPuzzle(username: string, theme?: string): Promise<PuzzleDto | null> {
-  const params = new URLSearchParams({ username });
+/** The next new puzzle from a linked player's mistakes (default: your own). */
+export async function fetchNextPuzzle(player: string | undefined, theme?: string): Promise<PuzzleDto | null> {
+  const params = withPlayer(player);
   if (theme) params.set("theme", theme);
-  const res = await fetch(`/api/puzzles/next?${params}`);
+  const res = await ensureOk(await apiFetch(`/api/puzzles/next?${params}`), "Failed to fetch puzzle");
   if (res.status === 204) return null;
-  if (!res.ok) throw new Error(`Failed to fetch puzzle: ${res.status}`);
   return res.json() as Promise<PuzzleDto>;
 }
 
-export async function fetchPuzzleThemes(username: string): Promise<string[]> {
-  const res = await fetch(`/api/puzzles/themes?username=${encodeURIComponent(username)}`);
-  if (!res.ok) throw new Error(`Failed to fetch themes: ${res.status}`);
-  return res.json() as Promise<string[]>;
-}
+export const fetchPuzzleThemes = (player: string | undefined) =>
+  getJson<string[]>(`/api/puzzles/themes?${withPlayer(player)}`, "Failed to fetch themes");
 
-export async function fetchPuzzleSolution(puzzleId: string): Promise<PuzzleSolutionDto> {
-  const res = await fetch(`/api/puzzles/${puzzleId}/solution`);
-  if (!res.ok) throw new Error(`Failed to fetch solution: ${res.status}`);
-  return res.json() as Promise<PuzzleSolutionDto>;
-}
+export const fetchPuzzleSolution = (puzzleId: string) =>
+  getJson<PuzzleSolutionDto>(`/api/puzzles/${puzzleId}/solution`, "Failed to fetch solution");
 
-export async function submitAttempt(
-  puzzleId: string,
-  username: string,
-  attempt: AttemptRequest,
-): Promise<AttemptResponse> {
-  const res = await fetch(
-    `/api/puzzles/${puzzleId}/attempts?username=${encodeURIComponent(username)}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(attempt),
-    },
-  );
-  if (!res.ok) throw new Error(`Failed to submit attempt: ${res.status}`);
-  return res.json() as Promise<AttemptResponse>;
-}
+/** Attempts are always yours: they are recorded on the signed-in account. */
+export const submitAttempt = (puzzleId: string, attempt: AttemptRequest) =>
+  sendJson<AttemptResponse>(`/api/puzzles/${puzzleId}/attempts`, "POST", attempt, "Failed to submit attempt");

@@ -61,13 +61,13 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
                        count(*) AS attempts,
                        count(*) FILTER (WHERE NOT a.solved) AS failures
                 FROM puzzle_attempts a JOIN puzzles pa ON pa.id = a.puzzle_id
-                WHERE a.user_id = :userId
+                WHERE a.account_id = :accountId
                 GROUP BY pa.themes->>0
             )
             SELECT p.* FROM puzzles p
             LEFT JOIN type_stats ts ON ts.type = p.themes->>0
             WHERE p.active = true
-              AND (p.user_id = :userId OR p.user_id IS NULL)
+              AND (p.user_id = :playerId OR p.user_id IS NULL)
               AND (:anyType = true OR EXISTS (
                 SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
               ))
@@ -78,7 +78,7 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
                 SELECT 1 FROM mistakes mg WHERE mg.id = p.source_mistake_id AND mg.game_id = CAST(:gameId AS uuid)
               ))
               AND p.id NOT IN (
-                SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.user_id = :userId
+                SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.account_id = :accountId
               )
             ORDER BY
               CASE WHEN :calibrate THEN
@@ -90,7 +90,8 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
         nativeQuery = true,
     )
     fun findNewPuzzles(
-        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
+        @Param("playerId") playerId: UUID,
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
         @Param("tag") tag: String?,

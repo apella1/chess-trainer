@@ -1,34 +1,28 @@
+import { apiFetch, ensureOk, getJson, withPlayer } from "@/api/http";
 import type { GameDetail, GameUploadResponse, GamesFilters, PagedGames } from "@/types/games";
 
 const BASE = "/api/games";
 
-export async function fetchGames(username: string, filters: GamesFilters = {}): Promise<PagedGames> {
-  const params = new URLSearchParams({ username });
+/** A linked player's games; `player` defaults to your own (ADR 0017). */
+export async function fetchGames(player: string | undefined, filters: GamesFilters = {}): Promise<PagedGames> {
+  const params = withPlayer(player);
   if (filters.result) params.set("result", filters.result);
   if (filters.color) params.set("color", filters.color);
   if (filters.timeClass) params.set("timeClass", filters.timeClass);
   if (filters.page != null) params.set("page", String(filters.page));
   if (filters.size != null) params.set("size", String(filters.size));
-
-  const res = await fetch(`${BASE}?${params}`);
-  if (!res.ok) throw new Error(`Failed to fetch games: ${res.status}`);
-  return res.json() as Promise<PagedGames>;
+  return getJson<PagedGames>(`${BASE}?${params}`, "Failed to fetch games");
 }
 
-export async function fetchGame(id: string): Promise<GameDetail> {
-  const res = await fetch(`${BASE}/${id}`);
-  if (!res.ok) throw new Error(`Failed to fetch game: ${res.status}`);
-  return res.json() as Promise<GameDetail>;
-}
+export const fetchGame = (id: string) => getJson<GameDetail>(`${BASE}/${id}`, "Failed to fetch game");
 
-export async function uploadPgn(username: string, file: File): Promise<GameUploadResponse> {
+/** Upload PGN games to your own player (followed players' games come only from chess.com). */
+export async function uploadPgn(file: File): Promise<GameUploadResponse> {
   const formData = new FormData();
   formData.append("file", file);
-
-  const res = await fetch(`${BASE}/upload?username=${encodeURIComponent(username)}`, {
-    method: "POST",
-    body: formData,
-  });
-  if (!res.ok) throw new Error(`Upload failed: ${res.status}`);
+  const res = await ensureOk(
+    await apiFetch(`${BASE}/upload`, { method: "POST", body: formData }),
+    "Upload failed",
+  );
   return res.json() as Promise<GameUploadResponse>;
 }

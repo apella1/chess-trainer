@@ -1,12 +1,12 @@
 package me.apella.chesstrainer.practice
 
-import me.apella.chesstrainer.puzzles.CalibrationDto
+import me.apella.chesstrainer.accounts.Trainer
 import me.apella.chesstrainer.puzzles.DifficultyCalibrator
 import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
 import me.apella.chesstrainer.puzzles.findNewCalibrated
 import me.apella.chesstrainer.puzzles.toDtos
-import me.apella.chesstrainer.users.UserService
+import me.apella.chesstrainer.users.UserEntity
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.time.Duration
@@ -62,7 +62,6 @@ class PracticeService(
     private val sessionRepository: PracticeSessionRepository,
     private val puzzleRepository: PuzzleRepository,
     private val attemptRepository: PuzzleAttemptRepository,
-    private val userService: UserService,
     private val calibrator: DifficultyCalibrator,
 ) {
     /**
@@ -79,48 +78,35 @@ class PracticeService(
      */
     @Transactional
     fun getTodayQueue(
-        username: String,
+        trainer: Trainer,
+        player: UserEntity,
         focus: List<String> = emptyList(),
         tag: String? = null,
         gameId: UUID? = null,
     ): DailyQueueResponse {
         val focusTypes = focus.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val focusTag = tag?.trim()?.takeIf { it.isNotEmpty() }
-        val user =
-            userService.findByUsername(username)
-                ?: return DailyQueueResponse(
-                    username = username,
-                    puzzleIds = emptyList(),
-                    puzzles = emptyList(),
-                    dueReviews = 0,
-                    newPuzzles = 0,
-                    focusTypes = focusTypes,
-                    tag = focusTag,
-                    gameId = gameId,
-                    boxes = (1..MAX_BOX).map { BoxCount(it, 0) },
-                    streakDays = 0,
-                    calibration = CalibrationDto(0, null, null, null),
-                )
-
-        val userId = user.id!!
+        val username = player.chesscomUsername
+        val playerId = player.id!!
+        val accountId = trainer.accountId
         val anyType = focusTypes.isEmpty()
         // An empty IN () list is invalid SQL; the placeholder is ignored when anyType is true.
         val types = focusTypes.ifEmpty { listOf("") }
 
         // Due reviews
-        val dueReviews = reviewScheduleRepository.findDue(userId, SESSION_SIZE, anyType, types, focusTag, gameId)
+        val dueReviews = reviewScheduleRepository.findDue(accountId, playerId, SESSION_SIZE, anyType, types, focusTag, gameId)
         val duePuzzleIds = dueReviews.map { it.puzzleId }
         val duePuzzlesById = puzzleRepository.findAllById(duePuzzleIds).associateBy { it.id }
         val duePuzzles = duePuzzleIds.mapNotNull { duePuzzlesById[it] }
 
         // Fill remaining slots with new puzzles (never attempted), ordered by difficulty
         // calibration (ADR 0015). Due reviews keep their spaced-repetition order.
-        val calibration = calibrator.forUser(userId)
+        val calibration = calibrator.forAccount(accountId)
         val remaining = SESSION_SIZE - duePuzzles.size
         val newPuzzles =
             if (remaining > 0) {
                 puzzleRepository
-                    .findNewCalibrated(userId, calibration, remaining, focusTypes, focusTag, gameId)
+                    .findNewCalibrated(accountId, playerId, calibration, remaining, focusTypes, focusTag, gameId)
                     .filter { it.id !in duePuzzleIds }
                     .take(remaining)
             } else {
@@ -130,18 +116,18 @@ class PracticeService(
         // Initialize schedule entries for new puzzles
         for (puzzle in newPuzzles) {
             val puzzleId = puzzle.id ?: continue
-            if (reviewScheduleRepository.findByPuzzleIdAndUserId(puzzleId, userId) == null) {
+            if (reviewScheduleRepository.findByPuzzleIdAndAccountId(puzzleId, accountId) == null) {
                 reviewScheduleRepository.save(
-                    ReviewScheduleEntity(puzzleId = puzzleId, userId = userId),
+                    ReviewScheduleEntity(puzzleId = puzzleId, userId = trainer.selfUserId, accountId = accountId),
                 )
             }
         }
 
         val puzzles = duePuzzles + newPuzzles
-        val boxCounts = reviewScheduleRepository.countByBox(userId).associate { it.box to it.count }
+        val boxCounts = reviewScheduleRepository.countByBox(accountId, playerId).associate { it.box to it.count }
         val practiceDays =
             sessionRepository
-                .findPracticeDays(userId, Instant.now().minus(Duration.ofDays(STREAK_LOOKBACK_DAYS)))
+                .findPracticeDays(accountId, Instant.now().minus(Duration.ofDays(STREAK_LOOKBACK_DAYS)))
                 .map { LocalDate.parse(it) }
 
         return DailyQueueResponse(
@@ -169,12 +155,12 @@ class PracticeService(
     @Transactional
     fun updateSchedule(
         puzzleId: UUID,
-        userId: UUID,
+        trainer: Trainer,
         solved: Boolean,
     ) {
         val schedule =
-            reviewScheduleRepository.findByPuzzleIdAndUserId(puzzleId, userId)
-                ?: ReviewScheduleEntity(puzzleId = puzzleId, userId = userId)
+            reviewScheduleRepository.findByPuzzleIdAndAccountId(puzzleId, trainer.accountId)
+                ?: ReviewScheduleEntity(puzzleId = puzzleId, userId = trainer.selfUserId, accountId = trainer.accountId)
 
         if (solved) {
             schedule.box = minOf(schedule.box + 1, MAX_BOX)
@@ -196,13 +182,9 @@ class PracticeService(
      */
     @Transactional
     fun recordSession(
-        username: String,
+        trainer: Trainer,
         request: RecordSessionRequest,
     ): PracticeSessionDto {
-        val user =
-            userService.findByUsername(username)
-                ?: throw IllegalArgumentException("User $username not found")
-
         require(request.puzzlesTotal >= 0 && request.puzzlesSolved in 0..request.puzzlesTotal) {
             "puzzlesSolved must be between 0 and puzzlesTotal"
         }
@@ -211,7 +193,8 @@ class PracticeService(
         val finishedAt = Instant.now()
         val session =
             PracticeSessionEntity(
-                userId = user.id!!,
+                userId = trainer.selfUserId,
+                accountId = trainer.accountId,
                 // The session is recorded when it ends; derive its start from the duration.
                 startedAt = request.durationMs?.let { finishedAt.minusMillis(it) } ?: finishedAt,
                 finishedAt = finishedAt,
@@ -228,11 +211,10 @@ class PracticeService(
      * Get recent session history for a user.
      */
     fun getRecentSessions(
-        username: String,
+        trainer: Trainer,
         days: Int = 14,
     ): List<PracticeSessionDto> {
-        val user = userService.findByUsername(username) ?: return emptyList()
         val since = Instant.now().minus(Duration.ofDays(days.toLong()))
-        return sessionRepository.findByUserIdSince(user.id!!, since).map { it.toDto() }
+        return sessionRepository.findByAccountIdSince(trainer.accountId, since).map { it.toDto() }
     }
 }

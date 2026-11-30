@@ -40,21 +40,21 @@ class GameListIntegrationTest : IntegrationTestBase() {
     @Test
     fun `filtered totals count only matching games`() {
         mockMvc
-            .perform(get("/api/games").param("username", username).param("result", "win").param("size", "1"))
+            .perform(get("/api/games").with(signedIn(username)).param("result", "win").param("size", "1"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.content.length()").value(1))
             .andExpect(jsonPath("$.totalElements").value(2))
             .andExpect(jsonPath("$.totalPages").value(2))
 
         mockMvc
-            .perform(get("/api/games").param("username", username).param("result", "win").param("timeClass", "rapid"))
+            .perform(get("/api/games").with(signedIn(username)).param("result", "win").param("timeClass", "rapid"))
             .andExpect(jsonPath("$.totalElements").value(1))
     }
 
     @Test
     fun `unfiltered totals count all games`() {
         mockMvc
-            .perform(get("/api/games").param("username", username))
+            .perform(get("/api/games").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totalElements").value(3))
             .andExpect(jsonPath("$.totalPages").value(1))
@@ -63,7 +63,7 @@ class GameListIntegrationTest : IntegrationTestBase() {
     @Test
     fun `unknown user gets an empty page`() {
         mockMvc
-            .perform(get("/api/games").param("username", "nobody-${UUID.randomUUID()}"))
+            .perform(get("/api/games").with(signedIn("nobody-${UUID.randomUUID()}")))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totalElements").value(0))
     }

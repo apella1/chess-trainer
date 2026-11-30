@@ -1,25 +1,11 @@
-import type { WeaknessesResponse, TrendsResponse } from "@/types/stats";
+import { getJson, withPlayer } from "@/api/http";
+import type { TrendsResponse, WeaknessesResponse } from "@/types/stats";
 
-export async function fetchWeaknesses(
-  username: string,
-  phase?: string,
-): Promise<WeaknessesResponse> {
-  const params = new URLSearchParams({ username });
-  if (phase && phase !== "all") {
-    params.set("phase", phase);
-  }
-  const res = await fetch(`/api/stats/weaknesses?${params.toString()}`);
-  if (!res.ok) throw new Error(`Failed to fetch weaknesses: ${res.status}`);
-  return res.json() as Promise<WeaknessesResponse>;
+export function fetchWeaknesses(player: string | undefined, phase?: string): Promise<WeaknessesResponse> {
+  const params = withPlayer(player);
+  if (phase && phase !== "all") params.set("phase", phase);
+  return getJson<WeaknessesResponse>(`/api/stats/weaknesses?${params}`, "Failed to fetch weaknesses");
 }
 
-export async function fetchTrends(
-  username: string,
-  periods: number = 6,
-): Promise<TrendsResponse> {
-  const res = await fetch(
-    `/api/stats/trends?username=${encodeURIComponent(username)}&periods=${periods}`,
-  );
-  if (!res.ok) throw new Error(`Failed to fetch trends: ${res.status}`);
-  return res.json() as Promise<TrendsResponse>;
-}
+export const fetchTrends = (player: string | undefined, periods: number = 6) =>
+  getJson<TrendsResponse>(`/api/stats/trends?${withPlayer(player, { periods: String(periods) })}`, "Failed to fetch trends");

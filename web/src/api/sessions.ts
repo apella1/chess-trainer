@@ -1,39 +1,26 @@
+import { getJson, sendJson, withPlayer } from "@/api/http";
 import type { DailyQueueResponse, PracticeSessionDto, RecordSessionRequest } from "@/types/sessions";
 import type { TrendsResponse } from "@/types/stats";
 
-export async function fetchTodayQueue(
-  username: string,
+/** Today's queue: your reviews and new puzzles from a linked player (default: your own). */
+export function fetchTodayQueue(
+  player: string | undefined,
   focus: string[] = [],
   tag?: string,
   gameId?: string,
 ): Promise<DailyQueueResponse> {
-  const params = new URLSearchParams({ username });
+  const params = withPlayer(player);
   if (focus.length > 0) params.set("focus", focus.join(","));
   if (tag) params.set("tag", tag);
   if (gameId) params.set("gameId", gameId);
-  const res = await fetch(`/api/sessions/today?${params}`);
-  if (!res.ok) throw new Error(`Failed to fetch today's queue: ${res.status}`);
-  return res.json() as Promise<DailyQueueResponse>;
+  return getJson<DailyQueueResponse>(`/api/sessions/today?${params}`, "Failed to fetch today's queue");
 }
 
-export async function recordSession(username: string, request: RecordSessionRequest): Promise<PracticeSessionDto> {
-  const res = await fetch(`/api/sessions?username=${encodeURIComponent(username)}`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(request),
-  });
-  if (!res.ok) throw new Error(`Failed to record session: ${res.status}`);
-  return res.json() as Promise<PracticeSessionDto>;
-}
+/** Sessions belong to the signed-in account. */
+export const recordSession = (request: RecordSessionRequest) =>
+  sendJson<PracticeSessionDto>("/api/sessions", "POST", request, "Failed to record session");
 
-export async function fetchRecentSessions(username: string): Promise<PracticeSessionDto[]> {
-  const res = await fetch(`/api/sessions?username=${encodeURIComponent(username)}`);
-  if (!res.ok) throw new Error(`Failed to fetch sessions: ${res.status}`);
-  return res.json() as Promise<PracticeSessionDto[]>;
-}
+export const fetchRecentSessions = () => getJson<PracticeSessionDto[]>("/api/sessions", "Failed to fetch sessions");
 
-export async function fetchTrends(username: string, periods = 6): Promise<TrendsResponse> {
-  const res = await fetch(`/api/stats/trends?username=${encodeURIComponent(username)}&periods=${periods}`);
-  if (!res.ok) throw new Error(`Failed to fetch trends: ${res.status}`);
-  return res.json() as Promise<TrendsResponse>;
-}
+export const fetchTrends = (player: string | undefined, periods = 6) =>
+  getJson<TrendsResponse>(`/api/stats/trends?${withPlayer(player, { periods: String(periods) })}`, "Failed to fetch trends");

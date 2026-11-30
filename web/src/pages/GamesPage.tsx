@@ -1,11 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { fetchGames } from "@/api/games";
-import { fetchUsers } from "@/api/users";
 import { startSync, fetchSyncProgress } from "@/api/sync";
 import { POLLING } from "@/lib/polling";
-import { getUsername, saveUsername } from "@/hooks/useUsername";
+import PlayerContext from "@/components/PlayerContext";
+import { useCurrentPlayer } from "@/hooks/usePlayer";
 import { setActiveSyncId } from "@/lib/activeSync";
 import JobProgress from "@/components/JobProgress";
 import Pagination from "@/components/Pagination";
@@ -79,47 +79,13 @@ function SyncProgressDisplay({ progress }: { progress: SyncProgress }) {
   );
 }
 
-function SyncedUsersDropdown({ onSelect }: { onSelect: (username: string) => void }) {
-  const { data: users } = useQuery({
-    queryKey: ["users"],
-    queryFn: fetchUsers,
-    staleTime: 60_000,
-  });
-
-  if (!users || users.length === 0) return null;
-
-  return (
-    <div className="mb-4 flex flex-wrap gap-2">
-      <span className="text-xs text-muted-foreground self-center">Synced:</span>
-      {users.map((u) => (
-        <button
-          key={u.username}
-          onClick={() => onSelect(u.username)}
-          className="rounded-full border px-3 py-1 text-xs font-medium transition hover:bg-muted"
-        >
-          {u.displayName} <span className="text-muted-foreground">({u.gameCount})</span>
-        </button>
-      ))}
-    </div>
-  );
-}
-
-/** Pause after typing before the username is shared with the rest of the app. */
-const USERNAME_SAVE_DELAY_MS = 500;
-
 export default function GamesPage() {
   const navigate = useNavigate();
-  const [username, setUsername] = useState(getUsername);
+  const player = useCurrentPlayer();
+  const username = player?.username ?? "";
   const [syncId, setSyncId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ result: "", color: "", timeClass: "" });
   const [page, setPage] = useState(0);
-
-  // Share the typed username with the rest of the app once typing pauses.
-  useEffect(() => {
-    if (!username.trim()) return;
-    const t = setTimeout(() => saveUsername(username), USERNAME_SAVE_DELAY_MS);
-    return () => clearTimeout(t);
-  }, [username]);
 
   const gamesQuery = useQuery({
     queryKey: ["games", username, filters, page],
@@ -137,7 +103,6 @@ export default function GamesPage() {
     mutationFn: (name: string) => startSync(name),
     onSuccess: (res) => {
       setSyncId(res.syncId);
-      saveUsername(res.username);
       setActiveSyncId(res.syncId); // the header activity pill follows it from any page
     },
   });
@@ -153,8 +118,7 @@ export default function GamesPage() {
   });
 
   const handleSync = () => {
-    if (!username.trim()) return;
-    syncMutation.mutate(username.trim());
+    if (username) syncMutation.mutate(username);
   };
 
   const handleSyncDone = () => {
@@ -180,27 +144,25 @@ export default function GamesPage() {
         )}
       </div>
 
-      {/* Sync form */}
-      <div className="mb-4 flex gap-2">
-        <input
-          type="text"
-          placeholder="chess.com username"
-          value={username}
-          onChange={(e) => setUsername(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSync()}
-          className="flex-1 rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
-        />
-        <button
-          onClick={handleSync}
-          disabled={!username.trim() || syncMutation.isPending}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
-        >
-          {syncMutation.isPending ? "Starting…" : "Sync"}
-        </button>
-      </div>
+      <PlayerContext />
 
-      {/* Synced users dropdown */}
-      <SyncedUsersDropdown onSelect={setUsername} />
+      {/* Sync: import new games of the player being viewed */}
+      {player && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
+          <span className="flex-1 text-muted-foreground">
+            Games of <span className="font-medium text-foreground">{player.displayName}</span> from chess.com/{player.username}
+          </span>
+          <button
+            onClick={handleSync}
+            disabled={syncMutation.isPending || syncProgressQuery.data?.status === "running"}
+            className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+          >
+            {syncMutation.isPending ? "Starting…" : "Sync new games"}
+          </button>
+          <Link to="/players" className="text-xs text-muted-foreground underline-offset-2 hover:underline">Follow another player</Link>
+        </div>
+      )}
+      {syncMutation.isError && <p role="alert" className="mb-4 text-sm text-red-600">{syncMutation.error.message}</p>}
 
       {/* Sync progress */}
       {syncProgressQuery.data && (
@@ -263,7 +225,7 @@ export default function GamesPage() {
       )}
       {games && games.content.length === 0 && (
         <div className="py-12 text-center text-sm text-muted-foreground">
-          No games found. Enter your chess.com username and sync.
+          No games yet. Use <span className="font-medium">Sync new games</span> above to import them from chess.com.
         </div>
       )}
 

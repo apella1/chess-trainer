@@ -1,0 +1,82 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+import PlayersPage from "@/pages/PlayersPage";
+import * as authApi from "@/api/auth";
+import * as syncApi from "@/api/sync";
+import * as playersApi from "@/api/players";
+import type { Me } from "@/types/auth";
+
+vi.mock("@/api/auth", () => ({ fetchMe: vi.fn() }));
+vi.mock("@/api/sync", () => ({ startSync: vi.fn(), fetchSyncProgress: vi.fn() }));
+vi.mock("@/api/players", () => ({ unfollowPlayer: vi.fn() }));
+const auth = vi.mocked(authApi);
+const sync = vi.mocked(syncApi);
+const players = vi.mocked(playersApi);
+
+const alice = { username: "alice", displayName: "Alice", relation: "self" as const, gameCount: 10 };
+const bob = { username: "bob", displayName: "Bob", relation: "following" as const, gameCount: 4 };
+
+function Where() {
+  return <p data-testid="where">{useLocation().pathname}</p>;
+}
+
+function renderPage(me: Me) {
+  auth.fetchMe.mockResolvedValue(me);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <MemoryRouter initialEntries={["/players"]}>
+        <Routes>
+          <Route path="/players" element={<PlayersPage />} />
+          <Route path="*" element={<Where />} />
+        </Routes>
+      </MemoryRouter>
+    </QueryClientProvider>,
+  );
+}
+
+describe("PlayersPage", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    localStorage.clear();
+  });
+
+  it("explains what to do when you follow nobody", async () => {
+    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice] });
+    expect(await screen.findByText("You are not following anyone yet")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "their weaknesses" })).toHaveAttribute("href", "/weaknesses");
+  });
+
+  it("follows a player by importing their games", async () => {
+    sync.startSync.mockResolvedValue({ syncId: "s1", username: "carol", status: "running" });
+    sync.fetchSyncProgress.mockResolvedValue({
+      id: "s1", username: "carol", status: "running", archivesTotal: 2, archivesProcessed: 1, gamesFound: 5, newGames: 5, error: null,
+    });
+    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice] });
+    const follow = await screen.findByRole("button", { name: "Follow & import" });
+    expect(follow).toBeDisabled();
+    fireEvent.change(screen.getByLabelText("chess.com username to follow"), { target: { value: "carol" } });
+    fireEvent.click(follow);
+    await waitFor(() => expect(sync.startSync).toHaveBeenCalledWith("carol", expect.anything()));
+    expect(sessionStorage.getItem("chess-trainer-active-sync")).toBe("s1");
+  });
+
+  it("scouts a followed player: selects them and opens their weaknesses", async () => {
+    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    fireEvent.click(await screen.findByRole("button", { name: /Scout/ }));
+    expect(await screen.findByTestId("where")).toHaveTextContent("/weaknesses");
+    expect(localStorage.getItem("tempo-username")).toBe("bob");
+  });
+
+  it("unfollows after confirmation; your own player cannot be unfollowed", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    players.unfollowPlayer.mockResolvedValue(undefined);
+    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    expect(await screen.findByRole("button", { name: "Unfollow bob" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Unfollow alice" })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Unfollow bob" }));
+    await waitFor(() => expect(players.unfollowPlayer).toHaveBeenCalledWith("bob", expect.anything()));
+  });
+});

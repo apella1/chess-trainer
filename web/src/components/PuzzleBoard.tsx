@@ -16,7 +16,6 @@ export type BoardStatus = "playing" | "solved" | "failed";
 interface PuzzleBoardProps {
   /** Render with `key={puzzle.id}` so the board resets for each puzzle. */
   puzzle: PuzzleDto;
-  username: string;
   /** Offer "Try Again" after a fail. Each retry records another attempt. */
   allowRetry?: boolean;
   /** Called after each judged attempt, once its result is known. */
@@ -64,7 +63,7 @@ function buildSquareStyles(
  * afterwards. Records each attempt (which also moves the Leitner schedule).
  */
 export default function PuzzleBoard({
-  puzzle, username, allowRetry = true, onResult, actions, footer, timeLimitMs,
+  puzzle, allowRetry = true, onResult, actions, footer, timeLimitMs,
 }: PuzzleBoardProps) {
   const [status, setStatus] = useState<BoardStatus>("playing");
   const [timedOut, setTimedOut] = useState(false);
@@ -89,7 +88,7 @@ export default function PuzzleBoard({
 
   const attemptMutation = useMutation({
     mutationFn: (p: { solved: boolean; moves: string[]; hints: number; timeMs: number }) =>
-      submitAttempt(puzzle.id, username, {
+      submitAttempt(puzzle.id, {
         solved: p.solved, movesTried: p.moves, timeMs: p.timeMs, hintsUsed: p.hints,
         ...(timeLimitMs ? { timeLimitMs } : {}),
       }),

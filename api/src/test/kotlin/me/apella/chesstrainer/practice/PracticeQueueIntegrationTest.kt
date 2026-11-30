@@ -58,7 +58,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
     ) = mockMvc
         .perform(
             post("/api/puzzles/$puzzleId/attempts")
-                .param("username", username)
+                .with(signedIn(username))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""{"solved": $solved, "movesTried": ["e2e4"], "hintsUsed": 0}"""),
         ).andExpect(status().isOk)
@@ -73,7 +73,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         // see them as new, not as due reviews.
         repeat(2) {
             mockMvc
-                .perform(get("/api/sessions/today").param("username", username))
+                .perform(get("/api/sessions/today").with(signedIn(username)))
                 .andExpect(status().isOk)
                 .andExpect(jsonPath("$.dueReviews").value(0))
                 .andExpect(jsonPath("$.newPuzzles").value(2))
@@ -88,7 +88,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         val fresh = newPuzzle(userId)
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username))
+            .perform(get("/api/sessions/today").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.dueReviews").value(1))
             .andExpect(jsonPath("$.newPuzzles").value(1))
@@ -141,7 +141,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         mockMvc
             .perform(
                 get("/api/sessions/today")
-                    .param("username", username)
+                    .with(signedIn(username))
                     .param("focus", "missed_fork,hanging_piece"),
             ).andExpect(status().isOk)
             .andExpect(jsonPath("$.focusTypes.length()").value(2))
@@ -160,7 +160,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         newPuzzle(userId) // never attempted: not in any box
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username))
+            .perform(get("/api/sessions/today").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.boxes.length()").value(5))
             .andExpect(jsonPath("$.boxes[0].box").value(1))
@@ -176,7 +176,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         mockMvc
             .perform(
                 post("/api/sessions")
-                    .param("username", username)
+                    .with(signedIn(username))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"puzzlesTotal": 4, "puzzlesSolved": 3, "focusTypes": ["missed_fork"], "durationMs": 60000}"""),
             ).andExpect(status().isCreated)
@@ -184,13 +184,13 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.focusTypes[0]").value("missed_fork"))
 
         mockMvc
-            .perform(get("/api/sessions").param("username", username))
+            .perform(get("/api/sessions").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.length()").value(1))
             .andExpect(jsonPath("$[0].puzzlesSolved").value(3))
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username))
+            .perform(get("/api/sessions/today").with(signedIn(username)))
             .andExpect(jsonPath("$.streakDays").value(1))
     }
 
@@ -201,7 +201,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         mockMvc
             .perform(
                 post("/api/sessions")
-                    .param("username", username)
+                    .with(signedIn(username))
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("""{"puzzlesTotal": 2, "puzzlesSolved": 3, "focusTypes": []}"""),
             ).andExpect(status().isBadRequest)

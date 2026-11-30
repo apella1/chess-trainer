@@ -20,6 +20,7 @@ class ReviewScheduleRepositoryTest : IntegrationTestBase() {
 
     private fun insertPuzzle(
         userId: UUID,
+        accountId: UUID,
         active: Boolean,
     ): UUID {
         val id = UUID.randomUUID()
@@ -31,10 +32,11 @@ class ReviewScheduleRepositoryTest : IntegrationTestBase() {
             active,
         )
         jdbc.update(
-            "INSERT INTO review_schedule (puzzle_id, user_id, box, due_at, last_result) " +
-                "VALUES (?, ?, 1, now() - interval '1 hour', false)",
+            "INSERT INTO review_schedule (puzzle_id, user_id, account_id, box, due_at, last_result) " +
+                "VALUES (?, ?, ?, 1, now() - interval '1 hour', false)",
             id,
             userId,
+            accountId,
         )
         return id
     }
@@ -48,10 +50,12 @@ class ReviewScheduleRepositoryTest : IntegrationTestBase() {
             "due-test-$userId",
             "Due Test",
         )
-        val active = insertPuzzle(userId, active = true)
-        insertPuzzle(userId, active = false)
+        val accountId = UUID.randomUUID()
+        jdbc.update("INSERT INTO accounts (id, email, password_hash, display_name) VALUES (?, ?, 'x', 'Due')", accountId, "due-$accountId@test.local")
+        val active = insertPuzzle(userId, accountId, active = true)
+        insertPuzzle(userId, accountId, active = false)
 
-        val due = reviewScheduleRepository.findDue(userId, 10, true, listOf(""), null, null).map { it.puzzleId }
+        val due = reviewScheduleRepository.findDue(accountId, userId, 10, true, listOf(""), null, null).map { it.puzzleId }
 
         assertEquals(listOf(active), due)
     }

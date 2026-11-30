@@ -4,9 +4,11 @@ import jakarta.servlet.http.HttpServletRequest
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.servlet.resource.NoResourceFoundException
 import java.time.Instant
 
 data class ApiError(
@@ -18,6 +20,11 @@ data class ApiError(
 )
 
 class NotFoundException(
+    message: String,
+) : RuntimeException(message)
+
+/** Not signed in, or wrong credentials (HTTP 401). */
+class UnauthorizedException(
     message: String,
 ) : RuntimeException(message)
 
@@ -40,6 +47,20 @@ class GlobalExceptionHandler {
                 status = 404,
                 error = "Not Found",
                 message = ex.message ?: "Resource not found",
+                path = request.requestURI,
+            ),
+        )
+
+    @ExceptionHandler(UnauthorizedException::class)
+    fun handleUnauthorized(
+        ex: UnauthorizedException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(
+            ApiError(
+                status = 401,
+                error = "Unauthorized",
+                message = ex.message ?: "Unauthorized",
                 path = request.requestURI,
             ),
         )
@@ -86,6 +107,20 @@ class GlobalExceptionHandler {
                 path = request.requestURI,
             ),
         )
+
+    /** An unknown route (for example the removed /api/users) is a 404, not a 500. */
+    @ExceptionHandler(NoResourceFoundException::class)
+    fun handleNoResource(
+        ex: NoResourceFoundException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> = handleNotFound(NotFoundException("Not found"), request)
+
+    /** A missing or malformed JSON body (for example a registration without a password) is a 400. */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadable(
+        ex: HttpMessageNotReadableException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> = handleBadRequest(IllegalArgumentException("Malformed request body"), request)
 
     @ExceptionHandler(Exception::class)
     fun handleGeneral(

@@ -5,13 +5,16 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import * as sessionsApi from "@/api/sessions";
 import * as jobsApi from "@/api/jobs";
-import { saveUsername } from "@/hooks/useUsername";
+import * as authApi from "@/api/auth";
 import { NAV_ITEMS } from "@/lib/navigation";
 import type { DailyQueueResponse } from "@/types/sessions";
 
 vi.mock("@/api/sessions", () => ({ fetchTodayQueue: vi.fn() }));
 vi.mock("@/api/jobs", () => ({ fetchJobSummary: vi.fn() }));
 vi.mock("@/api/sync", () => ({ fetchSyncProgress: vi.fn() }));
+vi.mock("@/api/auth", () => ({ fetchMe: vi.fn(), logout: vi.fn() }));
+
+const auth = vi.mocked(authApi);
 
 const sessions = vi.mocked(sessionsApi);
 const jobs = vi.mocked(jobsApi);
@@ -41,7 +44,14 @@ describe("AppShell", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     localStorage.clear();
-    saveUsername("alice");
+    auth.fetchMe.mockResolvedValue({
+      email: "alice@example.com",
+      displayName: "Alice",
+      players: [
+        { username: "alice", displayName: "Alice", relation: "self", gameCount: 10 },
+        { username: "bob", displayName: "Bob", relation: "following", gameCount: 4 },
+      ],
+    });
     jobs.fetchJobSummary.mockResolvedValue({ total: { pending: 0, running: 0, done: 0, failed: 0, byKind: {} } });
     sessions.fetchTodayQueue.mockResolvedValue({ dueReviews: 3 } as DailyQueueResponse);
   });
@@ -103,5 +113,23 @@ describe("AppShell", () => {
     const help = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
     expect(help).toHaveAttribute("open");
     expect(within(help).getByText("Settings")).toBeInTheDocument();
+  });
+
+  it("switches between your own player and players you follow", async () => {
+    renderShell();
+    const switcher = await screen.findByRole("button", { name: "Viewing Alice. Switch player" });
+    fireEvent.click(switcher);
+    expect(screen.getByRole("link", { name: "Follow a player" })).toHaveAttribute("href", "/players");
+    fireEvent.click(screen.getByRole("button", { name: /^Bob/ }));
+    expect(await screen.findByRole("button", { name: "Viewing Bob. Switch player" })).toBeInTheDocument();
+    await waitFor(() => expect(sessions.fetchTodayQueue).toHaveBeenCalledWith("bob"));
+  });
+
+  it("signs out from the sidebar", async () => {
+    auth.logout.mockResolvedValue(undefined);
+    renderShell();
+    fireEvent.click(within(sidebar()).getByRole("button", { name: "Sign out" }));
+    await waitFor(() => expect(auth.logout).toHaveBeenCalled());
+    expect(await screen.findByTestId("where")).toHaveTextContent("/login");
   });
 });

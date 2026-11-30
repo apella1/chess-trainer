@@ -18,8 +18,8 @@ class JobService(
     /**
      * Get a job summary: counts by status and kind.
      */
-    fun getSummary(): JobSummaryResponse {
-        val rows = jobRepository.getSummary()
+    fun getSummary(userIds: Collection<UUID>): JobSummaryResponse {
+        val rows = if (userIds.isEmpty()) emptyList() else jobRepository.getSummary(userIds)
 
         var pending = 0
         var running = 0
@@ -55,13 +55,15 @@ class JobService(
 
     /** Failed jobs, newest first (ADR 0016). */
     fun listFailed(
+        userIds: Collection<UUID>,
         kind: String?,
         page: Int,
         size: Int,
     ): PagedResponse<FailedJobDto> {
         require(page >= 0) { "page must not be negative" }
         require(size in 1..MAX_PAGE_SIZE) { "size must be between 1 and $MAX_PAGE_SIZE" }
-        val result = jobRepository.findFailed(kind?.takeIf { it.isNotBlank() }, PageRequest.of(page, size))
+        if (userIds.isEmpty()) return PagedResponse.of(emptyList(), page, size, 0)
+        val result = jobRepository.findFailed(userIds, kind?.takeIf { it.isNotBlank() }, PageRequest.of(page, size))
         return PagedResponse.of(result.content.map { it.toFailedDto() }, page, size, result.totalElements)
     }
 

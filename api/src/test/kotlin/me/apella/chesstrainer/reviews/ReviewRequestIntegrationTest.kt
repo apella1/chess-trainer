@@ -33,6 +33,8 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         jdbc.update("INSERT INTO users (id, chesscom_username, display_name) VALUES (?, ?, ?)", userId, "rv-$userId", "rv")
     }
 
+    private fun me() = signedIn("rv-$userId")
+
     private fun game(analysisStatus: String = "done"): UUID {
         val id = UUID.randomUUID()
         jdbc.update(
@@ -66,7 +68,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
 
     private fun pendingReviewsInSummary(): Long =
         jobRepository
-            .countByStatusAndKind()
+            .countByStatusAndKind(listOf(userId))
             .filter { it[0] == "pending" && it[1] == "review_game" }
             .sumOf { (it[2] as Number).toLong() }
 
@@ -74,8 +76,8 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
     fun `requesting a review queues one on-demand job, and repeats do not add more`() {
         val g = game()
 
-        mockMvc.perform(post("/api/games/$g/review")).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("QUEUED"))
-        mockMvc.perform(post("/api/games/$g/review")).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("PENDING"))
+        mockMvc.perform(post("/api/games/$g/review").with(me())).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("QUEUED"))
+        mockMvc.perform(post("/api/games/$g/review").with(me())).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("PENDING"))
 
         val jobs = reviewJobs(g)
         assertEquals(1, jobs.size)
@@ -87,7 +89,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         val g = game()
         review(g, """{"summary": "done"}""")
 
-        mockMvc.perform(post("/api/games/$g/review")).andExpect(status().isOk).andExpect(jsonPath("$.status").value("EXISTS"))
+        mockMvc.perform(post("/api/games/$g/review").with(me())).andExpect(status().isOk).andExpect(jsonPath("$.status").value("EXISTS"))
         assertEquals(0, reviewJobs(g).size)
     }
 
@@ -96,8 +98,8 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         val g = game()
         review(g, "{}")
 
-        mockMvc.perform(get("/api/games/$g/review")).andExpect(status().isNoContent)
-        mockMvc.perform(post("/api/games/$g/review")).andExpect(jsonPath("$.status").value("QUEUED"))
+        mockMvc.perform(get("/api/games/$g/review").with(me())).andExpect(status().isNoContent)
+        mockMvc.perform(post("/api/games/$g/review").with(me())).andExpect(jsonPath("$.status").value("QUEUED"))
     }
 
     @Test
@@ -105,7 +107,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         val g = game()
         jdbc.update("INSERT INTO analysis_jobs (user_id, game_id, kind) VALUES (?, ?, 'review_game')", userId, g)
 
-        mockMvc.perform(post("/api/games/$g/review")).andExpect(jsonPath("$.status").value("QUEUED"))
+        mockMvc.perform(post("/api/games/$g/review").with(me())).andExpect(jsonPath("$.status").value("QUEUED"))
     }
 
     @Test
@@ -113,7 +115,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         val g = game()
         review(g, """{"summary": "old"}""")
 
-        mockMvc.perform(post("/api/games/$g/review/regenerate")).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("QUEUED"))
+        mockMvc.perform(post("/api/games/$g/review/regenerate").with(me())).andExpect(status().isAccepted).andExpect(jsonPath("$.status").value("QUEUED"))
 
         val payload = reviewJobs(g).single()!!
         assertEquals(true, payload.contains("\"regenerate\": true") && payload.contains("\"on_demand\": true"))
@@ -121,7 +123,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `an unanalyzed game cannot be reviewed`() {
-        mockMvc.perform(post("/api/games/${game("pending")}/review")).andExpect(status().isConflict)
+        mockMvc.perform(post("/api/games/${game("pending")}/review").with(me())).andExpect(status().isConflict)
     }
 
     @Test
@@ -131,7 +133,7 @@ class ReviewRequestIntegrationTest : IntegrationTestBase() {
         jdbc.update("INSERT INTO analysis_jobs (user_id, game_id, kind) VALUES (?, ?, 'review_game')", userId, g)
         assertEquals(before, pendingReviewsInSummary())
 
-        mockMvc.perform(post("/api/games/$g/review"))
+        mockMvc.perform(post("/api/games/$g/review").with(me()))
         assertEquals(before + 1, pendingReviewsInSummary())
     }
 }

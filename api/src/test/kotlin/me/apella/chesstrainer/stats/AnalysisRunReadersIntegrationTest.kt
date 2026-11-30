@@ -105,7 +105,7 @@ class AnalysisRunReadersIntegrationTest : IntegrationTestBase() {
     @Test
     fun `weaknesses count only the user's mistakes from the current run`() {
         mockMvc
-            .perform(get("/api/stats/weaknesses").param("username", username))
+            .perform(get("/api/stats/weaknesses").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totalUserMoves").value(2))
             .andExpect(jsonPath("$.analyzedGames").value(1))
@@ -119,7 +119,7 @@ class AnalysisRunReadersIntegrationTest : IntegrationTestBase() {
     @Test
     fun `trends are not multiplied by moves and use the current run`() {
         mockMvc
-            .perform(get("/api/stats/trends").param("username", username))
+            .perform(get("/api/stats/trends").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.trends.length()").value(1))
             .andExpect(jsonPath("$.trends[0].period").value("2026-10"))
@@ -132,7 +132,7 @@ class AnalysisRunReadersIntegrationTest : IntegrationTestBase() {
     @Test
     fun `game detail shows each move once with the current run's evals`() {
         mockMvc
-            .perform(get("/api/games/$gameId"))
+            .perform(get("/api/games/$gameId").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.moves.length()").value(4))
             .andExpect(jsonPath("$.moves[0].classification").value("good"))

@@ -7,6 +7,7 @@ import type { PuzzleDto } from "@/types/puzzles";
 import type { RecordSessionRequest } from "@/types/sessions";
 
 interface SessionRunnerProps {
+  /** The player whose puzzles these are (yours or one you follow); attempts are always yours. */
   username: string;
   /** The queue snapshot taken when the session started, due reviews first. */
   puzzles: PuzzleDto[];
@@ -47,9 +48,9 @@ export default function SessionRunner({
   const recordedRequest = useRef<RecordSessionRequest | null>(null);
 
   const recordMutation = useMutation({
-    mutationFn: (request: RecordSessionRequest) => recordSession(username, request),
+    mutationFn: (request: RecordSessionRequest) => recordSession(request),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["recent-sessions", username] });
+      queryClient.invalidateQueries({ queryKey: ["recent-sessions"] });
       queryClient.invalidateQueries({ queryKey: ["today-queue", username] });
     },
   });
@@ -200,7 +201,6 @@ export default function SessionRunner({
       <PuzzleBoard
         key={puzzle.id}
         puzzle={puzzle}
-        username={username}
         allowRetry={false}
         onResult={handleResult}
         timeLimitMs={timeLimitMs}

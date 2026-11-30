@@ -2,17 +2,17 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import { fetchNextPuzzle, fetchPuzzleThemes } from "@/api/puzzles";
-import { fetchUsers } from "@/api/users";
+import PlayerContext from "@/components/PlayerContext";
 import PuzzleBoard from "@/components/PuzzleBoard";
-import { saveUsername, useUsername } from "@/hooks/useUsername";
+import { useCurrentPlayer } from "@/hooks/usePlayer";
 
 export default function TrainPage() {
   const [searchParams] = useSearchParams();
   const urlTheme = searchParams.get("theme") ?? undefined;
-  const username = useUsername();
+  const player = useCurrentPlayer();
+  const username = player?.username ?? "";
   const [theme, setTheme] = useState<string | undefined>(urlTheme);
 
-  const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
   const themesQuery = useQuery({
     queryKey: ["puzzle-themes", username],
     queryFn: () => fetchPuzzleThemes(username),
@@ -28,28 +28,8 @@ export default function TrainPage() {
     refetchOnWindowFocus: false,
   });
 
-  const handleSelectUser = (name: string) => {
-    saveUsername(name);
-    setTheme(undefined);
-  };
-
-  const users = usersQuery.data ?? [];
   const availableThemes = themesQuery.data ?? [];
   const puzzle = puzzleQuery.data;
-
-  const AccountBar = () => (
-    <div className="mb-3 flex flex-wrap items-center gap-2">
-      <span className="text-xs text-muted-foreground">Account:</span>
-      {users.map((u) => (
-        <button key={u.username} onClick={() => handleSelectUser(u.username)}
-          className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-            u.username === username ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"
-          }`}>
-          {u.username} <span className="opacity-60">({u.gameCount})</span>
-        </button>
-      ))}
-    </div>
-  );
 
   const ThemeBar = () => {
     const useful = availableThemes.filter((t) => t !== "other");
@@ -75,8 +55,7 @@ export default function TrainPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <h1 className="mb-6 text-2xl font-bold">Train</h1>
-        <AccountBar />
-        <p className="text-sm text-muted-foreground">Select an account above to start solving puzzles.</p>
+        <p className="animate-pulse text-sm text-muted-foreground">Loading…</p>
       </div>
     );
   }
@@ -85,7 +64,7 @@ export default function TrainPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <h1 className="mb-6 text-2xl font-bold">Train</h1>
-        <AccountBar />
+        <PlayerContext />
         <ThemeBar />
         <p className="animate-pulse text-sm text-muted-foreground">Loading puzzle…</p>
       </div>
@@ -96,7 +75,7 @@ export default function TrainPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <h1 className="mb-6 text-2xl font-bold">Train</h1>
-        <AccountBar />
+        <PlayerContext />
         <div className="rounded-lg border p-6 text-center">
           <p className="font-medium">Could not load a puzzle</p>
           <p className="mt-2 text-sm text-muted-foreground">Check that the API is running on the Status page.</p>
@@ -115,7 +94,7 @@ export default function TrainPage() {
     return (
       <div className="mx-auto max-w-xl px-4 py-12">
         <h1 className="mb-6 text-2xl font-bold">Train</h1>
-        <AccountBar />
+        <PlayerContext />
         <ThemeBar />
         <div className="rounded-lg border p-6 text-center">
           <p className="font-medium">No puzzles{theme ? ` for "${theme.replace(/_/g, " ")}"` : ""} for <span className="font-mono">{username}</span></p>
@@ -157,14 +136,13 @@ export default function TrainPage() {
         <span className="text-xs text-muted-foreground">{username}</span>
       </div>
 
-      <AccountBar />
+      <PlayerContext />
       <ThemeBar />
 
       <PuzzleBoard
         key={puzzle.id}
         puzzle={puzzle}
-        username={username}
-        footer="From your own games"
+        footer={player?.relation === "following" ? `From ${username}'s games` : "From your own games"}
         actions={(status) => status !== "playing" && (
           <button onClick={() => puzzleQuery.refetch()}
             className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">

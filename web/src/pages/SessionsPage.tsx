@@ -8,9 +8,9 @@ import {
   fetchTodayQueue, fetchRecentSessions, fetchTrends,
 } from "@/api/sessions";
 import { fetchWeaknesses } from "@/api/stats";
-import { fetchUsers } from "@/api/users";
 import SessionRunner from "@/components/SessionRunner";
-import { saveUsername, useUsername } from "@/hooks/useUsername";
+import PlayerContext from "@/components/PlayerContext";
+import { usePlayer } from "@/hooks/usePlayer";
 import { runFromParams, type Run } from "@/lib/sessionRuns";
 import { CALIBRATION_BAND, DRILL_TIME_LIMIT_MS, TIME_PRESSURE_TAG } from "@/lib/drills";
 import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
@@ -46,7 +46,7 @@ function label(type: string) {
 }
 
 export default function SessionsPage() {
-  const username = useUsername();
+  const username = usePlayer();
   const [searchParams, setSearchParams] = useSearchParams();
   const [run, setRunState] = useState<Run | null>(() => runFromParams(searchParams));
   // Leaving a linked session drops its parameters, so a reload shows the overview.
@@ -54,8 +54,6 @@ export default function SessionsPage() {
     setRunState(next);
     if (next === null && [...searchParams.keys()].length > 0) setSearchParams({}, { replace: true });
   };
-
-  const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
 
   const queueQuery = useQuery({
     queryKey: ["today-queue", username],
@@ -79,9 +77,8 @@ export default function SessionsPage() {
   });
 
   const sessionsQuery = useQuery({
-    queryKey: ["recent-sessions", username],
-    queryFn: () => fetchRecentSessions(username),
-    enabled: username.length > 0,
+    queryKey: ["recent-sessions"],
+    queryFn: fetchRecentSessions,
   });
 
   const trendsQuery = useQuery({
@@ -89,11 +86,6 @@ export default function SessionsPage() {
     queryFn: () => fetchTrends(username, 6),
     enabled: username.length > 0,
   });
-
-  const selectUser = (name: string) => {
-    saveUsername(name);
-    setRun(null);
-  };
 
   const startSession = (focus: string[] = []) => setRun({ id: Date.now(), focus });
   const startDrill = (drill: { focus?: string[]; tag?: string; label: string }) =>
@@ -176,31 +168,9 @@ export default function SessionsPage() {
         <p className="mt-1 text-sm text-muted-foreground">Daily practice, your review schedule, and weakness trends</p>
       </div>
 
-      {/* Account picker */}
-      {(usersQuery.data?.length ?? 0) > 0 && (
-        <div className="mb-6 flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">Account:</span>
-          {usersQuery.data!.map((u) => (
-            <button key={u.username} onClick={() => selectUser(u.username)}
-              className={`rounded-full border px-3 py-1 text-xs font-medium transition ${
-                u.username === username
-                  ? "border-primary bg-primary text-primary-foreground"
-                  : "hover:bg-muted"
-              }`}>
-              {u.username}
-            </button>
-          ))}
-        </div>
-      )}
+      <PlayerContext />
 
-      {!username && (
-        <div className="rounded-lg border p-6 text-center text-sm">
-          <p className="font-medium">Select an account to see your practice</p>
-          <p className="mt-2 text-muted-foreground">
-            No accounts yet? <Link to="/games" className="text-primary underline-offset-2 hover:underline">Sync your games</Link> first.
-          </p>
-        </div>
-      )}
+      {!username && <p className="mb-6 animate-pulse text-sm text-muted-foreground">Loading…</p>}
 
       {username && queueQuery.isPending && (
         <p className="mb-6 animate-pulse text-sm text-muted-foreground">Loading today's practice…</p>

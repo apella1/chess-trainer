@@ -89,7 +89,7 @@ class GameQueueIntegrationTest : IntegrationTestBase() {
         val puzzle = puzzleAt(userId, g, 24)
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username))
+            .perform(get("/api/sessions/today").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.puzzles[0].id").value(puzzle.toString()))
             .andExpect(jsonPath("$.puzzles[0].gameId").value(g.first.toString()))
@@ -103,7 +103,7 @@ class GameQueueIntegrationTest : IntegrationTestBase() {
         puzzleAt(userId, g, 7)
 
         mockMvc
-            .perform(get("/api/puzzles/next").param("username", username))
+            .perform(get("/api/puzzles/next").with(signedIn(username)))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.gameId").value(g.first.toString()))
             .andExpect(jsonPath("$.ply").value(7))
@@ -119,7 +119,7 @@ class GameQueueIntegrationTest : IntegrationTestBase() {
         puzzleAt(userId, g2, 10)
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username).param("gameId", g1.first.toString()))
+            .perform(get("/api/sessions/today").with(signedIn(username)).param("gameId", g1.first.toString()))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.gameId").value(g1.first.toString()))
             .andExpect(jsonPath("$.puzzleIds", containsInAnyOrder(a.toString(), b.toString())))
@@ -129,7 +129,7 @@ class GameQueueIntegrationTest : IntegrationTestBase() {
     fun `an invalid gameId is a bad request`() {
         val (_, username) = newUser()
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username).param("gameId", "not-a-uuid"))
+            .perform(get("/api/sessions/today").with(signedIn(username)).param("gameId", "not-a-uuid"))
             .andExpect(status().isBadRequest)
     }
 }

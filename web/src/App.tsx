@@ -8,12 +8,15 @@ import TrainPage from "@/pages/TrainPage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
 import SessionsPage from "@/pages/SessionsPage";
 import SettingsPage from "@/pages/SettingsPage";
+import PlayersPage from "@/pages/PlayersPage";
+import { LoginPage, RegisterPage } from "@/pages/AuthPages";
+import RequireAuth from "@/components/RequireAuth";
 import { APP } from "@/lib/brand";
 import { DarkModeSync } from "@/lib/preferences";
 
 /**
- * The public landing page has a plain header: no activity pill or due badge, so it makes no
- * job or queue calls (AGENTS rule 15). Its redesign is Phase 9.
+ * Public pages (landing, sign-in, registration) have a plain header: no activity pill or due
+ * badge, so they make no protected calls (AGENTS rule 15). The landing redesign is Phase 9.
  */
 function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -43,13 +46,16 @@ export default function App() {
       <DarkModeSync />
       <Routes>
         <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
-        <Route element={<AppShell />}>
+        <Route path="/login" element={<PublicLayout><LoginPage /></PublicLayout>} />
+        <Route path="/register" element={<PublicLayout><RegisterPage /></PublicLayout>} />
+        <Route element={<RequireAuth><AppShell /></RequireAuth>}>
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<GameDetailPage />} />
           <Route path="/train" element={<TrainPage />} />
           <Route path="/weaknesses" element={<WeaknessesPage />} />
           <Route path="/status" element={<StatusPage />} />
+          <Route path="/players" element={<PlayersPage />} />
           <Route path="/settings" element={<SettingsPage />} />
         </Route>
       </Routes>

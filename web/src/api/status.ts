@@ -1,9 +1,5 @@
+import { getJson } from "@/api/http";
 import type { StatusResponse } from "@/types/status";
 
-export async function fetchStatus(): Promise<StatusResponse> {
-  const response = await fetch("/api/status");
-  if (!response.ok) {
-    throw new Error(`Status endpoint returned ${response.status}`);
-  }
-  return response.json() as Promise<StatusResponse>;
-}
+/** Public: health only, no user data (AGENTS rule 15). */
+export const fetchStatus = () => getJson<StatusResponse>("/api/status", "Status endpoint failed");

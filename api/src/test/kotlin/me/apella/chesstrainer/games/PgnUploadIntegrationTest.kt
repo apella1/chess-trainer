@@ -32,7 +32,7 @@ class PgnUploadIntegrationTest : IntegrationTestBase() {
         mockMvc.perform(
             multipart("/api/games/upload")
                 .file(MockMultipartFile("file", "clock_game.pgn", "application/x-chess-pgn", clockPgn))
-                .param("username", username),
+                .with(signedIn(username)),
         )
 
     @Test

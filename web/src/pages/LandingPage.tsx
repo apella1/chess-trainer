@@ -1,7 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { fetchGames } from "@/api/games";
-import { APP, FEATURES, STORAGE_KEYS } from "@/lib/brand";
+import { APP, FEATURES } from "@/lib/brand";
 
 interface FeatureCardProps {
   icon: string;
@@ -35,17 +33,6 @@ function FeatureCard({ icon, title, desc, route }: FeatureCardProps) {
 
 export default function LandingPage() {
   const navigate = useNavigate();
-  const storedUsername = localStorage.getItem(STORAGE_KEYS.username) ?? "";
-
-  const gamesQuery = useQuery({
-    queryKey: ["games", storedUsername, { size: 1 }],
-    queryFn: () => fetchGames(storedUsername, { size: 1 }),
-    enabled: storedUsername.length > 0,
-  });
-
-  const totalGames = gamesQuery.data?.totalElements ?? 0;
-  const hasGames = totalGames > 0;
-
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
       {/* Hero */}
@@ -55,36 +42,21 @@ export default function LandingPage() {
         <p className="mt-2 text-lg text-muted-foreground">{APP.tagline}</p>
       </div>
 
-      {/* Quick stats */}
-      {storedUsername && (
-        <div className="mb-8 flex justify-center gap-8 text-center">
-          <div>
-            <div className="text-2xl font-bold">{totalGames}</div>
-            <div className="text-sm text-muted-foreground">Games imported</div>
-          </div>
-          <div>
-            <div className="text-2xl font-bold">{storedUsername}</div>
-            <div className="text-sm text-muted-foreground">chess.com account</div>
-          </div>
-        </div>
-      )}
-
       {/* Actions */}
       <div className="mb-12 flex justify-center gap-3">
+        {/* Public page: no API calls (AGENTS rule 15). The app checks the session itself. */}
         <button
-          onClick={() => navigate("/games")}
+          onClick={() => navigate("/register")}
           className="rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
         >
-          {hasGames ? "Browse Games →" : "Sync Your Games →"}
+          Create an account →
         </button>
-        {hasGames && (
-          <button
-            onClick={() => navigate("/train")}
-            className="rounded-lg border px-6 py-2.5 text-sm font-medium transition hover:bg-muted"
-          >
-            🎯 Train
-          </button>
-        )}
+        <button
+          onClick={() => navigate("/login")}
+          className="rounded-lg border px-6 py-2.5 text-sm font-medium transition hover:bg-muted"
+        >
+          Sign in
+        </button>
       </div>
 
       {/* Feature cards — clickable if a route is defined */}

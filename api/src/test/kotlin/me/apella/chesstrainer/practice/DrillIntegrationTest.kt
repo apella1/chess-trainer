@@ -81,7 +81,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         body: String,
     ) = mockMvc.perform(
         post("/api/puzzles/$puzzleId/attempts")
-            .param("username", username)
+            .with(signedIn(username))
             .contentType(MediaType.APPLICATION_JSON)
             .content(body),
     )
@@ -106,7 +106,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         puzzleWithMistakeTags(userId, "rating_characteristic")
 
         mockMvc
-            .perform(get("/api/sessions/today").param("username", username).param("tag", "time_pressure"))
+            .perform(get("/api/sessions/today").with(signedIn(username)).param("tag", "time_pressure"))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.tag").value("time_pressure"))
             .andExpect(jsonPath("$.dueReviews").value(1))

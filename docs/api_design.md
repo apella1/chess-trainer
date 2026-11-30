@@ -15,12 +15,24 @@ change (AGENTS §3.1).
 - "Nothing yet" for a single resource is `204 No Content` (next puzzle, latest review), not 404.
 - Long-running work returns `202 Accepted` and is tracked by polling (sync progress, job summary).
 
-## Identity (interim, until Phase 8)
+## Accounts, sessions, and players (ADR 0017)
 
-There is no authentication yet. Spring Security permits every request (`SecurityConfig.kt`).
-Endpoints that act on a user's data take the chess.com username as a **`username` query
-parameter**. The user row is created on the first sync or upload (ADR 0008). Because of
-this, the API must not be exposed publicly before Phase 8 (ADR 0007, AGENTS rule 15).
+- **Sign-in.** An *account* (email + password) signs in with `POST /api/auth/login` and gets a
+  server-side session (Spring Session JDBC). The `SESSION` cookie is `HttpOnly`, `SameSite=Lax`, and
+  lasts 14 days of inactivity. Logout and password changes delete sessions server side.
+- **Public endpoints:** `POST /api/auth/register`, `POST /api/auth/login`, `GET /api/auth/csrf`,
+  `GET /api/status`, and `/actuator/health`. Every other `/api` route returns `401` with no body
+  when there is no session.
+- **CSRF.** Every `POST`/`PUT`/`DELETE` needs the `X-XSRF-TOKEN` header set to the value of the
+  `XSRF-TOKEN` cookie (Spring Security SPA mode). `GET /api/auth/csrf` sets the cookie. A missing
+  or wrong token is `403`.
+- **Players.** A chess.com player (a `users` row) is linked to an account as `self` (the
+  account's own chess.com username, set at registration) or `following` (a player it studies).
+  Player endpoints take an optional **`player` query parameter**, a linked chess.com username, which
+  defaults to the account's own. A player, game, puzzle, review, sync, or job of a player the
+  account does not link is `404`, never `403`, so other accounts' data cannot be probed.
+- **Training is the account's.** Attempts, the Leitner schedule, sessions, streaks, and difficulty
+  calibration belong to the signed-in account, whichever player's puzzles it trains on.
 
 ## Paged responses
 
@@ -46,9 +58,10 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 
 | Exception | Status |
 |---|---|
-| `NotFoundException` | 404 |
+| `NotFoundException`, unknown route | 404 |
+| `UnauthorizedException` (wrong credentials or current password) | 401 |
 | `ConflictException` | 409 (the request conflicts with current state, for example a review for an unanalyzed game) |
-| `IllegalArgumentException` | 400 |
+| `IllegalArgumentException`, malformed JSON body | 400 |
 | anything else | 500, with the generic message "An unexpected error occurred" |
 
 ## Endpoints
@@ -75,18 +88,38 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 - `ollama.status` is derived from the worker heartbeat: `ok`, `down`, `model_not_ready`, or
   `unknown` (the worker is down or sent no Ollama data).
 
-### Users
+### Auth
 
-| Method | Path | Params | Response |
+| Method | Path | Body | Response |
 |---|---|---|---|
-| GET | `/api/users` | | `[{ username, displayName, gameCount }]`: only users with at least one game, most games first |
+| POST | `/api/auth/register` | `{ email, password, chesscomUsername, displayName? }` | `201` `MeResponse`, signed in. `409` if the email or the chess.com username already has an account; `400` for an invalid email, a password under 10 characters or over 72 bytes, or an invalid username |
+| POST | `/api/auth/login` | `{ email, password }` | `MeResponse`, signed in (a new session id). `401` `"Invalid email or password"` |
+| POST | `/api/auth/logout` | | `204`; the session is deleted |
+| GET | `/api/auth/me` | | `MeResponse` |
+| POST | `/api/auth/password` | `{ currentPassword, newPassword }` | `204`; the account's other sessions are deleted. `401` if `currentPassword` is wrong |
+| GET | `/api/auth/csrf` | | `204`; sets the `XSRF-TOKEN` cookie |
+
+`MeResponse` is `{ email, displayName, players: [PlayerDto] }`, own player first. Passwords and
+hashes are never returned or logged. The **first** account ever registered also claims the data
+from before accounts: every existing player becomes `following`, and unowned training rows
+become the account's (`data_model.md`, `account_players`).
+
+### Players
+
+| Method | Path | Body | Response |
+|---|---|---|---|
+| GET | `/api/players` | | `[PlayerDto]`: own player first, then followed players by username |
+| POST | `/api/players` | `{ username }` | `201` `PlayerDto`. Follows the player (creating the player row); idempotent. `400` for an invalid username |
+| DELETE | `/api/players/{username}` | | `204`. `409` for your own player, `404` if not linked. The player's games stay |
+
+`PlayerDto` is `{ username, displayName, relation: "self" | "following", gameCount }`.
 
 ### Sync (chess.com)
 
 | Method | Path | Body / params | Response |
 |---|---|---|---|
-| POST | `/api/sync` | `{ "username": "..." }` | `202` `{ syncId, username, status }` |
-| GET | `/api/sync/{id}` | | `{ id, username, status, archivesTotal, archivesProcessed, gamesFound, newGames, error }`, or 404 |
+| POST | `/api/sync` | `{ "username": "..." }` | `202` `{ syncId, username, status }`. Syncing a player the account does not link yet follows it |
+| GET | `/api/sync/{id}` | | `{ id, username, status, archivesTotal, archivesProcessed, gamesFound, newGames, error }`, or 404 (also for a sync of an unlinked player) |
 
 - `status` is `running`, `done`, or `failed`.
 - Sync progress is held **in memory** (`SyncProgress`). It is lost if the API restarts. Re-running
@@ -98,9 +131,9 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 
 | Method | Path | Params | Response |
 |---|---|---|---|
-| GET | `/api/games` | `username` (required), `result`, `color`, `timeClass`, `page`, `size` | `PagedResponse<GameSummaryDto>` |
+| GET | `/api/games` | optional `player`, `result`, `color`, `timeClass`, `page`, `size` | `PagedResponse<GameSummaryDto>` |
 | GET | `/api/games/{id}` | | `GameDetailDto`, or 404 |
-| POST | `/api/games/upload` | `username` (query), `file` (multipart PGN, one or more games) | `{ imported, skipped, message }` |
+| POST | `/api/games/upload` | `file` (multipart PGN, one or more games) | `{ imported, skipped, message }`. Always into your own player: followed players are shared, so their games come only from chess.com |
 
 - `GameSummaryDto` fields: `id`, `playedAt`, `timeClass`, `timeControl`, `userColor`, `result`,
   `userRating`, `oppRating`, `oppUsername`, `eco`, `openingName`, `analysisStatus`.
@@ -121,7 +154,8 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | GET | `/api/jobs/failed` | Optional `kind`, `page` (default 0), `size` (default 20, max 100). `PagedResponse<FailedJobDto>`, newest first |
 | POST | `/api/jobs/{id}/retry` | `{ id, status: "pending" }`. `409` if the job is not `failed`, `404` if unknown |
 
-These counts and lists cover all users.
+These counts and lists cover the players the account links (own and followed). Retrying a job of
+another player is `404`.
 
 - `FailedJobDto` is `{ id, kind, gameId, attempts, maxAttempts, lastError, createdAt, finishedAt }`.
 - Retry sets the job `pending` with `attempts = 0` and clears the lock and timing columns.
@@ -134,10 +168,10 @@ These counts and lists cover all users.
 
 | Method | Path | Params / body | Response |
 |---|---|---|---|
-| GET | `/api/puzzles/next` | `username`, optional `theme` | `PuzzleDto`, or 204 when none is left |
-| GET | `/api/puzzles/themes` | `username` | `["hanging_piece", ...]` |
+| GET | `/api/puzzles/next` | optional `player`, optional `theme` | `PuzzleDto` from that player's mistakes (or a shared puzzle), or 204 when none is left |
+| GET | `/api/puzzles/themes` | optional `player` | `["hanging_piece", ...]` |
 | GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }` |
-| POST | `/api/puzzles/{id}/attempts` | `username`; body `{ solved, movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt }` |
+| POST | `/api/puzzles/{id}/attempts` | body `{ solved, movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt }`, recorded on the signed-in account |
 
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply }`. The
   solution is withheld until it is requested. `gameId` and `ply` locate the source mistake (the
@@ -172,8 +206,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 
 | Method | Path | Params | Response |
 |---|---|---|---|
-| GET | `/api/stats/weaknesses` | `username`, optional `phase` (`opening`, `middlegame`, `endgame`) | `WeaknessesResponse` |
-| GET | `/api/stats/trends` | `username`, `periods` (default 6) | `TrendsResponse` |
+| GET | `/api/stats/weaknesses` | optional `player`, optional `phase` (`opening`, `middlegame`, `endgame`) | `WeaknessesResponse` |
+| GET | `/api/stats/trends` | optional `player`, `periods` (default 6) | `TrendsResponse` |
 
 - `WeaknessesResponse` is `{ username, totalUserMoves, analyzedGames, weaknesses[] }`. Each
   weakness is `{ type, count, ratePerHundred, frequencyPct, phases: {phase: count},
@@ -190,10 +224,12 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 
 | Method | Path | Params / body | Response |
 |---|---|---|---|
-| GET | `/api/sessions/today` | `username`, optional `focus` (comma-separated mistake types), optional `tag` (source-mistake tag, for example `time_pressure`), optional `gameId` | `DailyQueueResponse`: due reviews first, then new puzzles, up to 10 |
-| POST | `/api/sessions` | `username`; body `{ puzzlesTotal, puzzlesSolved, focusTypes: [], durationMs? }` | `201` `PracticeSessionDto` |
-| GET | `/api/sessions` | `username`, `days` (default 14) | `[PracticeSessionDto]`, newest first |
+| GET | `/api/sessions/today` | optional `player`, optional `focus` (comma-separated mistake types), optional `tag` (source-mistake tag, for example `time_pressure`), optional `gameId` | `DailyQueueResponse`: due reviews first, then new puzzles, up to 10 |
+| POST | `/api/sessions` | body `{ puzzlesTotal, puzzlesSolved, focusTypes: [], durationMs? }` | `201` `PracticeSessionDto`, on the signed-in account |
+| GET | `/api/sessions` | `days` (default 14) | `[PracticeSessionDto]` of the account, newest first |
 
+- The queue trains the signed-in account on the `player`'s puzzles: due reviews and new puzzles
+  come from that player, while boxes, calibration, and the streak are the account's.
 - `DailyQueueResponse` is `{ username, puzzleIds: [...], puzzles: [PuzzleDto], dueReviews,
   newPuzzles, focusTypes: [...], tag, gameId, boxes: [{ box, count }], streakDays, calibration }`. `puzzles`
   holds the same puzzles as `puzzleIds`, in the same order.
@@ -227,9 +263,10 @@ Each feature is a self-contained package under `me.apella.chesstrainer` (package
 by layer):
 
 ```
-config/    CORS, security
+config/    CORS, security (sessions, CSRF, 401 entry point)
 common/    error body + handler, PagedResponse, PGN header parsing
-users/     entity, repository, service, GET /api/users
+accounts/  accounts, followed players, auth and players endpoints, PlayerAccess (isolation)
+users/     chess.com player entity, repository, service
 status/    heartbeat repository, status service and controller
 sync/      chess.com client and config, sync service, synced_archives
 games/     game and move entities, service, controller, DTOs

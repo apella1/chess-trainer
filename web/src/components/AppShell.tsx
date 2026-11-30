@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Keyboard, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { fetchTodayQueue } from "@/api/sessions";
 import ActivityPill from "@/components/ActivityPill";
-import { useUsername } from "@/hooks/useUsername";
+import PlayerSwitcher from "@/components/PlayerSwitcher";
+import { usePlayer } from "@/hooks/usePlayer";
+import { useSignOut } from "@/hooks/useSignOut";
 import { APP, STORAGE_KEYS } from "@/lib/brand";
 import { useStored, writeStored } from "@/lib/clientStore";
 import { NAV_ITEMS, SHORTCUT_TIMEOUT_MS, isTypingOrModified, shortcutTarget } from "@/lib/navigation";
@@ -15,7 +17,7 @@ import { saveDarkMode, useDarkMode } from "@/lib/preferences";
 const QUEUE_SIZE = 10;
 
 function useDueReviews(): number | null {
-  const username = useUsername();
+  const username = usePlayer();
   const { data } = useQuery({
     queryKey: ["today-queue", username],
     queryFn: () => fetchTodayQueue(username),
@@ -177,6 +179,7 @@ export default function AppShell() {
   const [helpOpen, setHelpOpen] = useState(false);
   const dark = useDarkMode();
   const due = useDueReviews();
+  const signOut = useSignOut();
   const location = useLocation();
 
   const closeDrawer = useRef(() => setDrawerOpen(false)).current;
@@ -222,6 +225,14 @@ export default function AppShell() {
           >
             <Keyboard size={18} />
           </button>
+          <button
+            onClick={() => signOut.mutate()}
+            aria-label="Sign out"
+            title="Sign out"
+            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <LogOut size={18} />
+          </button>
         </div>
       </aside>
 
@@ -237,6 +248,7 @@ export default function AppShell() {
             <Menu size={20} />
           </button>
           <div className="md:hidden"><Brand /></div>
+          <PlayerSwitcher />
           <div className="ml-auto flex min-w-0 items-center gap-2">
             <ActivityPill />
             <button
@@ -269,6 +281,12 @@ export default function AppShell() {
         <nav aria-label="Sections">
           <NavList due={due} onNavigate={closeDrawer} />
         </nav>
+        <button
+          onClick={() => signOut.mutate()}
+          className="mt-4 flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+        >
+          <LogOut size={18} aria-hidden /> Sign out
+        </button>
       </dialog>
 
       <ShortcutsDialog open={helpOpen} onClose={closeHelp} />

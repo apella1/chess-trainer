@@ -65,7 +65,7 @@ export const FEATURES = [
 ] as const;
 
 // Keys keep the legacy "tempo-" prefix on purpose: renaming them would silently reset every
-// existing browser's saved username and theme. The product name is "Chess Trainer".
+// existing browser's saved player and theme. The product name is "Chess Trainer".
 export const STORAGE_KEYS = {
   username: "tempo-username",
   usernameEvent: "chess-trainer-username-change",

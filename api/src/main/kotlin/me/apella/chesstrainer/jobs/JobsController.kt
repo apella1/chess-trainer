@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.jobs
 
+import me.apella.chesstrainer.accounts.PlayerAccess
 import me.apella.chesstrainer.common.PagedResponse
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -46,12 +47,13 @@ data class RetryJobResponse(
 @RequestMapping("/api/jobs")
 class JobsController(
     private val jobService: JobService,
+    private val access: PlayerAccess,
 ) {
     /**
      * GET /api/jobs/summary — counts by status and kind.
      */
     @GetMapping("/summary")
-    fun getSummary(): JobSummaryResponse = jobService.getSummary()
+    fun getSummary(): JobSummaryResponse = jobService.getSummary(access.linkedUserIds())
 
     /**
      * GET /api/jobs/failed?kind=&page=&size= — failed jobs, newest first.
@@ -61,7 +63,7 @@ class JobsController(
         @RequestParam(required = false) kind: String?,
         @RequestParam(defaultValue = "0") page: Int,
         @RequestParam(defaultValue = "20") size: Int,
-    ): PagedResponse<FailedJobDto> = jobService.listFailed(kind, page, size)
+    ): PagedResponse<FailedJobDto> = jobService.listFailed(access.linkedUserIds(), kind, page, size)
 
     /**
      * POST /api/jobs/{id}/retry — put a failed job back in the queue. 409 if it is not failed.
@@ -69,5 +71,8 @@ class JobsController(
     @PostMapping("/{id}/retry")
     fun retry(
         @PathVariable id: UUID,
-    ): RetryJobResponse = jobService.retry(id)
+    ): RetryJobResponse {
+        access.requireJob(id)
+        return jobService.retry(id)
+    }
 }

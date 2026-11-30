@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.puzzles
 
+import me.apella.chesstrainer.accounts.PlayerAccess
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -17,16 +18,17 @@ import java.util.UUID
 @RequestMapping("/api/puzzles")
 class PuzzlesController(
     private val puzzleService: PuzzleService,
+    private val access: PlayerAccess,
 ) {
     /**
-     * GET /api/puzzles/next?username=... — next unsolved puzzle for the user.
+     * GET /api/puzzles/next?player=... — next unsolved puzzle for the user.
      */
     @GetMapping("/next")
     fun getNextPuzzle(
-        @RequestParam username: String,
+        @RequestParam(required = false) player: String?,
         @RequestParam(required = false) theme: String?,
     ): ResponseEntity<PuzzleDto> {
-        val puzzle = puzzleService.getNextPuzzle(username, theme)
+        val puzzle = puzzleService.getNextPuzzle(access.trainer(), access.player(player).id!!, theme)
         return if (puzzle != null) {
             ResponseEntity.ok(puzzle)
         } else {
@@ -36,8 +38,8 @@ class PuzzlesController(
 
     @GetMapping("/themes")
     fun getThemes(
-        @RequestParam username: String,
-    ): List<String> = puzzleService.getThemes(username)
+        @RequestParam(required = false) player: String?,
+    ): List<String> = puzzleService.getThemes(access.player(player).id!!)
 
     /**
      * GET /api/puzzles/{id}/solution — full solution for refutation display.
@@ -45,7 +47,10 @@ class PuzzlesController(
     @GetMapping("/{id}/solution")
     fun getSolution(
         @PathVariable id: UUID,
-    ): PuzzleSolutionDto = puzzleService.getSolution(id)
+    ): PuzzleSolutionDto {
+        access.requirePuzzle(id)
+        return puzzleService.getSolution(id)
+    }
 
     /**
      * POST /api/puzzles/{id}/attempts — record a solve attempt.
@@ -53,7 +58,9 @@ class PuzzlesController(
     @PostMapping("/{id}/attempts")
     fun recordAttempt(
         @PathVariable id: UUID,
-        @RequestParam username: String,
         @RequestBody request: AttemptRequest,
-    ): AttemptResponse = puzzleService.recordAttempt(id, username, request)
+    ): AttemptResponse {
+        access.requirePuzzle(id)
+        return puzzleService.recordAttempt(id, access.trainer(), request)
+    }
 }

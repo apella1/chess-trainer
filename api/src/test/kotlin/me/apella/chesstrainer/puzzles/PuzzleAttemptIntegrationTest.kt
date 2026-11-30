@@ -41,7 +41,7 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
         solved: Boolean,
     ) = mockMvc.perform(
         post("/api/puzzles/$puzzleId/attempts")
-            .param("username", username)
+            .with(signedIn(username))
             .contentType(MediaType.APPLICATION_JSON)
             .content("""{"solved": $solved, "movesTried": ["e2e4"], "hintsUsed": 0}"""),
     )
@@ -80,7 +80,7 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `regenerating a review for an unanalyzed game is a 409 conflict`() {
-        val (userId, _) = newUser()
+        val (userId, username) = newUser()
         val gameId = UUID.randomUUID()
         jdbc.update(
             "INSERT INTO games (id, user_id, external_id, pgn) VALUES (?, ?, ?, '*')",
@@ -90,7 +90,7 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
         )
 
         mockMvc
-            .perform(post("/api/games/$gameId/review/regenerate"))
+            .perform(post("/api/games/$gameId/review/regenerate").with(signedIn(username)))
             .andExpect(status().isConflict)
             .andExpect(jsonPath("$.status").value(409))
             .andExpect(jsonPath("$.error").value("Conflict"))

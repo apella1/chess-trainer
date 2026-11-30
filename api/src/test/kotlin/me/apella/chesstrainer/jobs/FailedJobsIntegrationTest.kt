@@ -65,7 +65,7 @@ class FailedJobsIntegrationTest : IntegrationTestBase() {
         job(user, kind, "done")
 
         mockMvc
-            .perform(get("/api/jobs/failed").param("kind", kind))
+            .perform(get("/api/jobs/failed").param("kind", kind).with(signedIn("jobs-$user")))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.totalElements").value(1))
             .andExpect(jsonPath("$.content[0].id").value(failed.toString()))
@@ -75,10 +75,11 @@ class FailedJobsIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `retry puts a failed job back in the queue`() {
-        val id = job(newUser(), "analyze_game", "failed", lastError = "boom")
+        val user = newUser()
+        val id = job(user, "analyze_game", "failed", lastError = "boom")
 
         mockMvc
-            .perform(post("/api/jobs/$id/retry"))
+            .perform(post("/api/jobs/$id/retry").with(signedIn("jobs-$user")))
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.status").value("pending"))
 
@@ -92,9 +93,10 @@ class FailedJobsIntegrationTest : IntegrationTestBase() {
 
     @Test
     fun `retrying a review job marks it on demand so the worker claims it`() {
-        val id = job(newUser(), "review_game", "failed")
+        val user = newUser()
+        val id = job(user, "review_game", "failed")
 
-        mockMvc.perform(post("/api/jobs/$id/retry")).andExpect(status().isOk)
+        mockMvc.perform(post("/api/jobs/$id/retry").with(signedIn("jobs-$user"))).andExpect(status().isOk)
 
         assertEquals("true", row(id)["on_demand"])
     }
@@ -103,14 +105,14 @@ class FailedJobsIntegrationTest : IntegrationTestBase() {
     fun `only failed jobs can be retried`() {
         val user = newUser()
         for (s in listOf("pending", "running", "done")) {
-            mockMvc.perform(post("/api/jobs/${job(user, "analyze_game", s)}/retry")).andExpect(status().isConflict)
+            mockMvc.perform(post("/api/jobs/${job(user, "analyze_game", s)}/retry").with(signedIn("jobs-$user"))).andExpect(status().isConflict)
         }
-        mockMvc.perform(post("/api/jobs/${UUID.randomUUID()}/retry")).andExpect(status().isNotFound)
+        mockMvc.perform(post("/api/jobs/${UUID.randomUUID()}/retry").with(signedIn("jobs-$user"))).andExpect(status().isNotFound)
     }
 
     @Test
     fun `an oversized page is rejected`() {
-        mockMvc.perform(get("/api/jobs/failed").param("size", "1000")).andExpect(status().isBadRequest)
+        mockMvc.perform(get("/api/jobs/failed").param("size", "1000").with(signedIn("jobs-${newUser()}"))).andExpect(status().isBadRequest)
     }
 
     @Test

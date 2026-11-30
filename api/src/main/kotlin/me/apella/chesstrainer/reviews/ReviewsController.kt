@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.reviews
 
+import me.apella.chesstrainer.accounts.PlayerAccess
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -16,6 +17,7 @@ import java.util.UUID
 @RequestMapping("/api/games/{gameId}/review")
 class ReviewsController(
     private val reviewService: ReviewService,
+    private val access: PlayerAccess,
 ) {
     /**
      * GET /api/games/{gameId}/review — latest stored review.
@@ -25,6 +27,7 @@ class ReviewsController(
     fun getReview(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewDto> {
+        access.requireGame(gameId)
         val review = reviewService.getLatestReview(gameId)
         return if (review != null) {
             ResponseEntity.ok(review)
@@ -40,7 +43,10 @@ class ReviewsController(
     @PostMapping
     fun requestReview(
         @PathVariable gameId: UUID,
-    ): ResponseEntity<ReviewRequestResponse> = accepted(reviewService.requestReview(gameId))
+    ): ResponseEntity<ReviewRequestResponse> {
+        access.requireGame(gameId)
+        return accepted(reviewService.requestReview(gameId))
+    }
 
     /**
      * POST /api/games/{gameId}/review/regenerate — ask for a new review even if one exists.
@@ -49,7 +55,10 @@ class ReviewsController(
     @PostMapping("/regenerate")
     fun regenerateReview(
         @PathVariable gameId: UUID,
-    ): ResponseEntity<ReviewRequestResponse> = accepted(reviewService.regenerateReview(gameId))
+    ): ResponseEntity<ReviewRequestResponse> {
+        access.requireGame(gameId)
+        return accepted(reviewService.regenerateReview(gameId))
+    }
 
     private fun accepted(response: ReviewRequestResponse) =
         ResponseEntity

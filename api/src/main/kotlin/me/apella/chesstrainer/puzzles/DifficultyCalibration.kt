@@ -83,7 +83,8 @@ fun calibrate(recent: List<RecentAttempt>): CalibrationDto {
 class DifficultyCalibrator(
     private val jdbcTemplate: JdbcTemplate,
 ) {
-    fun forUser(userId: UUID): CalibrationDto {
+    /** Calibration follows the trainer (the account) across every player it trains on. */
+    fun forAccount(accountId: UUID): CalibrationDto {
         val recent =
             jdbcTemplate.query(
                 """
@@ -92,7 +93,7 @@ class DifficultyCalibrator(
                            count(*) AS attempts,
                            count(*) FILTER (WHERE NOT a.solved) AS failures
                     FROM puzzle_attempts a JOIN puzzles p ON p.id = a.puzzle_id
-                    WHERE a.user_id = ?
+                    WHERE a.account_id = ?
                     GROUP BY p.themes->>0
                 )
                 SELECT a.solved, p.difficulty_prior,
@@ -101,7 +102,7 @@ class DifficultyCalibrator(
                 FROM puzzle_attempts a
                 JOIN puzzles p ON p.id = a.puzzle_id
                 LEFT JOIN type_stats ts ON ts.type = p.themes->>0
-                WHERE a.user_id = ?
+                WHERE a.account_id = ?
                 ORDER BY a.attempted_at DESC
                 LIMIT ?
                 """,
@@ -112,8 +113,8 @@ class DifficultyCalibrator(
                         difficulty = effectiveDifficulty(prior, rs.getLong("type_attempts"), rs.getLong("type_failures")),
                     )
                 },
-                userId,
-                userId,
+                accountId,
+                accountId,
                 CALIBRATION_WINDOW,
             )
         return calibrate(recent)
@@ -125,7 +126,8 @@ class DifficultyCalibrator(
  * puzzles whose source mistake carries that tag (for example `time_pressure`).
  */
 fun PuzzleRepository.findNewCalibrated(
-    userId: UUID,
+    accountId: UUID,
+    playerId: UUID,
     calibration: CalibrationDto,
     limit: Int,
     types: List<String> = emptyList(),
@@ -133,7 +135,8 @@ fun PuzzleRepository.findNewCalibrated(
     gameId: UUID? = null,
 ): List<PuzzleEntity> =
     findNewPuzzles(
-        userId = userId,
+        accountId = accountId,
+        playerId = playerId,
         anyType = types.isEmpty(),
         // An empty IN () list is invalid SQL; the placeholder is ignored when anyType is true.
         types = types.ifEmpty { listOf("") },

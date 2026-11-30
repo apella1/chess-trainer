@@ -77,7 +77,7 @@ class CalibratedSelectionIntegrationTest : IntegrationTestBase() {
     private fun today(username: String): JsonNode =
         mapper.readTree(
             mockMvc
-                .perform(get("/api/sessions/today").param("username", username))
+                .perform(get("/api/sessions/today").with(signedIn(username)))
                 .andExpect(status().isOk)
                 .andReturn()
                 .response.contentAsString,
@@ -88,7 +88,7 @@ class CalibratedSelectionIntegrationTest : IntegrationTestBase() {
         val (username, candidates) = userWithHistory(solved)
         val body = today(username)
         val firstNew = body["puzzles"].values().map { it["id"].asString() }.first { it in candidates }
-        val next = mapper.readTree(mockMvc.perform(get("/api/puzzles/next").param("username", username)).andReturn().response.contentAsString)
+        val next = mapper.readTree(mockMvc.perform(get("/api/puzzles/next").with(signedIn(username))).andReturn().response.contentAsString)
         assertEquals(firstNew, next["id"].asString(), "/next must use the same calibration")
         val calibration = body["calibration"]
         return Triple(candidates.getValue(firstNew), calibration, calibration["level"].asDouble())

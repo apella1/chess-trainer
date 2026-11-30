@@ -1,15 +1,18 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState, type FormEvent } from "react";
+import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
-import { fetchUsers } from "@/api/users";
+import { changePassword } from "@/api/auth";
 import PageShell from "@/components/PageShell";
 import Switch from "@/components/Switch";
 import { symbolPieces } from "@/components/chess-pieces";
-import { saveUsername, useUsername } from "@/hooks/useUsername";
+import { useMe } from "@/hooks/usePlayer";
+import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
 import { saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
 import { BOARD_THEMES, PIECE_STYLES, getBoardTheme } from "@/lib/theme";
+import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS } from "@/types/auth";
 
 const PREVIEW_FEN = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";
 
@@ -22,10 +25,79 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
-/** /settings: the active user (a switcher until accounts arrive in Phase 8), board, sound, theme. */
+const INPUT =
+  "w-full rounded-lg border bg-background px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30";
+
+function AccountSection() {
+  const { data: me } = useMe();
+  const signOut = useSignOut();
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const change = useMutation({
+    mutationFn: changePassword,
+    onSuccess: () => {
+      setCurrent("");
+      setNext("");
+    },
+  });
+  const tooLong = new TextEncoder().encode(next).length > PASSWORD_MAX_BYTES;
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!tooLong) change.mutate({ currentPassword: current, newPassword: next });
+  };
+  if (!me) return null;
+  const self = me.players.find((p) => p.relation === "self");
+
+  return (
+    <>
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+        <dt className="text-muted-foreground">Name</dt>
+        <dd>{me.displayName}</dd>
+        <dt className="text-muted-foreground">Email</dt>
+        <dd className="break-all">{me.email}</dd>
+        {self && (
+          <>
+            <dt className="text-muted-foreground">chess.com</dt>
+            <dd>{self.username}</dd>
+          </>
+        )}
+      </dl>
+      <p className="mt-2 text-xs text-muted-foreground">
+        Following {me.players.length - 1} {me.players.length - 1 === 1 ? "player" : "players"}.{" "}
+        <Link to="/players" className="text-primary underline-offset-2 hover:underline">Manage players</Link>
+      </p>
+
+      <form onSubmit={submit} className="mt-4 space-y-2 border-t pt-4" aria-label="Change password">
+        <p className="text-sm font-medium">Change password</p>
+        <label className="block text-xs">
+          <span className="text-muted-foreground">Current password</span>
+          <input type="password" required autoComplete="current-password" value={current}
+            onChange={(e) => setCurrent(e.target.value)} className={INPUT} />
+        </label>
+        <label className="block text-xs">
+          <span className="text-muted-foreground">New password (at least {PASSWORD_MIN_CHARS} characters)</span>
+          <input type="password" required minLength={PASSWORD_MIN_CHARS} autoComplete="new-password" value={next}
+            onChange={(e) => setNext(e.target.value)} className={INPUT} />
+        </label>
+        {tooLong && <p role="alert" className="text-xs text-red-600">At most {PASSWORD_MAX_BYTES} bytes.</p>}
+        {change.isError && <p role="alert" className="text-xs text-red-600">{change.error.message}</p>}
+        {change.isSuccess && <p role="status" className="text-xs text-green-700">Password changed. Other devices were signed out.</p>}
+        <button type="submit" disabled={change.isPending || tooLong}
+          className="rounded-lg border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-40">
+          {change.isPending ? "Saving…" : "Change password"}
+        </button>
+      </form>
+
+      <button onClick={() => signOut.mutate()} disabled={signOut.isPending}
+        className="mt-4 rounded-lg border px-3 py-1.5 text-sm text-red-600 transition hover:bg-muted">
+        Sign out
+      </button>
+    </>
+  );
+}
+
+/** /settings: your account, board, sound, and theme. */
 export default function SettingsPage() {
-  const username = useUsername();
-  const usersQuery = useQuery({ queryKey: ["users"], queryFn: fetchUsers, staleTime: 60_000 });
   const { settings: theme, update: updateTheme } = useTheme();
   const prefs = usePreferences();
   const dark = useDarkMode();
@@ -34,36 +106,7 @@ export default function SettingsPage() {
   return (
     <PageShell title="Settings" subtitle="Stored in this browser" maxWidth="md">
       <Section title="Account">
-        {usersQuery.isPending && <p className="animate-pulse text-sm text-muted-foreground">Loading accounts…</p>}
-        {usersQuery.isError && <p className="text-sm text-red-600">Could not load accounts. Check that the API is running.</p>}
-        {usersQuery.data && usersQuery.data.length === 0 && (
-          <p className="text-sm text-muted-foreground">
-            No accounts yet. <Link to="/games" className="text-primary underline-offset-2 hover:underline">Sync your chess.com games</Link> to get started.
-          </p>
-        )}
-        {usersQuery.data && usersQuery.data.length > 0 && (
-          <>
-            <p className="mb-2 text-xs text-muted-foreground">Every page shows this account&apos;s games and training.</p>
-            <div role="radiogroup" aria-label="Active account" className="flex flex-wrap gap-2">
-              {usersQuery.data.map((u) => (
-                <button
-                  key={u.username}
-                  role="radio"
-                  aria-checked={u.username === username}
-                  onClick={() => saveUsername(u.username)}
-                  className={`rounded-full border px-3 py-1 text-sm font-medium transition ${
-                    u.username === username ? "border-primary bg-primary text-primary-foreground" : "hover:bg-muted"
-                  }`}
-                >
-                  {u.username}
-                </button>
-              ))}
-            </div>
-            <p className="mt-3 text-xs text-muted-foreground">
-              Another account? <Link to="/games" className="text-primary underline-offset-2 hover:underline">Sync it on Games</Link>.
-            </p>
-          </>
-        )}
+        <AccountSection />
       </Section>
 
       <Section title="Board">

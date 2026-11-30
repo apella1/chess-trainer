@@ -1,5 +1,7 @@
 package me.apella.chesstrainer.sync
 
+import me.apella.chesstrainer.accounts.PlayerAccess
+import me.apella.chesstrainer.accounts.PlayersService
 import me.apella.chesstrainer.common.NotFoundException
 import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
@@ -35,6 +37,8 @@ data class SyncProgressDto(
 @RequestMapping("/api/sync")
 class SyncController(
     private val syncService: SyncService,
+    private val playersService: PlayersService,
+    private val access: PlayerAccess,
 ) {
     /**
      * Start a chess.com sync for the given username.
@@ -44,7 +48,10 @@ class SyncController(
     fun startSync(
         @RequestBody request: SyncRequest,
     ): ResponseEntity<SyncResponse> {
-        val progress = syncService.startSync(request.username)
+        // Syncing a player links it to the account: as following, unless it is already linked
+        // (for example the account's own player). ADR 0017.
+        val player = playersService.follow(request.username)
+        val progress = syncService.startSync(player.username)
         return ResponseEntity.accepted().body(
             SyncResponse(
                 syncId = progress.id,
@@ -62,7 +69,9 @@ class SyncController(
         @PathVariable id: UUID,
     ): SyncProgressDto {
         val progress =
-            syncService.getProgress(id)
+            syncService
+                .getProgress(id)
+                ?.takeIf { runCatching { access.player(it.username) }.isSuccess }
                 ?: throw NotFoundException("Sync $id not found")
         return SyncProgressDto(
             id = progress.id,

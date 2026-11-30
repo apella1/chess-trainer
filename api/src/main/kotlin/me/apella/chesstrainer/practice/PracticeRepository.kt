@@ -18,7 +18,8 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
         value = """
             SELECT rs.* FROM review_schedule rs
             JOIN puzzles p ON p.id = rs.puzzle_id
-            WHERE rs.user_id = :userId AND rs.due_at <= now() AND p.active = true
+            WHERE rs.account_id = :accountId AND p.user_id = :playerId
+              AND rs.due_at <= now() AND p.active = true
               AND rs.last_result IS NOT NULL
               AND (:anyType = true OR EXISTS (
                 SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)
@@ -35,7 +36,8 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
         nativeQuery = true,
     )
     fun findDue(
-        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
+        @Param("playerId") playerId: UUID,
         @Param("limit") limit: Int,
         @Param("anyType") anyType: Boolean,
         @Param("types") types: List<String>,
@@ -48,30 +50,30 @@ interface ReviewScheduleRepository : JpaRepository<ReviewScheduleEntity, ReviewS
         value = """
             SELECT rs.box AS box, count(*) AS count FROM review_schedule rs
             JOIN puzzles p ON p.id = rs.puzzle_id
-            WHERE rs.user_id = :userId AND p.active = true AND rs.last_result IS NOT NULL
+            WHERE rs.account_id = :accountId AND p.user_id = :playerId AND p.active = true
+              AND rs.last_result IS NOT NULL
             GROUP BY rs.box
         """,
         nativeQuery = true,
     )
     fun countByBox(
-        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
+        @Param("playerId") playerId: UUID,
     ): List<BoxCountRow>
 
-    fun findByPuzzleIdAndUserId(
+    fun findByPuzzleIdAndAccountId(
         puzzleId: UUID,
-        userId: UUID,
+        accountId: UUID,
     ): ReviewScheduleEntity?
 }
 
 @Repository
 interface PracticeSessionRepository : JpaRepository<PracticeSessionEntity, UUID> {
-    fun findFirstByUserIdOrderByStartedAtDesc(userId: UUID): PracticeSessionEntity?
-
     @Query(
-        "SELECT s FROM PracticeSessionEntity s WHERE s.userId = :userId AND s.startedAt >= :since ORDER BY s.startedAt DESC",
+        "SELECT s FROM PracticeSessionEntity s WHERE s.accountId = :accountId AND s.startedAt >= :since ORDER BY s.startedAt DESC",
     )
-    fun findByUserIdSince(
-        @Param("userId") userId: UUID,
+    fun findByAccountIdSince(
+        @Param("accountId") accountId: UUID,
         @Param("since") since: Instant,
     ): List<PracticeSessionEntity>
 
@@ -80,13 +82,13 @@ interface PracticeSessionRepository : JpaRepository<PracticeSessionEntity, UUID>
         value = """
             SELECT DISTINCT to_char(started_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS day
             FROM practice_sessions
-            WHERE user_id = :userId AND puzzles_total > 0 AND started_at >= :since
+            WHERE account_id = :accountId AND puzzles_total > 0 AND started_at >= :since
             ORDER BY day DESC
         """,
         nativeQuery = true,
     )
     fun findPracticeDays(
-        @Param("userId") userId: UUID,
+        @Param("accountId") accountId: UUID,
         @Param("since") since: Instant,
     ): List<String>
 }

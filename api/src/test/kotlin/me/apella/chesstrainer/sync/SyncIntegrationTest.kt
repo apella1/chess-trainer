@@ -51,7 +51,7 @@ class SyncIntegrationTest : IntegrationTestBase() {
         val syncResponse = mockMvc.perform(
             post("/api/sync")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"username": "testuser"}""")
+                .content("""{"username": "testuser"}""").with(signedIn("sync-owner"))
         ).andExpect(status().isAccepted()).andReturn().response
 
         val syncId = objectMapper.readTree(syncResponse.contentAsString)["syncId"].asText()
@@ -60,14 +60,14 @@ class SyncIntegrationTest : IntegrationTestBase() {
         Awaitility.await()
             .atMost(Duration.ofSeconds(30))
             .until {
-                val result = mockMvc.perform(get("/api/sync/$syncId"))
+                val result = mockMvc.perform(get("/api/sync/$syncId").with(signedIn("sync-owner")))
                     .andExpect(status().isOk())
                     .andReturn().response.contentAsString
                 objectMapper.readTree(result)["status"].asText() == "done"
             }
 
         // Verify: games list contains 2 games
-        val gamesResponse = mockMvc.perform(get("/api/games?username=testuser"))
+        val gamesResponse = mockMvc.perform(get("/api/games?player=testuser").with(signedIn("sync-owner")))
             .andExpect(status().isOk())
             .andReturn().response.contentAsString
         val content = objectMapper.readTree(gamesResponse)["content"]
@@ -77,7 +77,7 @@ class SyncIntegrationTest : IntegrationTestBase() {
         val syncResponse2 = mockMvc.perform(
             post("/api/sync")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"username": "testuser"}""")
+                .content("""{"username": "testuser"}""").with(signedIn("sync-owner"))
         ).andExpect(status().isAccepted()).andReturn().response
 
         val syncId2 = objectMapper.readTree(syncResponse2.contentAsString)["syncId"].asText()
@@ -85,14 +85,14 @@ class SyncIntegrationTest : IntegrationTestBase() {
         Awaitility.await()
             .atMost(Duration.ofSeconds(30))
             .until {
-                val result = mockMvc.perform(get("/api/sync/$syncId2"))
+                val result = mockMvc.perform(get("/api/sync/$syncId2").with(signedIn("sync-owner")))
                     .andExpect(status().isOk())
                     .andReturn().response.contentAsString
                 objectMapper.readTree(result)["status"].asText() == "done"
             }
 
         // Verify: still only 2 games (no duplicates)
-        val gamesResponse2 = mockMvc.perform(get("/api/games?username=testuser"))
+        val gamesResponse2 = mockMvc.perform(get("/api/games?player=testuser").with(signedIn("sync-owner")))
             .andExpect(status().isOk())
             .andReturn().response.contentAsString
         val content2 = objectMapper.readTree(gamesResponse2)["content"]
@@ -111,7 +111,7 @@ class SyncIntegrationTest : IntegrationTestBase() {
         val syncResponse = mockMvc.perform(
             post("/api/sync")
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"username": "baduser"}""")
+                .content("""{"username": "baduser"}""").with(signedIn("sync-owner"))
         ).andExpect(status().isAccepted()).andReturn().response
 
         val syncId = objectMapper.readTree(syncResponse.contentAsString)["syncId"].asText()
@@ -119,14 +119,14 @@ class SyncIntegrationTest : IntegrationTestBase() {
         Awaitility.await()
             .atMost(Duration.ofSeconds(30))
             .until {
-                val result = mockMvc.perform(get("/api/sync/$syncId"))
+                val result = mockMvc.perform(get("/api/sync/$syncId").with(signedIn("sync-owner")))
                     .andExpect(status().isOk())
                     .andReturn().response.contentAsString
                 objectMapper.readTree(result)["status"].asText() == "done"
             }
 
         // No games should exist for this user
-        val gamesResponse = mockMvc.perform(get("/api/games?username=baduser"))
+        val gamesResponse = mockMvc.perform(get("/api/games?player=baduser").with(signedIn("sync-owner")))
             .andExpect(status().isOk())
             .andReturn().response.contentAsString
         val content = objectMapper.readTree(gamesResponse)["content"]

@@ -38,14 +38,34 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /train         | Train         | 3     |
 | /weaknesses    | Weaknesses    | 5     |
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7) |
-| /settings      | Settings      | 7     |
+| /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
+| /settings      | Settings      | 7. Account details, password change, and sign out since 8 |
+| /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
+| /register      | Register      | 8. Public. Email, password, and your own chess.com username |
 
-Every route except `/` renders inside `AppShell` (Phase 7).
+`/`, `/login`, and `/register` are public, with a plain header and no protected API calls (AGENTS
+rule 15). Every other route renders inside `RequireAuth` and `AppShell`: signed out, it redirects
+to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http.ts` fires
+`UNAUTHORIZED_EVENT`).
+
+## Accounts and players (Phase 8, ADR 0017)
+
+- `useMe()` (`hooks/usePlayer.ts`) loads `GET /api/auth/me` under the query key `["me"]`.
+  Sign-in and registration put the response there after clearing every cached query, so data
+  from a previous account never shows.
+- **Player switcher** (header, `PlayerSwitcher`): the player the app shows, either you or a player
+  you follow. Pages read it with `usePlayer()` / `useCurrentPlayer()` and pass it as the API's
+  `player` parameter. A stored choice that is no longer linked falls back to your own player.
+- **`PlayerContext`** banner on Games, Train, Weaknesses, and Sessions while scouting a followed
+  player: puzzles from their mistakes train you, and your progress stays on your account. It
+  links back to your own games.
+- **Players page:** "Follow & import" starts a sync (`POST /api/sync` follows the player), and
+  each row offers Scout (weaknesses), Games, Train, sync, and Unfollow (with a confirmation).
 
 ## App shell (Phase 7)
 
 - **Sidebar** (desktop, `md` and up): the sections from `src/lib/navigation.ts` in order
-  Sessions, Games, Train, Weaknesses, Status, Settings. The active route is highlighted
+  Sessions, Games, Train, Weaknesses, Players, Status, Settings. The active route is highlighted
   (`aria-current="page"`). Sessions shows a badge with the due-review count from
   `/api/sessions/today` (`10+` when a full session is due). It collapses to icons; the choice is
   remembered.
@@ -53,8 +73,8 @@ Every route except `/` renders inside `AppShell` (Phase 7).
   trapped, Esc closes it, and the page behind is inert. Any navigation closes it. The project has
   no Radix packages installed, and the native element gives the same keyboard and ARIA behavior
   without a new dependency.
-- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `w`, `h` or `,` (Sessions, Games, Train,
-  Weaknesses, Status, Settings). `?` lists them. Ignored while typing or with a modifier key.
+- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `w`, `p`, `h` or `,` (Sessions, Games, Train,
+  Weaknesses, Players, Status, Settings). `?` lists them. Ignored while typing or with a modifier key.
 - **Activity pill** (header): sync, analysis, and review progress plus the failed-job count. It
   polls `/api/jobs/summary`, and follows the sync this tab started (`src/lib/activeSync.ts`, set by
   the Games page) from any page. It links to `/status`, or to `#failed-jobs` when jobs failed.
@@ -80,7 +100,7 @@ value changes):
 
 | Value | Module | Storage key |
 |---|---|---|
-| Active username (the Settings switcher until accounts, Phase 8) | `hooks/useUsername.ts` | `tempo-username` |
+| Player being viewed (header switcher; validated against `/api/auth/me`) | `hooks/usePlayer.ts` | `tempo-username` |
 | Board theme and pieces | `lib/theme.ts`, `hooks/useTheme.ts` | `tempo-theme` |
 | Dark mode | `lib/preferences.ts` | `tempo-dark-mode` |
 | Coordinates (default on), sound (default off) | `lib/preferences.ts` | `chess-trainer-preferences` |
@@ -108,6 +128,9 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | `ActivityPill` | Header indicator for background work and failed jobs (tested in `ActivityPill.test.tsx`) |
 | `FailedJobs`   | Status page list of failed jobs with `last_error` and Retry (tested in `FailedJobs.test.tsx`) |
 | `Breadcrumbs`  | Trail for nested views (tested in `Breadcrumbs.test.tsx`) |
+| `RequireAuth`  | Gate for signed-in routes (tested in `RequireAuth.test.tsx`) |
+| `PlayerSwitcher` | Header menu: your player and followed players, plus "Follow a player" |
+| `PlayerContext` | Banner while scouting a followed player |
 | `Switch`       | On/off setting (`role="switch"`) |
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
 | `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
@@ -119,6 +142,11 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 All HTTP calls go through typed client files in `src/api/`, one file per API resource
 (e.g. `src/api/games.ts`, `src/api/puzzles.ts`). These files export functions that TanStack
 Query hooks call. No `fetch` calls outside of `src/api/`.
+
+`src/api/http.ts` is the only place that calls `fetch`. It sends the session cookie
+(`credentials: "same-origin"`), adds `X-XSRF-TOKEN` from the `XSRF-TOKEN` cookie on mutating
+requests (fetching `/api/auth/csrf` first when the cookie is missing), and throws `HttpError` with
+the status and the API's error message (tested in `http.test.ts`).
 
 All response types are defined in `src/types/` and mirror the Spring DTOs. If a DTO changes,
 the TypeScript type must be updated.
