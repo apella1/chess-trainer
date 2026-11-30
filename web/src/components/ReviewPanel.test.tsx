@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, waitFor, act } from "@testing-library/react";
+import { render, screen, waitFor, act, fireEvent, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import ReviewPanel from "@/components/ReviewPanel";
@@ -85,5 +85,27 @@ describe("ReviewPanel on-demand reviews (ADR 0014)", () => {
     expect(await screen.findByText(/Analysis required/)).toBeInTheDocument();
     expect(api.fetchReview).not.toHaveBeenCalled();
     expect(api.requestReview).not.toHaveBeenCalled();
+  });
+
+  // S7, item 1.3: replacing a review asks in an app dialog first.
+  it("asks before replacing a review, and Cancel keeps it", async () => {
+    setVisibility("visible");
+    api.fetchReview.mockResolvedValue({
+      id: "r-1", gameId: "g-1", model: "m", promptVersion: "v3", reviewText: "Fine game.",
+      reviewJson: null, validationStatus: "ok", createdAt: "2026-11-30T00:00:00Z",
+    });
+    api.regenerateReview.mockResolvedValue(undefined as never);
+    renderPanel();
+    await screen.findByText("Fine game.");
+
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    let dialog = screen.getByRole("alertdialog", { name: "Replace this review?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    expect(api.regenerateReview).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Regenerate" }));
+    dialog = screen.getByRole("alertdialog", { name: "Replace this review?" });
+    fireEvent.click(within(dialog).getByRole("button", { name: "Replace review" }));
+    await waitFor(() => expect(api.regenerateReview).toHaveBeenCalledTimes(1));
   });
 });

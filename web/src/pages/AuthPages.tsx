@@ -8,6 +8,8 @@ import { APP } from "@/lib/brand";
 import { setActiveSyncId } from "@/lib/activeSync";
 import { safeNext } from "@/lib/auth";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS, type Me } from "@/types/auth";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 const INPUT =
   "w-full rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30";
@@ -86,7 +88,7 @@ export function LoginPage() {
           <p role="alert" className="text-sm text-red-600">{mutation.error.message}</p>
         )}
         <button type="submit" disabled={mutation.isPending}
-          className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40">
+          className={cn(buttonVariants({ size: "md" }), "w-full")}>
           {mutation.isPending ? "Signing in…" : "Sign in"}
         </button>
       </form>
@@ -145,7 +147,7 @@ export function RegisterPage() {
         {tooLong && <p role="alert" className="text-sm text-red-600">That password is too long (at most {PASSWORD_MAX_BYTES} bytes).</p>}
         {mutation.isError && <p role="alert" className="text-sm text-red-600">{mutation.error.message}</p>}
         <button type="submit" disabled={mutation.isPending || tooLong}
-          className="w-full rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40">
+          className={cn(buttonVariants({ size: "md" }), "w-full")}>
           {mutation.isPending ? "Creating…" : "Create account"}
         </button>
       </form>

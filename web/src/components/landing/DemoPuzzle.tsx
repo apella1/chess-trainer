@@ -4,6 +4,7 @@ import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
 import { DEMO_PUZZLE } from "@/lib/landingSamples";
 import { LANDING } from "@/lib/brand";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 
 type Status = "playing" | "solved" | "wrong";
 
@@ -130,20 +131,20 @@ export default function DemoPuzzle() {
               type="button"
               onClick={() => setHint(true)}
               disabled={hint}
-              className="rounded-lg border px-3 py-1.5 font-medium transition hover:bg-muted disabled:opacity-50"
+              className={buttonVariants({ variant: "secondary", size: "sm" })}
             >
               {hint ? "The highlighted piece moves" : "Hint"}
             </button>
           )}
           {status !== "playing" && (
-            <button type="button" onClick={reset} className="rounded-lg border px-3 py-1.5 font-medium transition hover:bg-muted">
+            <button type="button" onClick={reset} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Reset
             </button>
           )}
           {status === "solved" && (
             <Link
               to="/register"
-              className="rounded-lg bg-primary px-3 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonVariants({ size: "sm" })}
             >
               {LANDING.primaryCta} →
             </Link>

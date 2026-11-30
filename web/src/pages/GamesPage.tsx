@@ -11,6 +11,7 @@ import JobProgress from "@/components/JobProgress";
 import Pagination from "@/components/Pagination";
 import type { GameSummary, PagedGames } from "@/types/games";
 import type { SyncProgress } from "@/types/sync";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 
 function ResultBadge({ result }: { result: string | null }) {
   if (!result) return <span className="text-muted-foreground">—</span>;
@@ -155,7 +156,7 @@ export default function GamesPage() {
           <button
             onClick={handleSync}
             disabled={syncMutation.isPending || syncProgressQuery.data?.status === "running"}
-            className="rounded-lg bg-primary px-4 py-1.5 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40"
+            className={buttonVariants({ size: "sm" })}
           >
             {syncMutation.isPending ? "Starting…" : "Sync new games"}
           </button>

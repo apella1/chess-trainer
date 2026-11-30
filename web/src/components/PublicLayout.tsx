@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { APP, LINKS } from "@/lib/brand";
 import { useSignedInHint } from "@/lib/auth";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 
 /**
  * Public pages (landing, licenses, sign-in, registration). No activity pill or due badge, and no
@@ -21,7 +22,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
             {signedIn ? (
               <Link
                 to="/sessions"
-                className="rounded-lg bg-primary px-4 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+                className={buttonVariants({ size: "sm" })}
               >
                 Open the app
               </Link>
@@ -32,7 +33,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
                 </Link>
                 <Link
                   to="/register"
-                  className="rounded-lg bg-primary px-4 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+                  className={buttonVariants({ size: "sm" })}
                 >
                   Get started
                 </Link>

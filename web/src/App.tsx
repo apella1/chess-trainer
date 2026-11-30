@@ -13,6 +13,7 @@ import SettingsPage from "@/pages/SettingsPage";
 import PlayersPage from "@/pages/PlayersPage";
 import { LoginPage, RegisterPage } from "@/pages/AuthPages";
 import RequireAuth from "@/components/RequireAuth";
+import RedirectIfSignedIn from "@/components/RedirectIfSignedIn";
 import { DarkModeSync } from "@/lib/preferences";
 
 export default function App() {
@@ -20,10 +21,10 @@ export default function App() {
     <BrowserRouter>
       <DarkModeSync />
       <Routes>
-        <Route path="/" element={<PublicLayout><LandingPage /></PublicLayout>} />
+        <Route path="/" element={<RedirectIfSignedIn><PublicLayout><LandingPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route path="/licenses" element={<PublicLayout><LicensesPage /></PublicLayout>} />
-        <Route path="/login" element={<PublicLayout><LoginPage /></PublicLayout>} />
-        <Route path="/register" element={<PublicLayout><RegisterPage /></PublicLayout>} />
+        <Route path="/login" element={<RedirectIfSignedIn><PublicLayout><LoginPage /></PublicLayout></RedirectIfSignedIn>} />
+        <Route path="/register" element={<RedirectIfSignedIn><PublicLayout><RegisterPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route element={<RequireAuth><AppShell /></RequireAuth>}>
           <Route path="/sessions" element={<SessionsPage />} />
           <Route path="/games" element={<GamesPage />} />

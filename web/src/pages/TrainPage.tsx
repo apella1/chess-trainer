@@ -5,6 +5,7 @@ import { fetchNextPuzzle, fetchPuzzleThemes } from "@/api/puzzles";
 import PlayerContext from "@/components/PlayerContext";
 import PuzzleBoard from "@/components/PuzzleBoard";
 import { useCurrentPlayer } from "@/hooks/usePlayer";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 
 export default function TrainPage() {
   const [searchParams] = useSearchParams();
@@ -80,7 +81,7 @@ export default function TrainPage() {
           <p className="font-medium">Could not load a puzzle</p>
           <p className="mt-2 text-sm text-muted-foreground">Check that the API is running on the Status page.</p>
           <div className="mt-3 flex justify-center gap-4 text-sm">
-            <button onClick={() => puzzleQuery.refetch()} className="text-primary underline-offset-2 hover:underline">
+            <button onClick={() => puzzleQuery.refetch()} className={buttonVariants({ variant: "secondary", size: "sm" })}>
               Try again
             </button>
             <Link to="/status" className="text-muted-foreground underline-offset-2 hover:underline">Status</Link>
@@ -103,7 +104,7 @@ export default function TrainPage() {
           </p>
           <div className="mt-3 flex justify-center gap-4 text-sm">
             {theme && (
-              <button onClick={() => setTheme(undefined)} className="text-primary underline-offset-2 hover:underline">
+              <button onClick={() => setTheme(undefined)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 Show all themes
               </button>
             )}
@@ -145,7 +146,7 @@ export default function TrainPage() {
         footer={player?.relation === "following" ? `From ${username}'s games` : "From your own games"}
         actions={(status) => status !== "playing" && (
           <button onClick={() => puzzleQuery.refetch()}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+            className={buttonVariants({ size: "md" })}>
             Next Puzzle →
           </button>
         )}

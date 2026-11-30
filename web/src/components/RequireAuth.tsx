@@ -2,8 +2,10 @@ import { useEffect, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Navigate, useLocation } from "react-router-dom";
 import { UNAUTHORIZED_EVENT } from "@/api/http";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 import { ME_QUERY_KEY, useMe } from "@/hooks/usePlayer";
 import { rememberSignedIn } from "@/lib/auth";
+import { cn } from "@/lib/utils";
 
 /**
  * Gate for the signed-in app (ADR 0017). Signed out → the sign-in page, which returns here after.
@@ -20,7 +22,8 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
   }, [queryClient]);
 
-  // Keep the public pages' sign-in hint in step with what the server says.
+  // Keep the public pages' sign-in hint in step with what the server says. Signed out, this runs in
+  // the same commit as the <Navigate> below, so /login never sees a stale hint and bounces back.
   useEffect(() => {
     if (me.isSuccess) rememberSignedIn(me.data != null);
   }, [me.isSuccess, me.data]);
@@ -32,7 +35,7 @@ export default function RequireAuth({ children }: { children: ReactNode }) {
     return (
       <div className="mx-auto max-w-md p-8 text-center text-sm">
         <p className="font-medium">Could not reach the server</p>
-        <button onClick={() => me.refetch()} className="mt-2 text-primary underline-offset-2 hover:underline">
+        <button onClick={() => me.refetch()} className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-3")}>
           Try again
         </button>
       </div>

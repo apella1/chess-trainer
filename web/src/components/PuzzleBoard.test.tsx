@@ -11,10 +11,18 @@ vi.mock("@/api/puzzles", () => ({
 }));
 
 // The real board needs browser layout. This stand-in exposes the drop handler as a button that
-// plays e2e4.
+// plays e2e4, and lists the highlighted squares.
 vi.mock("react-chessboard", () => ({
-  Chessboard: ({ options }: { options: { onPieceDrop: (a: { sourceSquare: string; targetSquare: string }) => boolean } }) => (
-    <button onClick={() => options.onPieceDrop({ sourceSquare: "e2", targetSquare: "e4" })}>play e2e4</button>
+  Chessboard: ({ options }: {
+    options: {
+      onPieceDrop: (a: { sourceSquare: string; targetSquare: string }) => boolean;
+      squareStyles?: Record<string, unknown>;
+    };
+  }) => (
+    <>
+      <button onClick={() => options.onPieceDrop({ sourceSquare: "e2", targetSquare: "e4" })}>play e2e4</button>
+      <span data-testid="highlighted">{Object.keys(options.squareStyles ?? {}).sort().join(",")}</span>
+    </>
   ),
 }));
 
@@ -100,5 +108,19 @@ describe("PuzzleBoard timed drill", () => {
     fireEvent.click(screen.getByText("play e2e4"));
     await waitFor(() => expect(api.submitAttempt).toHaveBeenCalledTimes(1));
     expect(api.submitAttempt.mock.calls[0][1]).not.toHaveProperty("timeLimitMs");
+  });
+});
+
+describe("PuzzleBoard hint (S7, item 1.5)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    api.fetchPuzzleSolution.mockResolvedValue({ puzzleId: "p1", solutionUci: ["e2e4"] });
+  });
+
+  it("highlights only the piece to move, never the destination square", async () => {
+    renderBoard();
+    fireEvent.click(screen.getByRole("button", { name: /hint/i }));
+    await waitFor(() => expect(screen.getByTestId("highlighted")).toHaveTextContent("e2"));
+    expect(screen.getByTestId("highlighted").textContent).not.toContain("e4");
   });
 });

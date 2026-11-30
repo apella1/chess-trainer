@@ -62,8 +62,8 @@ export default function EvalChart({ moves }: { moves: MoveWithEval[] }) {
         </LineChart>
       </ResponsiveContainer>
       <div className="mt-1 flex justify-between text-xs text-muted-foreground">
-        <span>White winning ←</span>
-        <span>→ Black winning</span>
+        <span>↑ Above 50%: White is winning</span>
+        <span>↓ Below 50%: Black is winning</span>
       </div>
     </div>
   );

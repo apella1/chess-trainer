@@ -132,6 +132,19 @@ describe("DemoPuzzle", () => {
     fireEvent.click(screen.getByRole("button", { name: "Next move" }));
     expect(label).toHaveTextContent("16. Nxe4");
   });
+
+  // S7, item A8: arrow keys work inside the replay only, so ↑/↓ still scroll the landing page.
+  it("the replay takes arrow keys only when it has focus", () => {
+    renderAt("/");
+    const label = screen.getByTestId("replay-move");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(label).toHaveTextContent("15… Nxe4");
+    const replay = screen.getByRole("group", { name: /Sample game replay/ });
+    fireEvent.keyDown(replay, { key: "ArrowRight" });
+    expect(label).toHaveTextContent("16. Nxe4");
+    fireEvent.keyDown(replay, { key: "ArrowUp" });
+    expect(label).toHaveTextContent("Start");
+  });
 });
 
 describe("LicensesPage", () => {

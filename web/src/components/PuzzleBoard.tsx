@@ -10,6 +10,8 @@ import { usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
 import { symbolPieces } from "@/components/chess-pieces";
 import type { PuzzleDto } from "@/types/puzzles";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 export type BoardStatus = "playing" | "solved" | "failed";
 
@@ -222,10 +224,8 @@ export default function PuzzleBoard({
     fetchPuzzleSolution(puzzle.id).then((sol) => {
       if (sol.solutionUci.length > 0) {
         const move = sol.solutionUci[0];
-        setHintSquares({
-          [move.substring(0, 2)]: { backgroundColor: "rgba(59,130,246,0.45)" },
-          [move.substring(2, 4)]: { backgroundColor: "rgba(59,130,246,0.25)" },
-        });
+        // Only the piece to move: showing the destination would give the answer away (S7, 1.5).
+        setHintSquares({ [move.substring(0, 2)]: { backgroundColor: "rgba(59,130,246,0.45)" } });
         setSelectedSquare(null);
         setValidMoves([]);
       }
@@ -314,14 +314,17 @@ export default function PuzzleBoard({
         <div className="flex flex-col gap-2">
           {status === "playing" && (
             <button onClick={handleHint}
-              className="rounded-lg border px-4 py-2 text-sm transition hover:bg-muted">
+              className={buttonVariants({ variant: "secondary", size: "md" })}>
               💡 Hint {hintsUsed > 0 && <span className="text-muted-foreground">({hintsUsed})</span>}
             </button>
+          )}
+          {status === "playing" && Object.keys(hintSquares).length > 0 && (
+            <p className="text-xs text-muted-foreground" aria-live="polite">The highlighted piece is the one to move.</p>
           )}
 
           {status === "failed" && allowRetry && (
             <button onClick={handleRestart}
-              className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted">
+              className={buttonVariants({ variant: "secondary", size: "md" })}>
               ↺ Try Again
             </button>
           )}
@@ -332,7 +335,7 @@ export default function PuzzleBoard({
           {status !== "playing" && puzzle.gameId && (
             <Link
               to={`/games/${puzzle.gameId}${puzzle.ply ? `?ply=${puzzle.ply}` : ""}`}
-              className="rounded-lg border px-4 py-2 text-center text-sm transition hover:bg-muted"
+              className={cn(buttonVariants({ variant: "secondary", size: "md" }), "text-center")}
             >
               View original game{puzzle.ply ? ` at move ${Math.ceil(puzzle.ply / 2)}` : ""} →
             </Link>

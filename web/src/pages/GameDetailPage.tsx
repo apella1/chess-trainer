@@ -10,9 +10,12 @@ import { symbolPieces } from "@/components/chess-pieces";
 import ThemeSelector from "@/components/ThemeSelector";
 import EvalChart from "@/components/EvalChart";
 import ReviewPanel from "@/components/ReviewPanel";
+import { useMoveNavigation } from "@/hooks/useMoveNavigation";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { usePreferences } from "@/lib/preferences";
 import type { MoveWithEval } from "@/types/games";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 const CLASSIFICATION_STYLES: Record<string, { bg: string; label: string }> = {
   blunder:     { bg: "bg-red-500",    label: "??" },
@@ -126,19 +129,26 @@ export default function GameDetailPage() {
     }
   }, [game, hasAnalysis]);
 
+  // ←/→ previous/next move, ↑/↓ first/last (S7, item 1.2). Hooks run before the early returns;
+  // with no moves loaded yet, the keys do nothing, so a ?ply= link is never reset while loading.
+  const totalMoves = Math.max(0, positions.length - 1);
+  const goFirst = useCallback(() => { if (totalMoves > 0) setCurrentMove(0); }, [setCurrentMove, totalMoves]);
+  const goPrev = useCallback(() => {
+    if (totalMoves > 0) setCurrentMove((m) => Math.max(0, Math.min(totalMoves, m) - 1));
+  }, [setCurrentMove, totalMoves]);
+  const goNext = useCallback(() => {
+    if (totalMoves > 0) setCurrentMove((m) => Math.min(totalMoves, m + 1));
+  }, [setCurrentMove, totalMoves]);
+  const goLast = useCallback(() => { if (totalMoves > 0) setCurrentMove(totalMoves); }, [setCurrentMove, totalMoves]);
+  useMoveNavigation({ prev: goPrev, next: goNext, first: goFirst, last: goLast });
+
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Loading game…</div>;
   if (error) return <div className="p-8 text-sm text-red-600">Error loading game.</div>;
   if (!game) return null;
 
-  const totalMoves = Math.max(0, positions.length - 1);
   const currentMove = Math.min(requestedMove, totalMoves);
   const currentFen = positions[currentMove] ?? positions[0];
   const currentMoveData = hasAnalysis ? game.moves[currentMove - 1] : null;
-
-  const goFirst = () => setCurrentMove(0);
-  const goPrev = () => setCurrentMove((m) => Math.max(0, m - 1));
-  const goNext = () => setCurrentMove((m) => Math.min(totalMoves, m + 1));
-  const goLast = () => setCurrentMove(totalMoves);
 
   const userMistakes = hasAnalysis ? game.moves.filter((m) => m.isMistake && m.color === game.userColor).length : 0;
 
@@ -187,7 +197,7 @@ export default function GameDetailPage() {
               </span>
               <Link
                 to={`/sessions?game=${game.id}`}
-                className="ml-auto rounded-lg bg-primary px-4 py-1.5 font-medium text-primary-foreground transition hover:opacity-90"
+                className={cn(buttonVariants({ size: "md" }), "ml-auto")}
               >
                 🎯 Train this game&apos;s mistakes
               </Link>
@@ -195,7 +205,7 @@ export default function GameDetailPage() {
           ) : (
             <>
               <span className="text-muted-foreground">No mistakes to train in this game.</span>
-              <Link to="/sessions" className="ml-auto text-primary underline-offset-2 hover:underline">
+              <Link to="/sessions" className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
                 Go to today&apos;s session →
               </Link>
             </>
@@ -217,18 +227,25 @@ export default function GameDetailPage() {
               ...(pieces ? { pieces } : {}),
             }} />
 
-            {/* Navigation */}
+            {/* Navigation: also ←/→ and ↑/↓ (useMoveNavigation) */}
             <div className="mt-3 flex items-center justify-center gap-1">
-              <button onClick={goFirst} disabled={currentMove === 0}
-                className="rounded border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-20">⏮</button>
-              <button onClick={goPrev} disabled={currentMove === 0}
-                className="rounded border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-20">◀</button>
+              {[
+                { label: "First move", key: "↑", icon: "⏮", onClick: goFirst, disabled: currentMove === 0 },
+                { label: "Previous move", key: "←", icon: "◀", onClick: goPrev, disabled: currentMove === 0 },
+              ].map((b) => (
+                <button key={b.label} onClick={b.onClick} disabled={b.disabled} aria-label={b.label} title={`${b.label} (${b.key})`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}>{b.icon}</button>
+              ))}
               <span className="min-w-16 text-center text-sm tabular-nums text-muted-foreground">{currentMove} / {totalMoves}</span>
-              <button onClick={goNext} disabled={currentMove === totalMoves}
-                className="rounded border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-20">▶</button>
-              <button onClick={goLast} disabled={currentMove === totalMoves}
-                className="rounded border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-20">⏭</button>
+              {[
+                { label: "Next move", key: "→", icon: "▶", onClick: goNext, disabled: currentMove === totalMoves },
+                { label: "Last move", key: "↓", icon: "⏭", onClick: goLast, disabled: currentMove === totalMoves },
+              ].map((b) => (
+                <button key={b.label} onClick={b.onClick} disabled={b.disabled} aria-label={b.label} title={`${b.label} (${b.key})`}
+                  className={buttonVariants({ variant: "secondary", size: "sm" })}>{b.icon}</button>
+              ))}
             </div>
+            <p className="mt-1 text-center text-xs text-muted-foreground">Use ← → to step through moves, ↑ ↓ for the first and last.</p>
 
             {/* Current move info (from engine) */}
             {currentMoveData && (

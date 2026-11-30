@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useModal } from "@/hooks/useModal";
+import { MOVE_KEYS } from "@/hooks/useMoveNavigation";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
@@ -25,30 +27,6 @@ function useDueReviews(): number | null {
     refetchInterval: POLLING.DUE_REVIEWS,
   });
   return data ? data.dueReviews : null;
-}
-
-/** Open or close a native <dialog> as a modal (focus trap, Esc, inert background). */
-function useModal(open: boolean, onClose: () => void) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    if (open && !d.open) {
-      if (typeof d.showModal === "function") d.showModal();
-      else d.setAttribute("open", "");
-    } else if (!open && d.open) {
-      if (typeof d.close === "function") d.close();
-      else d.removeAttribute("open");
-    }
-  }, [open]);
-  useEffect(() => {
-    const d = ref.current;
-    if (!d) return;
-    const handle = () => onClose();
-    d.addEventListener("close", handle);
-    return () => d.removeEventListener("close", handle);
-  }, [onClose]);
-  return ref;
 }
 
 function NavList({ collapsed = false, due, onNavigate }: {
@@ -103,12 +81,17 @@ function NavList({ collapsed = false, due, onNavigate }: {
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <Link to="/" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
+    <Link to="/sessions" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
       <span aria-hidden>{APP.icon}</span>
       {!collapsed && <span>{APP.name}</span>}
     </Link>
   );
 }
+
+const ARROWS: Record<string, string> = { ArrowLeft: "←", ArrowRight: "→", ArrowUp: "↑", ArrowDown: "↓" };
+const MOVE_LABELS: Record<string, string> = Object.fromEntries(
+  Object.entries(MOVE_KEYS).map(([key, action]) => [key, { prev: "Previous move", next: "Next move", first: "First move", last: "Last move" }[action]]),
+);
 
 function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
   const ref = useModal(open, onClose);
@@ -125,12 +108,18 @@ function ShortcutsDialog({ open, onClose }: { open: boolean; onClose: () => void
           <X size={16} />
         </button>
       </div>
-      <p className="mt-1 text-xs text-muted-foreground">Press g, then a key.</p>
+      <p className="mt-1 text-xs text-muted-foreground">Press g, then a key, to jump to a section.</p>
       <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
         {NAV_ITEMS.map((item) => (
           <div key={item.to} className="contents">
             <dt><kbd className="rounded border bg-muted px-1.5 font-mono text-xs">g</kbd> <kbd className="rounded border bg-muted px-1.5 font-mono text-xs">{item.key}</kbd></dt>
             <dd>{item.label}</dd>
+          </div>
+        ))}
+        {Object.entries(MOVE_LABELS).map(([key, label]) => (
+          <div key={key} className="contents">
+            <dt><kbd className="rounded border bg-muted px-1.5 font-mono text-xs">{ARROWS[key]}</kbd></dt>
+            <dd>{label} (game views)</dd>
           </div>
         ))}
         <dt><kbd className="rounded border bg-muted px-1.5 font-mono text-xs">?</kbd></dt>

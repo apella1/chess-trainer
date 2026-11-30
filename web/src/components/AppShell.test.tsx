@@ -132,4 +132,20 @@ describe("AppShell", () => {
     await waitFor(() => expect(auth.logout).toHaveBeenCalled());
     expect(await screen.findByTestId("where")).toHaveTextContent("/login");
   });
+
+  // S7, item 1.1: the logo opened the public landing page, which looked like a sign-out.
+  it("the logo stays inside the app", () => {
+    renderShell("/train");
+    for (const logo of screen.getAllByRole("link", { name: /Chess Trainer/ })) {
+      expect(logo).toHaveAttribute("href", "/sessions");
+    }
+  });
+
+  it("lists the move keys in the shortcut help", () => {
+    renderShell();
+    fireEvent.keyDown(window, { key: "?" });
+    const help = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(help).toHaveTextContent("Previous move (game views)");
+    expect(help).toHaveTextContent("Last move (game views)");
+  });
 });

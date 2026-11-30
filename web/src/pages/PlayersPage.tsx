@@ -8,6 +8,8 @@ import { ME_QUERY_KEY, selectPlayer, useCurrentPlayer, useMe } from "@/hooks/use
 import { setActiveSyncId } from "@/lib/activeSync";
 import { POLLING } from "@/lib/polling";
 import type { Player } from "@/types/players";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,25}$/;
 
@@ -61,7 +63,7 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
       </div>
       <div className="flex flex-wrap items-center gap-2 text-sm">
         <button onClick={() => onScout("/weaknesses")}
-          className="flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-primary-foreground transition hover:opacity-90">
+          className={buttonVariants({ size: "sm" })}>
           <Search size={13} aria-hidden /> {self ? "My weaknesses" : "Scout"}
         </button>
         <button onClick={() => onScout("/games")} className="rounded-md border px-3 py-1.5 text-xs transition hover:bg-muted">Games</button>
@@ -91,6 +93,7 @@ export default function PlayersPage() {
   const me = useMe();
   const viewing = useCurrentPlayer();
   const [name, setName] = useState("");
+  const [confirmUnfollow, setConfirmUnfollow] = useState<string | null>(null);
   const { start, sync, progress } = useSync();
 
   const unfollow = useMutation({
@@ -128,9 +131,7 @@ export default function PlayersPage() {
       syncLabel={syncLabel(p.username)}
       onSync={() => start.mutate(p.username)}
       onScout={(to) => scout(p.username, to)}
-      onUnfollow={() => {
-        if (window.confirm(`Stop following ${p.username}? Their games stay; you can follow again any time.`)) unfollow.mutate(p.username);
-      }}
+      onUnfollow={() => setConfirmUnfollow(p.username)}
     />
   );
 
@@ -148,7 +149,7 @@ export default function PlayersPage() {
           onChange={(e) => setName(e.target.value)}
           className="flex-1 rounded-lg border bg-background px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-primary/30" />
         <button type="submit" disabled={!valid || start.isPending}
-          className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90 disabled:opacity-40">
+          className={buttonVariants({ size: "md" })}>
           {start.isPending ? "Following…" : "Follow & import"}
         </button>
       </form>
@@ -181,6 +182,20 @@ export default function PlayersPage() {
           )}
         </>
       )}
+
+      <ConfirmDialog
+        open={confirmUnfollow != null}
+        title={`Stop following ${confirmUnfollow ?? ""}?`}
+        confirmLabel="Stop following"
+        destructive
+        onCancel={() => setConfirmUnfollow(null)}
+        onConfirm={() => {
+          if (confirmUnfollow) unfollow.mutate(confirmUnfollow);
+          setConfirmUnfollow(null);
+        }}
+      >
+        Their games and analysis stay. You can follow them again any time.
+      </ConfirmDialog>
     </div>
   );
 }

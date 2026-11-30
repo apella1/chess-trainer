@@ -5,6 +5,7 @@ import { recordSession } from "@/api/sessions";
 import PuzzleBoard from "@/components/PuzzleBoard";
 import type { PuzzleDto } from "@/types/puzzles";
 import type { RecordSessionRequest } from "@/types/sessions";
+import { buttonVariants } from "@/components/ui/buttonVariants";
 
 interface SessionRunnerProps {
   /** The player whose puzzles these are (yours or one you follow); attempts are always yours. */
@@ -153,13 +154,13 @@ export default function SessionRunner({
 
         <div className="mt-6 flex flex-wrap gap-3">
           <button onClick={onNextSession}
-            className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90">
+            className={buttonVariants({ size: "md" })}>
             Start next session →
           </button>
-          <Link to="/weaknesses" className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted">
+          <Link to="/weaknesses" className={buttonVariants({ variant: "secondary", size: "md" })}>
             See your weaknesses
           </Link>
-          <button onClick={onClose} className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted">
+          <button onClick={onClose} className={buttonVariants({ variant: "secondary", size: "md" })}>
             Back to Sessions
           </button>
         </div>
@@ -183,7 +184,7 @@ export default function SessionRunner({
             {timeLimitMs && <span> · {timeLimitMs / 1000}s per puzzle</span>}
           </p>
         </div>
-        <button onClick={finish} className="rounded-lg border px-3 py-1.5 text-sm font-medium transition hover:bg-muted">
+        <button onClick={finish} className={buttonVariants({ variant: "secondary", size: "sm" })}>
           End session
         </button>
       </div>
@@ -208,7 +209,7 @@ export default function SessionRunner({
         actions={(status) => status !== "playing" && (
           <button
             onClick={isLast ? finish : () => setIndex((i) => i + 1)}
-            className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            className={buttonVariants({ size: "md" })}
           >
             {isLast ? "Finish session" : "Next puzzle →"}
           </button>

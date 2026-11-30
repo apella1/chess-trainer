@@ -15,6 +15,8 @@ import { runFromParams, type Run } from "@/lib/sessionRuns";
 import { CALIBRATION_BAND, DRILL_TIME_LIMIT_MS, TIME_PRESSURE_TAG } from "@/lib/drills";
 import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
 import type { PracticeSessionDto } from "@/types/sessions";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 const TYPE_LABELS: Record<string, string> = {
   hanging_piece: "Hanging Piece",
@@ -119,7 +121,7 @@ export default function SessionsPage() {
                   : "Sync and analyze more games to get new puzzles."}
             </p>
             <div className="mt-4 flex justify-center gap-4 text-sm">
-              <button onClick={() => setRun(null)} className="text-primary underline-offset-2 hover:underline">
+              <button onClick={() => setRun(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 Back to Sessions
               </button>
               {run.gameId
@@ -179,7 +181,7 @@ export default function SessionsPage() {
       {username && queueQuery.isError && (
         <div className="mb-6 rounded-lg border p-4 text-sm">
           <p className="font-medium">Could not load today's practice</p>
-          <button onClick={() => queueQuery.refetch()} className="mt-2 text-primary underline-offset-2 hover:underline">
+          <button onClick={() => queueQuery.refetch()} className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-3")}>
             Try again
           </button>
         </div>
@@ -223,14 +225,14 @@ export default function SessionsPage() {
             <div className="mt-4 flex flex-wrap items-center gap-3">
               <button
                 onClick={() => startSession()}
-                className="rounded-lg bg-primary px-5 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+                className={buttonVariants({ size: "md" })}
               >
                 Start Session → {queue.puzzleIds.length} puzzles
               </button>
               {focusTypes.length > 0 && (
                 <button
                   onClick={() => startSession(focusTypes)}
-                  className="rounded-lg border px-4 py-2 text-sm font-medium transition hover:bg-muted"
+                  className={buttonVariants({ variant: "secondary", size: "md" })}
                 >
                   Focus on top weaknesses: <span className="capitalize">{focusTypes.map(label).join(", ")}</span>
                 </button>
@@ -257,7 +259,7 @@ export default function SessionsPage() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               onClick={() => startDrill({ tag: TIME_PRESSURE_TAG, label: "Drill: time pressure" })}
-              className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonVariants({ size: "md" })}
             >
               ⏱ Time-pressure drill
             </button>

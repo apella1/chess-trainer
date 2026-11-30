@@ -14,6 +14,8 @@ import { saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/li
 import { playSound } from "@/lib/sound";
 import { BOARD_THEMES, PIECE_STYLES, getBoardTheme } from "@/lib/theme";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS } from "@/types/auth";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 const PREVIEW_FEN = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3";
 
@@ -84,13 +86,13 @@ function AccountSection() {
         {change.isError && <p role="alert" className="text-xs text-red-600">{change.error.message}</p>}
         {change.isSuccess && <p role="status" className="text-xs text-green-700">Password changed. Other devices were signed out.</p>}
         <button type="submit" disabled={change.isPending || tooLong}
-          className="rounded-lg border px-3 py-1.5 text-sm transition hover:bg-muted disabled:opacity-40">
+          className={buttonVariants({ variant: "secondary", size: "sm" })}>
           {change.isPending ? "Saving…" : "Change password"}
         </button>
       </form>
 
       <button onClick={() => signOut.mutate()} disabled={signOut.isPending}
-        className="mt-4 rounded-lg border px-3 py-1.5 text-sm text-red-600 transition hover:bg-muted">
+        className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-4 text-red-600")}>
         Sign out
       </button>
     </>
@@ -166,7 +168,7 @@ export default function SettingsPage() {
         />
         <button
           onClick={() => playSound("move", true)}
-          className="rounded-lg border px-3 py-1.5 text-sm transition hover:bg-muted"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           Play a test tone
         </button>

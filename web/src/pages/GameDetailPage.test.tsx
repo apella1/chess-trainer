@@ -72,3 +72,49 @@ describe("GameDetailPage move in the URL", () => {
     expect(await screen.findByText("6 / 6")).toBeInTheDocument();
   });
 });
+
+// S7, item 1.2: ←/→ previous/next move, ↑/↓ first/last.
+describe("GameDetailPage arrow keys", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    api.fetchGame.mockResolvedValue(game);
+  });
+
+  it("← and → step one move, ↑ and ↓ jump to the first and last", async () => {
+    renderAt("/games/g1?ply=3");
+    await screen.findByText("3 / 6");
+    fireEvent.keyDown(window, { key: "ArrowRight" });
+    expect(screen.getByText("4 / 6")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    fireEvent.keyDown(window, { key: "ArrowLeft" });
+    expect(screen.getByText("2 / 6")).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(screen.getByText("6 / 6")).toBeInTheDocument();
+    expect(screen.getByTestId("where")).toHaveTextContent("/games/g1?ply=6");
+    fireEvent.keyDown(window, { key: "ArrowUp" });
+    expect(screen.getByText("0 / 6")).toBeInTheDocument();
+  });
+
+  it("ignores the keys while typing, with a modifier, or while a dialog is open", async () => {
+    renderAt("/games/g1?ply=3");
+    await screen.findByText("3 / 6");
+    const input = document.createElement("input");
+    document.body.appendChild(input);
+    fireEvent.keyDown(input, { key: "ArrowRight" });
+    fireEvent.keyDown(window, { key: "ArrowRight", altKey: true });
+    const dialog = document.createElement("dialog");
+    dialog.setAttribute("open", "");
+    document.body.appendChild(dialog);
+    fireEvent.keyDown(window, { key: "ArrowDown" });
+    expect(screen.getByText("3 / 6")).toBeInTheDocument();
+    input.remove();
+    dialog.remove();
+  });
+
+  it("the buttons are labelled and name their keys", async () => {
+    renderAt("/games/g1?ply=3");
+    await screen.findByText("3 / 6");
+    expect(screen.getByRole("button", { name: "Next move" })).toHaveAttribute("title", "Next move (→)");
+    expect(screen.getByRole("button", { name: "First move" })).toHaveAttribute("title", "First move (↑)");
+  });
+});

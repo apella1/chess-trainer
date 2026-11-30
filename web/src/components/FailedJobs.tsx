@@ -3,6 +3,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useLocation } from "react-router-dom";
 import { fetchFailedJobs, retryJob } from "@/api/jobs";
 import Pagination from "@/components/Pagination";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 const PAGE_SIZE = 10;
 
@@ -101,7 +103,7 @@ export default function FailedJobs() {
                 <button
                   onClick={() => retry.mutate(job.id)}
                   disabled={retry.isPending && retry.variables === job.id}
-                  className="shrink-0 rounded-lg border px-3 py-1.5 text-xs font-medium transition hover:bg-muted disabled:opacity-50"
+                  className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "shrink-0 text-xs")}
                   aria-label={`Retry ${kindLabel(job.kind).toLowerCase()} job`}
                 >
                   {retry.isPending && retry.variables === job.id ? "Retrying…" : "Retry"}

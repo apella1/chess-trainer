@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import DemoPuzzle from "@/components/landing/DemoPuzzle";
 import Showcase from "@/components/landing/Showcase";
 import { APP, LANDING, PILLARS } from "@/lib/brand";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 /**
  * Public landing page (Phase 9). Everything here is static: the demo puzzle and showcase use
@@ -21,11 +23,11 @@ export default function LandingPage() {
           <div className="mt-8 flex flex-wrap gap-3">
             <Link
               to="/register"
-              className="rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+              className={buttonVariants({ size: "lg" })}
             >
               {LANDING.primaryCta} →
             </Link>
-            <a href="#demo" className="rounded-lg border px-6 py-2.5 text-sm font-medium transition hover:bg-muted">
+            <a href="#demo" className={buttonVariants({ variant: "secondary", size: "lg" })}>
               {LANDING.secondaryCta}
             </a>
           </div>
@@ -72,7 +74,7 @@ export default function LandingPage() {
           </div>
           <Link
             to="/register"
-            className="shrink-0 rounded-lg bg-primary px-6 py-2.5 text-sm font-medium text-primary-foreground transition hover:opacity-90"
+            className={cn(buttonVariants({ size: "lg" }), "shrink-0")}
           >
             {LANDING.primaryCta} →
           </Link>

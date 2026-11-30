@@ -1,10 +1,12 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { fetchReview, regenerateReview, requestReview } from "@/api/reviews";
 import type { KeyMoment } from "@/types/reviews";
 import { POLLING } from "@/lib/polling";
 import { usePageVisible } from "@/hooks/usePageVisible";
+import { Button } from "@/components/ui/Button";
+import ConfirmDialog from "@/components/ui/ConfirmDialog";
 
 interface Props {
   gameId: string;
@@ -51,6 +53,7 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
     if (visible && needsReview && notRequested) request();
   }, [visible, needsReview, notRequested, request]);
 
+  const [confirmRegen, setConfirmRegen] = useState(false);
   const regenMutation = useMutation({
     mutationFn: () => regenerateReview(gameId),
     onSuccess: () => {
@@ -122,13 +125,29 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
             </span>
           )}
         </div>
-        <button
-          onClick={() => regenMutation.mutate()}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setConfirmRegen(true)}
           disabled={regenMutation.isPending}
-          className="text-xs text-muted-foreground underline-offset-2 hover:underline disabled:opacity-40"
+          className="text-xs"
         >
           {regenMutation.isPending ? "Queuing…" : "Regenerate"}
-        </button>
+        </Button>
+        <ConfirmDialog
+          open={confirmRegen}
+          title="Replace this review?"
+          confirmLabel="Replace review"
+          destructive
+          onCancel={() => setConfirmRegen(false)}
+          onConfirm={() => {
+            setConfirmRegen(false);
+            regenMutation.mutate();
+          }}
+        >
+          The local model writes a fresh review of this game, which takes a few minutes. The new review replaces
+          the one shown here.
+        </ConfirmDialog>
       </div>
 
       {rj ? (

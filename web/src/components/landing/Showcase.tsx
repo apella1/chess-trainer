@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Chessboard } from "react-chessboard";
 import EvalChart from "@/components/EvalChart";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { useMoveNavigation } from "@/hooks/useMoveNavigation";
 import { SAMPLE_GAME, SAMPLE_MOVES } from "@/lib/landingSamples";
 import { SAMPLE_REVIEW } from "@/lib/brand";
 
@@ -20,16 +22,35 @@ function moveLabel(ply: number, san: string) {
   return ply % 2 === 1 ? `${n}. ${san}` : `${n}… ${san}`;
 }
 
-/** Replay of the sample game: step through it, starting at the user's blunder. Static data only. */
+/**
+ * Replay of the sample game: step through it, starting at the user's blunder. Static data only.
+ * Arrow keys work once the replay has focus (click it or tab to it), so ↑/↓ still scroll the page.
+ */
 function Replay() {
   const [ply, setPly] = useState(BLUNDER_PLY);
+  const scope = useRef<HTMLDivElement>(null);
+  const last = SAMPLE_MOVES.length;
+  useMoveNavigation(
+    {
+      prev: useCallback(() => setPly((p) => Math.max(0, p - 1)), []),
+      next: useCallback(() => setPly((p) => Math.min(last, p + 1)), [last]),
+      first: useCallback(() => setPly(0), []),
+      last: useCallback(() => setPly(last), [last]),
+    },
+    scope,
+  );
   const move = ply > 0 ? SAMPLE_MOVES[ply - 1] : null;
   const fen = move ? move.fenAfter : START_FEN;
-  const last = SAMPLE_MOVES.length;
   const cls = move?.isMistake ? move.classification : null;
 
   return (
-    <div className="space-y-3">
+    <div
+      ref={scope}
+      tabIndex={0}
+      role="group"
+      aria-label="Sample game replay. Use the arrow keys to step through the moves."
+      className="space-y-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <div className="mx-auto w-full max-w-[18rem]">
         <Chessboard
           options={{
@@ -48,7 +69,7 @@ function Replay() {
           onClick={() => setPly((p) => Math.max(0, p - 1))}
           disabled={ply === 0}
           aria-label="Previous move"
-          className="rounded-md border px-2.5 py-1 transition hover:bg-muted disabled:opacity-40"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           ←
         </button>
@@ -61,7 +82,7 @@ function Replay() {
           onClick={() => setPly((p) => Math.min(last, p + 1))}
           disabled={ply === last}
           aria-label="Next move"
-          className="rounded-md border px-2.5 py-1 transition hover:bg-muted disabled:opacity-40"
+          className={buttonVariants({ variant: "secondary", size: "sm" })}
         >
           →
         </button>
