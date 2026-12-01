@@ -46,7 +46,7 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | 2.4 | Remove the header's "Analyzing" and "failed" indicators; show review-request status instead | Improvement | Low | S | 2.1 | 9c | Done (9c) |
 | 3.1 | Training ground beyond your own games: master games, openings, themes, structured lessons | Feature | Medium | XL | 10b | 10c | Done |
 | 3.2 | Progressive, resumable opening courses (for example the Ruy Lopez) | Feature | Medium | L | 3.1 | 10c | Done |
-| 3.3 | Recommendations from your games, recurring mistakes, and followed players' games | Feature | Medium | L | 3.1, Phase 11 baselines | 11 | Pending |
+| 3.3 | Recommendations from your games, recurring mistakes, and followed players' games | Feature | Medium | L | 3.1, Phase 11 baselines | 11 | Done |
 | 3.4 | More training themes, ordered by mastery level, with a progression path | Feature | Medium | L | 3.1 | 10c | Done |
 | 4 | Consistency across views (AI patterns, navigation, CTAs, loading states, modals, persisted history) | Cross-cutting | Medium | — | — | All units | Ongoing |
 
@@ -79,13 +79,26 @@ inventory rows above and add a history entry below for every change in status.
 | 10 | Done (2026-12-01) | — |
 | 10b | Done (2026-12-01) | — |
 | 10c | Done (2026-12-01) | — |
-| 11 | Pending (next) | — |
+| 11 | Done (2026-12-01) | — |
 
 ## 4. Implementation history
 
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-01 — Phase 11 done** (`846d8e0` ADR, `f00645c` API, `7ad55f6` web, `93f713f`
+  performance fix; ADR 0026 decided under the owner's delegation).
+  - Progress report (`/progress`): per mistake type, the rate per 100 moves in up to 50 games
+    before the first practice attempt and up to 50 after, in one classifier version; a direction
+    only with 10 games and 300 moves per side and |z| ≥ 1.96, otherwise "Not enough data yet" or
+    "No clear change"; puzzles next to games labelled as correlation; methodology notes.
+  - Adaptive priority: persistent or hard types get up to half of the daily queue's new-puzzle
+    slots, and lead "Focus on top weaknesses".
+  - 3.3: recommendations (focused session, theme, Ruy Lopez course by ECO, Opera Game for opening
+    errors, followed players' moves), each with its count and games.
+  - Measured on live data: the followed-players search took 3.8 s and was bounded to 0.1 s.
+  - Phase 10c follow-through: the one stale puzzle was retired live (classifier 7), and all 5
+    master games finished analysis.
 - **2026-12-01 — Phase 10c done** (`65b686a` ADRs, `0c6c36b` V20, `823c82b` stale puzzles,
   `1e4ca69` content, `0f6d4e5` coach facts, `9c62652` API, `3f10238` web; ADR 0024 and ADR 0025
   decided under the owner's delegation).
@@ -172,6 +185,7 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| 11 | API: 5 `ProgressMathTest` (rate, gates, direction, ECO ranges) and 6 progress integration tests (per 100 moves and one version; persistent vs fewer; accuracy in and out of priority; queue priority; evidence on every recommendation, one move per followed game; empty player). Worker: 2 content tests (master-game `MistakeTypes` are classifier types; courses name their ECO). Web: `progress.test` (4, including no causal words), `ProgressPage.test` (5). `make test` (API 110, worker 269 + 50 DB, web 144) and `make lint` pass. Cold clean-clone stack: empty report, then 5 uploaded fixture games: classifier 7, rates per 100 moves, `not_enough_data` after practice, a theme recommendation with its game, `/progress` served. Live: no migration (no backup needed), rebuild, counts intact, endpoint 401 without a session; query timings measured. | Not checked in a browser. Persistent and struggling priority are covered by integration tests only: the clean-clone fixtures yield one puzzle, and live practice has no type with 5 attempts. |
 | 10c | Worker: 8 content tests (course lines and positions legal and matching their FEN, text moves in the step's lines, engine check of main lines and marked mistakes, Lichess subset legality and solutions), 2 retire DB tests, classifier-upgrade retire test, coach `players_move` test. API: 5 training integration tests (import with source/license and idempotent, course resume per account, themes level/mastery/learn next, bundled puzzles excluded from own training and schedule, master games readable and not reviewable) and a claim test (library player not followed). Web: `parseLine`, TrainingPage 4, CoursePage 4, ThemePracticePage 2, master-game view 1, nav. `make test` (API, worker 267 + 50 DB, web 135) and `make lint` pass. Cold clean-clone stack: V20, import counts, course step completed and resumed, themes, Lichess labels, `/api/puzzles/next` 204, master game 404 review, 0 schedule rows; SPA routes served. Live: backup, V20, import, counts intact. | Pages were not checked in a browser (component tests and API flow only). The live stale puzzle is retired on its game's next puzzle generation, not yet observed. Live master games analyze behind a 38,942-job backlog (1 of 5 done after about 3 minutes). |
 | 10b | Worker: 23 coach tests (lines, material, hanging pieces, facts for a move and a puzzle, 10 validation cases, retry then flag, outage stores nothing, one answer per job, skip when answered; threat search against Stockfish) and 6 DB tests (move and puzzle context, one answer per question, history window, one context per thread, coach answers claimed first). API: 8 coach integration tests (empty thread, one job per question and 409 while open, answered and flagged, failed then ask again, 409/400 refusals, isolation 404, puzzle only after an attempt, `pvUci`) and 2 puzzle tests (server judging ignores the client; hint square and gated solution). Web: 5 CoachPanel, 5 new PuzzleBoard (server verdict, promotion UCI, practice replay, coach after the attempt, move taken back on error), 7 game view. `make test` (API 94, worker 257 + 48 DB, web 122) and `make lint` pass. Live model probe (`qwen3:8b`): 4 of 4 answers valid, 2–12 s. Browser, cold clean-clone stack with the local model: guide, SAN best move and line, show best move, coach answer (ok), persistence, session panel, isolation 404, no console errors in one run; hint square, no early solution, server verdict with solution, Train coach answer in another run of the same commit (the fixture games yield one puzzle, which the first run's session used). | Flagged answers were not produced live (covered by unit tests). Answer reasoning is not checked beyond moves and numbers. Hidden-tab polling of the coach is not exercised in the browser. |
 | 10 | API: 6 onboarding integration tests (onboarded flag and idempotent completion, NO_GAMES, ANALYZING with progress and estimate, READY preferring a game with a puzzle, current-run and owner filters, isolation) and a sync test (newest game gets the first pass; a later sync none). Worker: first-pass depth reaches the engine, full depth otherwise, first pass never replaces an analysis, supersede requeues puzzles, re-analysis keeps the game done (unit); claim priority, fair share among first passes, reviews still first, failed re-analysis keeps `done`, requeue once (DB). Web: 12 wizard and gate tests, plus registration when chess.com is unreachable. `make test` (API, worker 234 + 42 DB, web 105) and `make lint` pass. Browser, cold clean-clone stack with the local model: 14 checks. | The chess.com fetch on a real first sync was not exercised in the browser (pre-seeded games; covered by the API test with a mocked client). The estimate under a busy queue (another player's review or puzzles ahead) is not modelled. |

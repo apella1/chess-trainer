@@ -4,7 +4,7 @@
 real games, and adapt practice to match.
 **Depends on:** Phases 6a and 6b (trends, sessions), and classifier versioning (S6, F9). Rates
 must only be compared within one classifier version.
-**Status:** planned. Gained personalized recommendations (item 3.3 in
+**Status:** Done (2026-12-01). Decisions: [ADR 0026](../adr/0026_progress_evidence_and_recommendations.md). Gained personalized recommendations (item 3.3 in
 [`improvement_plan.md`](../improvement_plan.md)) on 2026-11-30; depends on Phase 10c's catalogue.
 
 ## Relationship to Phase 6
@@ -34,8 +34,17 @@ pipeline.
 - Cross-user comparisons.
 
 ## Contract changes
-- New stats endpoints (document them in `api_design.md`).
-- Possibly a baselines table (additive migration and `data_model.md`).
+- As built: `GET /api/progress` and `GET /api/progress/recommendations`; `DailyQueueResponse`
+  gains `priorityTypes` (`api_design.md`). No migration: baselines are derived (ADR 0026 §3).
+- Content: the course file gains `eco`; `master_games.pgn` gains a `MistakeTypes` header.
+
+## Deviations from the plan
+- **Baselines are derived, not recorded.** The practice start is the first own-game puzzle attempt
+  of a type, which never changes; the baseline is recomputed from it, so it follows classifier
+  upgrades instead of going stale (ADR 0026 §3).
+- **Demo data:** the live account has 2 games since practice began (2026-11-30) and no type with 5
+  attempts, so its comparisons honestly read "Not enough data yet" and the daily queue has no
+  priority types yet.
 
 ## Tests
 - API: rates are normalized per 100 moves, the gates hide trends below the thresholds, and versions
@@ -47,8 +56,26 @@ pipeline.
 2. See the practice recommendations update.
 
 ## Acceptance checks
-- [ ] Every rate is normalized per 100 moves.
-- [ ] No trend direction is shown below the sample-size thresholds, and this is stated explicitly.
-- [ ] Recommendations adapt to both puzzle accuracy and later game performance.
-- [ ] Reports state observed changes without causal claims.
-- [ ] Every recommendation shows the games or results it is based on; none is generic.
+- [x] Every rate is normalized per 100 moves. *`ProgressMathTest` (rate per 100 moves);
+  integration test `rates are per 100 moves, use one classifier version…` (30 mistakes in 600
+  moves = 5.00; a classifier-6 game left out and counted in `excludedGames`); clean-clone stack:
+  3 hanging pieces in 49 moves = 6.12, classifier 7.*
+- [x] No trend direction is shown below the sample-size thresholds, and this is stated explicitly.
+  *`ProgressMathTest` (gates; |z| < 1.96 is "no clear change"); integration test (3 games since →
+  `not_enough_data`); web `progress.test` and `ProgressPage.test` ("Not enough data yet" with
+  "0 of 10 games and 0 of 300 of your moves since you started"); clean-clone stack: a 5-game
+  baseline reads `not_enough_data`.*
+- [x] Recommendations adapt to both puzzle accuracy and later game performance. *Integration
+  tests: 2 of 6 solved → struggling, priority, `session` recommendation with attempts and
+  solved; 14 more solved → no longer a priority. Same practice, games after it with the mistake
+  → `persistent`, priority; games after it without → `fewer`, no priority. The daily queue then
+  gives the priority type extra new puzzles and names it.*
+- [x] Reports state observed changes without causal claims. *Web `progress.test` (no "because",
+  "thanks to", "caused", "due to" in any comparison); the correlation table and methodology
+  notes say "Correlation, not cause" and that the page "never claims practice caused it".*
+- [x] Every recommendation shows the games or results it is based on; none is generic.
+  *Integration test `every recommendation carries its evidence` (theme, course, master game,
+  followed position: each with a count above 0 and at least one game; one move per followed
+  game); no evidence → no recommendation (empty-player test); web shows each evidence game as a
+  link to the move; clean-clone stack: a theme recommendation with "3 hanging piece mistakes" and
+  its game.*
