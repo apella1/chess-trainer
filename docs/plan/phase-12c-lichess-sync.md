@@ -3,7 +3,7 @@
 **Goal:** a player who also plays on Lichess sees those games in the same history, analyzed and
 trained on exactly like their chess.com games.
 **Depends on:** Phase 8 (accounts and own player), Phase 10 (first pass).
-**Status:** In progress. Decisions: [ADR 0028](../adr/0028_lichess_account_sync.md).
+**Status:** Done (2026-12-01). Decisions: [ADR 0028](../adr/0028_lichess_account_sync.md).
 
 ## Deliverables
 - Link a Lichess username to the account's own player (Settings → Account → Lichess account);
@@ -36,8 +36,22 @@ custom position.
 3. Sync again: no duplicates.
 
 ## Acceptance checks
-- [ ] It respects the Lichess API terms and rate limits (User-Agent, one request at a time, 429
-  backoff).
-- [ ] Imports are idempotent.
-- [ ] Tests use fixtures; no live Lichess calls.
-- [ ] Lichess games go through the same analysis pipeline.
+- [x] It respects the Lichess API terms and rate limits (User-Agent, one request at a time, 429
+  backoff). *Checked against the lichess-org/api OpenAPI spec (ADR 0028). `LichessClient` sends the
+  configured User-Agent and only the documented public request; `LichessSyncService` holds one fair
+  lock for every Lichess request; API test `a 429 waits and retries once…` (one retry, then
+  `lichessError`, sync still `done`). The Lichess terms page could not be fetched (lichess.org
+  refused automated requests); recorded in ADR 0028.*
+- [x] Imports are idempotent. *API test: the same stream twice imports 3 games once, and the second
+  request starts one millisecond after the newest stored game. Clean stack against the real
+  Lichess API (a public account, `since` two weeks back): sync 1 imported 5 games in 4.1 s,
+  sync 2 imported 0.*
+- [x] Tests use fixtures; no live Lichess calls. *`fixtures/lichess/games.pgn` drives
+  `LichessPgnTest` (split, colour, result, ratings, time class and control, a game from a position
+  skipped) and `LichessSyncIntegrationTest` through a fake client; the one real request was a
+  manual check on the throwaway stack.*
+- [x] Lichess games go through the same analysis pipeline. *Clean stack: all 5 real games reached
+  `done`, every move has its clock time from `[%clk]`, and mistakes were found in 3.*
+- Live: `make backup` (`backups/chess_trainer_20261201_222833.dump`, 320 MB) before V21; after the
+  rebuild Flyway is at 21 and games (49,266), players (11), and attempts (22) are unchanged.
+  `make test` (API 121, worker 269 + 50 DB, web 147, scripts 5) and `make lint` pass.
