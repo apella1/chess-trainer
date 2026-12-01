@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
@@ -43,7 +44,7 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
         post("/api/puzzles/$puzzleId/attempts")
             .with(signedIn(username))
             .contentType(MediaType.APPLICATION_JSON)
-            .content("""{"solved": $solved, "movesTried": ["e2e4"], "hintsUsed": 0}"""),
+            .content("""{"movesTried": ["${if (solved) "e2e4" else "a2a3"}"], "hintsUsed": 0}"""),
     )
 
     @Test
@@ -51,7 +52,7 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
         val (userId, username) = newUser()
         val puzzleId = UUID.randomUUID()
         jdbc.update(
-            "INSERT INTO puzzles (id, user_id, fen, side_to_move) VALUES (?, ?, ?, 'white')",
+            "INSERT INTO puzzles (id, user_id, fen, side_to_move, solution_uci) VALUES (?, ?, ?, 'white', '[\"e2e4\"]')",
             puzzleId,
             userId,
             "8/8/8/8/8/8/8/K6k w - - 0 1 $puzzleId",
@@ -76,6 +77,59 @@ class PuzzleAttemptIntegrationTest : IntegrationTestBase() {
             )
         assertEquals(2, attempts)
         assertEquals(3, box) // new schedule starts at 1; two solves → 3
+    }
+
+    private fun puzzle(userId: UUID): UUID {
+        val puzzleId = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO puzzles (id, user_id, fen, side_to_move, solution_uci) VALUES (?, ?, ?, 'white', '[\"e2e4\", \"e7e5\"]')",
+            puzzleId,
+            userId,
+            "8/8/8/8/8/8/8/K6k w - - 0 1 $puzzleId",
+        )
+        return puzzleId
+    }
+
+    @Test
+    fun `the server judges the move, whatever the client claims (ADR 0023)`() {
+        val (userId, username) = newUser()
+        val puzzleId = puzzle(userId)
+
+        mockMvc
+            .perform(
+                post("/api/puzzles/$puzzleId/attempts")
+                    .with(signedIn(username))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"solved": true, "movesTried": ["d2d4"]}"""),
+            ).andExpect(status().isOk)
+            .andExpect(jsonPath("$.solved").value(false))
+            .andExpect(jsonPath("$.solutionUci[0]").value("e2e4"))
+        mockMvc
+            .perform(
+                post("/api/puzzles/$puzzleId/attempts")
+                    .with(signedIn(username))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"solved": false, "movesTried": ["e2e4"]}"""),
+            ).andExpect(jsonPath("$.solved").value(true))
+    }
+
+    @Test
+    fun `a hint is only the square, and the solution waits for an attempt`() {
+        val (userId, username) = newUser()
+        val puzzleId = puzzle(userId)
+
+        mockMvc
+            .perform(get("/api/puzzles/$puzzleId/hint").with(signedIn(username)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.square").value("e2"))
+            .andExpect(jsonPath("$.solutionUci").doesNotExist())
+        mockMvc.perform(get("/api/puzzles/$puzzleId/solution").with(signedIn(username))).andExpect(status().isConflict)
+
+        attempt(puzzleId, username, solved = false).andExpect(status().isOk)
+        mockMvc
+            .perform(get("/api/puzzles/$puzzleId/solution").with(signedIn(username)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.solutionUci.length()").value(2))
     }
 
     @Test

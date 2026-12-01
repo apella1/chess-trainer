@@ -11,8 +11,9 @@ export interface PuzzleDto {
   ply: number | null;
 }
 
+/** The server judges the attempt from movesTried (ADR 0023). */
 export interface AttemptRequest {
-  solved: boolean;
+  /** UCI, including the promotion piece ("e7e8q"). */
   movesTried: string[];
   timeMs: number | null;
   hintsUsed: number;
@@ -25,6 +26,14 @@ export interface AttemptResponse {
   puzzleId: string;
   solved: boolean;
   attemptedAt: string;
+  /** The solution, sent once the attempt is recorded. */
+  solutionUci: string[];
+}
+
+/** The square of the piece to move (ADR 0023). */
+export interface PuzzleHintDto {
+  puzzleId: string;
+  square: string;
 }
 
 export interface PuzzleSolutionDto {

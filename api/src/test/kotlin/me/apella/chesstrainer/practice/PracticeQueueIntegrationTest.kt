@@ -42,7 +42,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
         val id = UUID.randomUUID()
         val themesJson = themes.joinToString(",", "[", "]") { "\"$it\"" }
         jdbc.update(
-            "INSERT INTO puzzles (id, user_id, fen, side_to_move, themes) VALUES (?, ?, ?, 'white', CAST(? AS jsonb))",
+            "INSERT INTO puzzles (id, user_id, fen, side_to_move, themes, solution_uci) VALUES (?, ?, ?, 'white', CAST(? AS jsonb), '[\"e2e4\"]')",
             id,
             userId,
             "8/8/8/8/8/8/8/K6k w - - 0 1 $id",
@@ -60,7 +60,7 @@ class PracticeQueueIntegrationTest : IntegrationTestBase() {
             post("/api/puzzles/$puzzleId/attempts")
                 .with(signedIn(username))
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("""{"solved": $solved, "movesTried": ["e2e4"], "hintsUsed": 0}"""),
+                .content("""{"movesTried": ["${if (solved) "e2e4" else "a2a3"}"], "hintsUsed": 0}"""),
         ).andExpect(status().isOk)
 
     @Test

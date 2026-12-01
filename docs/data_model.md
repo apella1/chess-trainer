@@ -160,14 +160,14 @@ The job queue (ADR 0002). See `job_queue.md` for the claim, reaper, and backoff 
 | id           | uuid PK     | |
 | user_id      | uuid        | NOT NULL → `users.id`, cascade |
 | game_id      | uuid        | Nullable → `games.id`, cascade |
-| kind         | text        | NOT NULL. `analyze_game`, `generate_puzzles`, `review_game` |
+| kind         | text        | NOT NULL. `analyze_game`, `generate_puzzles`, `review_game`, `coach_answer` (ADR 0022) |
 | status       | text        | NOT NULL, default `pending`. `pending` → `running` → `done` or `failed` |
 | attempts     | integer     | NOT NULL, default 0. Incremented on each claim |
 | max_attempts | integer     | NOT NULL, default 3 |
 | locked_by    | text        | Worker instance id |
 | locked_at    | timestamptz | |
 | last_error   | text        | |
-| payload      | jsonb       | NOT NULL, default `{}`. `review_game` may carry `{"regenerate": true}`; a first-pass `analyze_game` carries `{"first_pass": true}` (ADR 0021) |
+| payload      | jsonb       | NOT NULL, default `{}`. `review_game` may carry `{"regenerate": true}`; a first-pass `analyze_game` carries `{"first_pass": true}` (ADR 0021); `coach_answer` carries `{"message_id": ...}` (ADR 0022) |
 | priority     | smallint    | NOT NULL, default 0 (V18). 1 for a first-pass job; claimed ahead of 0 within a kind (ADR 0021) |
 | created_at   | timestamptz | NOT NULL, default `now()`. Pushed into the future to delay retries |
 | started_at   | timestamptz | |

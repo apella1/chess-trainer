@@ -7,6 +7,7 @@ import me.apella.chesstrainer.jobs.JobService
 import me.apella.chesstrainer.users.UserService
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.PageRequest
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.util.UUID
@@ -20,6 +21,7 @@ class GameService(
     private val gameRepository: GameRepository,
     private val userService: UserService,
     private val jobService: JobService,
+    private val jdbc: JdbcTemplate,
 ) {
     private val log = LoggerFactory.getLogger(GameService::class.java)
 
@@ -55,12 +57,25 @@ class GameService(
         val runId = game.currentRunId
         val moves =
             if (runId != null) {
-                gameRepository.findMovesWithEvals(id, runId)
+                val lines = bestLines(runId)
+                gameRepository.findMovesWithEvals(id, runId).map { it.copy(pvUci = lines[it.ply].orEmpty()) }
             } else {
                 emptyList()
             }
         return game.toDetail(moves)
     }
+
+    /** Each ply's best engine line in [runId] (the first of `pv_json`), in UCI. */
+    private fun bestLines(runId: UUID): Map<Int, List<String>> =
+        jdbc
+            .query(
+                """
+                SELECT m.ply, ARRAY(SELECT jsonb_array_elements_text(me.pv_json->0->'moves')) AS line FROM move_evals me JOIN moves m ON m.id = me.move_id
+                WHERE me.run_id = ? AND jsonb_typeof(me.pv_json->0->'moves') = 'array'
+                """,
+                { rs, _ -> rs.getInt("ply") to (rs.getArray("line").array as Array<*>).map { it.toString() } },
+                runId,
+            ).toMap()
 
     /**
      * Upload and import games from a PGN string. Multiple games per file are supported.

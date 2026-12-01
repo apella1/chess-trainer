@@ -150,6 +150,24 @@ class JobService(
         log.info("Enqueued on-demand review_game job for game {} (regenerate={})", gameId, regenerate)
         return EnqueuedReview(queued = true, jobId = job.id!!)
     }
+
+    /**
+     * Enqueue a coach_answer job for the question [messageId] (ADR 0022). The worker builds the
+     * facts and stores one answer per question.
+     */
+    @Transactional
+    fun enqueueCoachAnswer(
+        userId: UUID,
+        gameId: UUID?,
+        messageId: UUID,
+    ): UUID {
+        val job =
+            jobRepository.saveAndFlush(
+                JobEntity(userId = userId, gameId = gameId, kind = "coach_answer", payload = mapOf("message_id" to messageId.toString())),
+            )
+        log.info("Enqueued coach_answer job for question {}", messageId)
+        return job.id!!
+    }
 }
 
 /** The review job a request waits on: a new one ([queued]), or one already pending or running. */

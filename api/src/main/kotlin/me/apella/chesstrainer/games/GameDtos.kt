@@ -18,18 +18,22 @@ data class GameSummaryDto(
     val analysisStatus: String,
 )
 
-data class MoveWithEval(
-    val ply: Int,
-    val color: String,
-    val san: String,
-    val fenAfter: String,
-    val classification: String?,
-    val winPctBefore: Double?,
-    val winPctAfter: Double?,
-    val winPctLoss: Double?,
-    val bestUci: String?,
-    val isMistake: Boolean,
-)
+data class MoveWithEval
+    @JvmOverloads
+    constructor(
+        val ply: Int,
+        val color: String,
+        val san: String,
+        val fenAfter: String,
+        val classification: String?,
+        val winPctBefore: Double?,
+        val winPctAfter: Double?,
+        val winPctLoss: Double?,
+        val bestUci: String?,
+        val isMistake: Boolean,
+        /** The engine's best line from the position before this move, in UCI (up to 10 moves). */
+        val pvUci: List<String> = emptyList(),
+    )
 
 data class GameDetailDto(
     val id: UUID,

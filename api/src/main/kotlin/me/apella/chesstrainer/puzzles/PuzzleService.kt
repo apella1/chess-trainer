@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.puzzles
 
 import me.apella.chesstrainer.accounts.Trainer
+import me.apella.chesstrainer.common.ConflictException
 import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.practice.PracticeService
 import org.springframework.context.annotation.Lazy
@@ -40,14 +41,31 @@ class PuzzleService(
     fun getThemes(playerId: UUID): List<String> = puzzleRepository.findThemesByUserId(playerId)
 
     /**
-     * Get the solution for a puzzle (for refutation display after solving).
+     * The solution, for showing the line again. Only after the account has attempted the puzzle;
+     * before that it is a 409, so the answer never reaches the board early (ADR 0023).
      */
-    fun getSolution(puzzleId: UUID): PuzzleSolutionDto {
+    fun getSolution(
+        puzzleId: UUID,
+        accountId: UUID,
+    ): PuzzleSolutionDto {
         val puzzle =
             puzzleRepository
                 .findById(puzzleId)
                 .orElseThrow { NotFoundException("Puzzle $puzzleId not found") }
+        if (!attemptRepository.existsByPuzzleIdAndAccountId(puzzleId, accountId)) {
+            throw ConflictException("Attempt the puzzle before asking for its solution")
+        }
         return PuzzleSolutionDto(puzzleId, puzzle.solutionUci)
+    }
+
+    /** The square of the piece to move (ADR 0023). */
+    fun getHint(puzzleId: UUID): PuzzleHintDto {
+        val puzzle =
+            puzzleRepository
+                .findById(puzzleId)
+                .orElseThrow { NotFoundException("Puzzle $puzzleId not found") }
+        val first = puzzle.solutionUci.firstOrNull() ?: throw NotFoundException("Puzzle $puzzleId has no solution")
+        return PuzzleHintDto(puzzleId, first.take(2))
     }
 
     /**
@@ -61,15 +79,18 @@ class PuzzleService(
         trainer: Trainer,
         request: AttemptRequest,
     ): AttemptResponse {
-        if (!puzzleRepository.existsById(puzzleId)) {
-            throw NotFoundException("Puzzle $puzzleId not found")
-        }
+        val puzzle =
+            puzzleRepository
+                .findById(puzzleId)
+                .orElseThrow { NotFoundException("Puzzle $puzzleId not found") }
 
         require(request.timeLimitMs == null || request.timeLimitMs > 0) { "timeLimitMs must be positive" }
         require(request.timeMs == null || request.timeMs >= 0) { "timeMs must not be negative" }
         // Timed drills: the server, not the client clock, decides whether the answer was in time.
         val inTime = request.timeLimitMs == null || (request.timeMs != null && request.timeMs <= request.timeLimitMs)
-        val solved = request.solved && inTime
+        // The server judges the move (ADR 0023); the request's own `solved` is ignored.
+        val correct = request.movesTried.firstOrNull() == puzzle.solutionUci.firstOrNull()
+        val solved = correct && inTime
 
         val attempt =
             PuzzleAttemptEntity(
@@ -87,6 +108,6 @@ class PuzzleService(
         // Update Leitner schedule
         practiceService.updateSchedule(puzzleId, trainer, solved)
 
-        return saved.toResponse()
+        return saved.toResponse(puzzle.solutionUci)
     }
 }

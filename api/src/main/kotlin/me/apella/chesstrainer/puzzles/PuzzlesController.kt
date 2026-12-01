@@ -49,7 +49,18 @@ class PuzzlesController(
         @PathVariable id: UUID,
     ): PuzzleSolutionDto {
         access.requirePuzzle(id)
-        return puzzleService.getSolution(id)
+        return puzzleService.getSolution(id, access.accountId())
+    }
+
+    /**
+     * GET /api/puzzles/{id}/hint — the square of the piece to move (ADR 0023).
+     */
+    @GetMapping("/{id}/hint")
+    fun getHint(
+        @PathVariable id: UUID,
+    ): PuzzleHintDto {
+        access.requirePuzzle(id)
+        return puzzleService.getHint(id)
     }
 
     /**

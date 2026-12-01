@@ -164,7 +164,8 @@ it is derived on each read:
   filled when the game has a current analysis run, with that run's evals. A failed re-analysis
   keeps showing the previous run.
 - Each element of `moves` is `{ ply, color, san, fenAfter, classification, winPctBefore,
-  winPctAfter, winPctLoss, bestUci, isMistake }`.
+  winPctAfter, winPctLoss, bestUci, isMistake, pvUci }`. `pvUci` is the engine's best line from
+  the position before the move (up to 10 UCI moves; empty without analysis). ADR 0022.
 - Uploads are stored with `source = pgn_upload` and are deduplicated the same way as synced
   games.
 - `totalElements` and `totalPages` count only the games that match the filters.
@@ -193,15 +194,19 @@ another player is `404`.
 |---|---|---|---|
 | GET | `/api/puzzles/next` | optional `player`, optional `theme` | `PuzzleDto` from that player's mistakes (or a shared puzzle), or 204 when none is left |
 | GET | `/api/puzzles/themes` | optional `player` | `["hanging_piece", ...]` |
-| GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }` |
-| POST | `/api/puzzles/{id}/attempts` | body `{ solved, movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt }`, recorded on the signed-in account |
+| GET | `/api/puzzles/{id}/hint` | | `{ puzzleId, square }`: the square of the piece to move (ADR 0023) |
+| GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }`. `409` until the account has attempted the puzzle (ADR 0023) |
+| POST | `/api/puzzles/{id}/attempts` | body `{ movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt, solutionUci }`, recorded on the signed-in account |
 
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply }`. The
-  solution is withheld until it is requested. `gameId` and `ply` locate the source mistake (the
+  solution is withheld until the attempt is recorded. `gameId` and `ply` locate the source mistake (the
   web app links to `/games/{gameId}?ply={ply}`). Both are null for a puzzle with no source mistake.
+- **The server judges the attempt** (ADR 0023): it is solved when the first move of `movesTried`
+  is the solution's first move. A `solved` field in the request is ignored (older clients may
+  still send it). The response carries the solution so the board can show it.
 - Recording an attempt also updates the Leitner schedule (`review_schedule`).
 - `timeLimitMs` (timed drills) makes the server decide whether the answer was in time. The attempt
-  is stored, and returned, as `solved` only if `solved` is true and `timeMs <= timeLimitMs`. A
+  is stored, and returned, as `solved` only if the move is right and `timeMs <= timeLimitMs`. A
   late answer, or one without `timeMs`, is a failure and resets the Leitner box. `time_ms` is
   stored either way. It returns `400` if `timeLimitMs <= 0` or `timeMs < 0`.
 - A puzzle can be attempted any number of times. Every attempt is kept, and each one moves the
@@ -235,6 +240,25 @@ finished review jobs (60 s with no history).
 
 `ReviewDto` is `{ id, gameId, model, promptVersion, reviewText, reviewJson, validationStatus,
 createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
+
+### Coach (ADR 0022)
+
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/coach/thread` | `gameId` + `ply`, or `puzzleId` | `CoachThreadDto` (an empty one, `id: null`, before the first question) |
+| POST | `/api/coach/questions` | body `{ gameId, ply, question }` or `{ puzzleId, question }` | `201` `CoachThreadDto` with the question queued. `409` if a question is still open, the move has no analysis in the game's current run, or the puzzle has not been attempted by the account. `400` for a bad context or a question that is empty or over 500 characters. `404` for a game or puzzle the account cannot see |
+
+- `CoachThreadDto` is `{ id, gameId, ply, puzzleId, messages: CoachMessageDto[], pending }`.
+  `pending` is true while the last question waits for its answer.
+- `CoachMessageDto` is `{ id, role, body, createdAt, status, estimateSeconds, validationStatus }`.
+  A question (`role: "user"`) has a derived `status`: `QUEUED` (job pending), `WRITING` (running),
+  `ANSWERED` or `FLAGGED` (its answer's validation status), `FAILED` (job failed or done without an
+  answer). `estimateSeconds` is set while queued or writing: `(coach jobs ahead + 1) × typical`
+  plus what is left of running jobs, `typical` being the median of the last 20 `coach_answer`
+  jobs (20 s with no history). An answer (`role: "coach"`) has `validationStatus` `ok` or
+  `flagged`; a flagged answer is shown with a notice.
+- Asking queues one `coach_answer` job (payload `{"message_id": ...}`) on the account's own player.
+  Messages are never deleted.
 
 ### Stats
 

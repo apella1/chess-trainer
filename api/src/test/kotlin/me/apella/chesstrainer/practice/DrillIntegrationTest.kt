@@ -65,8 +65,8 @@ class DrillIntegrationTest : IntegrationTestBase() {
         )
         val puzzleId = UUID.randomUUID()
         jdbc.update(
-            "INSERT INTO puzzles (id, user_id, source_mistake_id, fen, side_to_move, themes) " +
-                "VALUES (?, ?, ?, ?, 'white', CAST('[\"hanging_piece\", \"blunder\"]' AS jsonb))",
+            "INSERT INTO puzzles (id, user_id, source_mistake_id, fen, side_to_move, themes, solution_uci) " +
+                "VALUES (?, ?, ?, ?, 'white', CAST('[\"hanging_piece\", \"blunder\"]' AS jsonb), '[\"e2e4\"]')",
             puzzleId,
             userId,
             mistakeId,
@@ -99,9 +99,9 @@ class DrillIntegrationTest : IntegrationTestBase() {
     fun `a tag drill draws only puzzles whose source mistake has the tag`() {
         val (userId, username) = newUser()
         val dueTagged = puzzleWithMistakeTags(userId, "time_pressure")
-        attempt(dueTagged, username, """{"solved": false, "hintsUsed": 0}""").andExpect(status().isOk)
+        attempt(dueTagged, username, """{"movesTried": ["a2a3"], "hintsUsed": 0}""").andExpect(status().isOk)
         val dueUntagged = puzzleWithMistakeTags(userId)
-        attempt(dueUntagged, username, """{"solved": false, "hintsUsed": 0}""").andExpect(status().isOk)
+        attempt(dueUntagged, username, """{"movesTried": ["a2a3"], "hintsUsed": 0}""").andExpect(status().isOk)
         val newTagged = puzzleWithMistakeTags(userId, "rating_characteristic", "time_pressure")
         puzzleWithMistakeTags(userId, "rating_characteristic")
 
@@ -121,7 +121,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         val (userId, username) = newUser()
         val puzzle = puzzleWithMistakeTags(userId, "time_pressure")
 
-        attempt(puzzle, username, """{"solved": true, "timeMs": 12000, "timeLimitMs": 20000, "hintsUsed": 0}""")
+        attempt(puzzle, username, """{"movesTried": ["e2e4"], "timeMs": 12000, "timeLimitMs": 20000, "hintsUsed": 0}""")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.solved").value(true))
 
@@ -135,7 +135,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         val (userId, username) = newUser()
         val puzzle = puzzleWithMistakeTags(userId, "time_pressure")
 
-        attempt(puzzle, username, """{"solved": true, "timeMs": 20001, "timeLimitMs": 20000, "hintsUsed": 0}""")
+        attempt(puzzle, username, """{"movesTried": ["e2e4"], "timeMs": 20001, "timeLimitMs": 20000, "hintsUsed": 0}""")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.solved").value(false))
 
@@ -149,7 +149,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         val (userId, username) = newUser()
         val puzzle = puzzleWithMistakeTags(userId)
 
-        attempt(puzzle, username, """{"solved": true, "timeLimitMs": 20000, "hintsUsed": 0}""")
+        attempt(puzzle, username, """{"movesTried": ["e2e4"], "timeLimitMs": 20000, "hintsUsed": 0}""")
             .andExpect(status().isOk)
             .andExpect(jsonPath("$.solved").value(false))
     }
@@ -159,7 +159,7 @@ class DrillIntegrationTest : IntegrationTestBase() {
         val (userId, username) = newUser()
         val puzzle = puzzleWithMistakeTags(userId)
 
-        attempt(puzzle, username, """{"solved": true, "timeMs": 10, "timeLimitMs": 0, "hintsUsed": 0}""")
+        attempt(puzzle, username, """{"movesTried": ["e2e4"], "timeMs": 10, "timeLimitMs": 0, "hintsUsed": 0}""")
             .andExpect(status().isBadRequest)
     }
 }

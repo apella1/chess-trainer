@@ -17,4 +17,8 @@ export const POLLING = {
   REVIEW_REQUESTS_HIDDEN: 30_000,
   /** Onboarding wizard while games are fetched and the first pass runs (ADR 0021) */
   ONBOARDING: 2_000,
+  /** A coach conversation while a question waits for its answer (ADR 0022) */
+  COACH: 2_000,
+  /** The same while the tab is hidden */
+  COACH_HIDDEN: 15_000,
 } as const;

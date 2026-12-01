@@ -3,7 +3,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
-import { fetchPuzzleSolution, submitAttempt } from "@/api/puzzles";
+import { fetchPuzzleHint, submitAttempt } from "@/api/puzzles";
 import { useTheme } from "@/hooks/useTheme";
 import { getBoardTheme } from "@/lib/theme";
 import { usePreferences } from "@/lib/preferences";
@@ -11,7 +11,10 @@ import { playSound } from "@/lib/sound";
 import { symbolPieces } from "@/components/chess-pieces";
 import type { PuzzleDto } from "@/types/puzzles";
 import { buttonVariants } from "@/components/ui/buttonVariants";
+import CoachPanel from "@/components/CoachPanel";
+import { COACH } from "@/lib/brand";
 import { cn } from "@/lib/utils";
+import { lineToSan } from "@/lib/lines";
 
 export type BoardStatus = "playing" | "solved" | "failed";
 
@@ -61,8 +64,9 @@ function buildSquareStyles(
 }
 
 /**
- * The Train board: one puzzle, judged on the first move, with hints and the solution shown
- * afterwards. Records each attempt (which also moves the Leitner schedule).
+ * The Train board: one puzzle, judged on the first move by the server (ADR 0023), with hints and
+ * the solution shown afterwards. Records each attempt (which also moves the Leitner schedule).
+ * Once the attempt is judged, the coach can be asked about the puzzle (ADR 0022).
  */
 export default function PuzzleBoard({
   puzzle, allowRetry = true, onResult, actions, footer, timeLimitMs,
@@ -81,6 +85,11 @@ export default function PuzzleBoard({
   const [hintsUsed, setHintsUsed] = useState(0);
   const [solution, setSolution] = useState<string[] | null>(null);
   const [movesTried, setMovesTried] = useState<string[]>([]);
+  /** The server is judging the move. */
+  const [checking, setChecking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  /** Set once an attempt has been recorded: the coach may now discuss the puzzle. */
+  const [attempted, setAttempted] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
 
   const { settings } = useTheme();
@@ -89,22 +98,24 @@ export default function PuzzleBoard({
   const { coordinates } = usePreferences();
 
   const attemptMutation = useMutation({
-    mutationFn: (p: { solved: boolean; moves: string[]; hints: number; timeMs: number }) =>
+    mutationFn: (p: { moves: string[]; hints: number; timeMs: number }) =>
       submitAttempt(puzzle.id, {
-        solved: p.solved, movesTried: p.moves, timeMs: p.timeMs, hintsUsed: p.hints,
+        movesTried: p.moves, timeMs: p.timeMs, hintsUsed: p.hints,
         ...(timeLimitMs ? { timeLimitMs } : {}),
       }),
   });
 
-  const { mutate: submitResult } = attemptMutation;
+  const { mutateAsync: submitResult } = attemptMutation;
 
   /** Apply a move. Returns true if legal. */
   const applyMove = useCallback((sourceSquare: string, targetSquare: string): boolean => {
     const chess = chessRef.current;
     if (status !== "playing" || judgedRef.current) return false;
+    let promotion: string | undefined;
     try {
       const result = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
       if (!result) return false;
+      promotion = result.promotion;
     } catch {
       return false;
     }
@@ -112,25 +123,38 @@ export default function PuzzleBoard({
     // The response time is taken when the move is made, which also stops the clock.
     judgedRef.current = true;
     const timeMs = Date.now() - startTimeRef.current;
-    const uci = `${sourceSquare}${targetSquare}`;
+    // Include the promotion piece: the solution's UCI does ("e7e8q").
+    const uci = `${sourceSquare}${targetSquare}${promotion ?? ""}`;
     const newMoves = [...movesTried, uci];
     setMovesTried(newMoves);
     setBoardFen(chess.fen());
     setSelectedSquare(null);
     setValidMoves([]);
     setHintSquares({});
+    setError(null);
+    setChecking(true);
     playSound("move");
 
-    fetchPuzzleSolution(puzzle.id).then((sol) => {
-      const correct = uci === sol.solutionUci[0] && (!timeLimitMs || timeMs <= timeLimitMs);
-      playSound(correct ? "correct" : "wrong");
-      setStatus(correct ? "solved" : "failed");
-      setSolution(sol.solutionUci);
-      submitResult({ solved: correct, moves: newMoves, hints: hintsUsed, timeMs });
-      onResult?.(correct);
-    });
+    // The server judges the move and sends the solution back (ADR 0023).
+    submitResult({ moves: newMoves, hints: hintsUsed, timeMs })
+      .then((res) => {
+        playSound(res.solved ? "correct" : "wrong");
+        setStatus(res.solved ? "solved" : "failed");
+        setSolution(res.solutionUci);
+        setAttempted(true);
+        onResult?.(res.solved);
+      })
+      .catch((e: Error) => {
+        // Nothing was recorded: take the move back so it can be played again.
+        chess.undo();
+        setBoardFen(chess.fen());
+        setMovesTried(movesTried);
+        judgedRef.current = false;
+        setError(`Your move could not be checked. ${e.message}`);
+      })
+      .finally(() => setChecking(false));
     return true;
-  }, [status, movesTried, hintsUsed, puzzle.id, submitResult, onResult, timeLimitMs]);
+  }, [status, movesTried, hintsUsed, submitResult, onResult]);
 
   // Timed drill countdown. Running out is a failed attempt with timeMs = the limit.
   useEffect(() => {
@@ -150,12 +174,16 @@ export default function PuzzleBoard({
       setStatus("failed");
       setSelectedSquare(null);
       setValidMoves([]);
-      submitResult({ solved: false, moves: movesTried, hints: hintsUsed, timeMs: timeLimitMs });
       onResult?.(false);
-      fetchPuzzleSolution(puzzle.id).then((sol) => setSolution(sol.solutionUci));
+      submitResult({ moves: [], hints: hintsUsed, timeMs: timeLimitMs })
+        .then((res) => {
+          setSolution(res.solutionUci);
+          setAttempted(true);
+        })
+        .catch((e: Error) => setError(`Your attempt could not be recorded. ${e.message}`));
     }, COUNTDOWN_TICK_MS);
     return () => clearInterval(timer);
-  }, [timeLimitMs, status, movesTried, hintsUsed, puzzle.id, submitResult, onResult]);
+  }, [timeLimitMs, status, hintsUsed, submitResult, onResult]);
 
   /** Handle drag-and-drop */
   const handlePieceDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
@@ -165,7 +193,7 @@ export default function PuzzleBoard({
   /** Handle click-to-move (chess.com style) */
   const handleSquareClick = useCallback(({ square }: { piece: { pieceType: string } | null; square: string }) => {
     const chess = chessRef.current;
-    if (status !== "playing") return;
+    if (status !== "playing" || judgedRef.current) return;
 
     // If a piece is already selected
     if (selectedSquare) {
@@ -214,6 +242,7 @@ export default function PuzzleBoard({
     setMovesTried([]);
     setStatus("playing");
     setTimedOut(false);
+    setError(null);
     setRemainingMs(timeLimitMs ?? null);
     judgedRef.current = false;
     startTimeRef.current = Date.now();
@@ -221,21 +250,24 @@ export default function PuzzleBoard({
 
   const handleHint = () => {
     setHintsUsed((h) => h + 1);
-    fetchPuzzleSolution(puzzle.id).then((sol) => {
-      if (sol.solutionUci.length > 0) {
-        const move = sol.solutionUci[0];
-        // Only the piece to move: showing the destination would give the answer away (S7, 1.5).
-        setHintSquares({ [move.substring(0, 2)]: { backgroundColor: "rgba(59,130,246,0.45)" } });
+    // Only the piece to move: the server never sends the destination (S7 1.5, ADR 0023).
+    fetchPuzzleHint(puzzle.id)
+      .then((hint) => {
+        setHintSquares({ [hint.square]: { backgroundColor: "rgba(59,130,246,0.45)" } });
         setSelectedSquare(null);
         setValidMoves([]);
-      }
-    });
+      })
+      .catch((e: Error) => setError(`No hint right now. ${e.message}`));
   };
+
+  const solutionSan = solution ? lineToSan(initialFen, solution) : null;
+  const solutionText = solutionSan && solutionSan.length > 0 ? solutionSan.join(" ") : solution?.join(" ");
 
   const squareStyles = buildSquareStyles(selectedSquare, validMoves, hintSquares);
   const visibleThemes = puzzle.themes.filter((t) => t !== "other");
 
   return (
+    <div className="flex flex-col gap-6">
     <div className="flex flex-col gap-6 md:flex-row">
       {/* Board */}
       <div className="flex-1">
@@ -277,7 +309,11 @@ export default function PuzzleBoard({
           </div>
         )}
 
-        {status === "playing" && (
+        {status === "playing" && checking && (
+          <div role="status" className="mb-4 rounded-lg border p-4 text-sm text-muted-foreground">Checking your move…</div>
+        )}
+
+        {status === "playing" && !checking && (
           <div className="mb-4 rounded-lg border p-4">
             <p className="font-medium capitalize">{puzzle.sideToMove} to move</p>
             <p className="mt-1 text-xs text-muted-foreground">Click a piece or drag to move</p>
@@ -296,23 +332,24 @@ export default function PuzzleBoard({
         {status === "solved" && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4">
             <p className="font-semibold text-green-700">✓ Correct!</p>
-            {solution && <p className="mt-2 font-mono text-sm text-green-600">{solution.join(" ")}</p>}
+            {solutionText && <p className="mt-2 font-mono text-sm text-green-600">{solutionText}</p>}
           </div>
         )}
 
         {status === "failed" && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="font-semibold text-red-700">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
-            {solution && (
+            {solutionText && (
               <p className="mt-2 text-sm text-red-600">
-                Best: <span className="font-mono">{solution.join(" ")}</span>
+                Best: <span className="font-mono">{solutionText}</span>
               </p>
             )}
           </div>
         )}
 
         <div className="flex flex-col gap-2">
-          {status === "playing" && (
+          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+          {status === "playing" && !checking && (
             <button onClick={handleHint}
               className={buttonVariants({ variant: "secondary", size: "md" })}>
               💡 Hint {hintsUsed > 0 && <span className="text-muted-foreground">({hintsUsed})</span>}
@@ -344,6 +381,16 @@ export default function PuzzleBoard({
 
         {footer && <div className="mt-4 text-xs text-muted-foreground">{footer}</div>}
       </div>
+    </div>
+
+    {/* The coach opens once the attempt is recorded, so it cannot give the answer away. */}
+    {attempted && status !== "playing" && (
+      <CoachPanel
+        context={{ puzzleId: puzzle.id }}
+        subject={`This puzzle: ${puzzle.sideToMove} to move`}
+        suggestions={[...COACH.PUZZLE_SUGGESTIONS]}
+      />
+    )}
     </div>
   );
 }

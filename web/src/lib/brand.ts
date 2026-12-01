@@ -108,6 +108,28 @@ export const WELCOME = {
   ],
 } as const;
 
+/** The AI coach (ADR 0022). */
+export const COACH = {
+  TITLE: "Ask the coach",
+  EMPTY: "Ask why a move is good or bad, what the threat was, or what to look for next time.",
+  PLACEHOLDER: "Why was this move a mistake?",
+  GROUNDING: "Answers use only the engine's facts for this position.",
+  MOVE_SUGGESTIONS: ["Why is this move bad?", "Why is the engine's move better?", "What should I look for next time?"],
+  GOOD_MOVE_SUGGESTIONS: ["Why is this move good?", "What was the threat here?"],
+  PUZZLE_SUGGESTIONS: ["Why does this move work?", "What was my mistake in the game?", "What pattern should I remember?"],
+} as const;
+
+/** The game view's "How to read the analysis" guide (Phase 10b). */
+export const ANALYSIS_GUIDE = {
+  TITLE: "How to read the analysis",
+  STEPS: [
+    { title: "Step through the game", body: "Use the arrows, the ← → keys, or click a move. Red and orange moves lost winning chances." },
+    { title: "Compare with the engine", body: "Under the board you see your move next to the engine's best move and its line. Show it on the board with the arrow." },
+    { title: "Read the chart", body: "The chart is your winning chances over the game. Sharp drops are the moments worth studying." },
+    { title: "Ask the coach", body: "Ask why a move was bad, what the threat was, or what to look for next time. Answers use only the engine's facts." },
+  ],
+} as const;
+
 export const PAGES = {
   status: {
     title: "System status",

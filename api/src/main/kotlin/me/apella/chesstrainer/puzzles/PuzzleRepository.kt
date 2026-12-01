@@ -118,4 +118,9 @@ fun PuzzleRepository.toDtos(puzzles: List<PuzzleEntity>): List<PuzzleDto> {
 }
 
 @Repository
-interface PuzzleAttemptRepository : JpaRepository<PuzzleAttemptEntity, UUID>
+interface PuzzleAttemptRepository : JpaRepository<PuzzleAttemptEntity, UUID> {
+    fun existsByPuzzleIdAndAccountId(
+        puzzleId: UUID,
+        accountId: UUID,
+    ): Boolean
+}

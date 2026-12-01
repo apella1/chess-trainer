@@ -116,7 +116,7 @@ missing handler (`NotImplementedError`) fails immediately and is not retried.
 | analyze_game      | sync / PGN upload; a first sync adds a first-pass job (`{"first_pass": true}`, priority 1) for the newest games (ADR 0021) | Runs Stockfish (first pass at `FIRST_PASS_DEPTH`), writes a new run with moves, move_evals, mistakes. A first pass skips a game that already has an analysis; a full-depth run that replaces a first pass queues `generate_puzzles` again. A re-analysis keeps the game `done` |
 | generate_puzzles  | analyze_game completion | Creates puzzles from qualifying mistakes      |
 | review_game       | `POST /api/games/{id}/review` or `/review/regenerate`, payload `{"on_demand": true}` (ADR 0014) | Builds facts package, calls Ollama, writes the review as the next revision with its `job_id`; a retry whose review is already stored does nothing (ADR 0020) |
-| coach_answer      | `POST /api/coach/threads/{id}/messages`, payload `{"message_id": ...}` (ADR 0022) | Builds the coach facts (stored evals plus a depth-12 threat search), calls Ollama, validates, and stores one answer per question (`reply_to` is unique); a retry of an answered question does nothing |
+| coach_answer      | `POST /api/coach/questions`, payload `{"message_id": ...}` (ADR 0022) | Builds the coach facts (stored evals plus a depth-12 threat search), calls Ollama, validates, and stores one answer per question (`reply_to` is unique); a retry of an answered question does nothing |
 
 ## Idempotency
 

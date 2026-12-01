@@ -7,7 +7,13 @@ import type { PuzzleDto } from "@/types/puzzles";
 
 vi.mock("@/api/puzzles", () => ({
   fetchPuzzleSolution: vi.fn(),
+  fetchPuzzleHint: vi.fn(),
   submitAttempt: vi.fn(),
+}));
+
+vi.mock("@/api/coach", () => ({
+  fetchCoachThread: vi.fn().mockResolvedValue({ id: null, gameId: null, ply: null, puzzleId: "p1", messages: [], pending: false }),
+  askCoach: vi.fn(),
 }));
 
 // The real board needs browser layout. This stand-in exposes the drop handler as a button that
@@ -21,12 +27,21 @@ vi.mock("react-chessboard", () => ({
   }) => (
     <>
       <button onClick={() => options.onPieceDrop({ sourceSquare: "e2", targetSquare: "e4" })}>play e2e4</button>
+      <button onClick={() => options.onPieceDrop({ sourceSquare: "e7", targetSquare: "e8" })}>play e7e8</button>
       <span data-testid="highlighted">{Object.keys(options.squareStyles ?? {}).sort().join(",")}</span>
     </>
   ),
 }));
 
 const api = vi.mocked(puzzlesApi);
+
+/** The server's judgement (ADR 0023): solved when the first move is e2e4, in time. */
+function serverJudges() {
+  api.submitAttempt.mockImplementation(async (puzzleId, a) => ({
+    id: "a1", puzzleId, attemptedAt: "", solutionUci: ["e2e4"],
+    solved: a.movesTried[0] === "e2e4" && (!a.timeLimitMs || (a.timeMs ?? Infinity) <= a.timeLimitMs),
+  }));
+}
 
 const puzzle: PuzzleDto = {
   id: "p1",
@@ -55,8 +70,7 @@ describe("PuzzleBoard timed drill", () => {
     vi.resetAllMocks();
     // Fake only the interval and the clock, so promises and waitFor keep working.
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
-    api.fetchPuzzleSolution.mockResolvedValue({ puzzleId: "p1", solutionUci: ["e2e4"] });
-    api.submitAttempt.mockResolvedValue({ id: "a1", puzzleId: "p1", solved: false, attemptedAt: "" });
+    serverJudges();
   });
   afterEach(() => vi.useRealTimers());
 
@@ -73,10 +87,10 @@ describe("PuzzleBoard timed drill", () => {
     expect(await screen.findByText("⏱ Time's up")).toBeInTheDocument();
     await waitFor(() => expect(api.submitAttempt).toHaveBeenCalledTimes(1));
     expect(api.submitAttempt).toHaveBeenCalledWith("p1", expect.objectContaining({
-      solved: false, timeMs: 20_000, timeLimitMs: 20_000,
+      movesTried: [], timeMs: 20_000, timeLimitMs: 20_000,
     }));
     expect(onResult).toHaveBeenCalledWith(false);
-    expect(await screen.findByText("e2e4")).toBeInTheDocument(); // the solution is shown
+    expect(await screen.findByText("e4")).toBeInTheDocument(); // the solution is shown, in SAN
 
     // A late move does nothing: the attempt is already decided.
     fireEvent.click(screen.getByText("play e2e4"));
@@ -94,7 +108,8 @@ describe("PuzzleBoard timed drill", () => {
     act(() => { vi.advanceTimersByTime(30_000); }); // the expired clock must not fire
     expect(api.submitAttempt).toHaveBeenCalledTimes(1);
     const [, attempt] = api.submitAttempt.mock.calls[0];
-    expect(attempt).toMatchObject({ solved: true, timeLimitMs: 20_000 });
+    expect(attempt).toMatchObject({ movesTried: ["e2e4"], timeLimitMs: 20_000 });
+    expect(attempt).not.toHaveProperty("solved");
     expect(attempt.timeMs).toBeGreaterThanOrEqual(7_000);
     expect(attempt.timeMs).toBeLessThan(20_000);
     expect(onResult).toHaveBeenCalledWith(true);
@@ -111,16 +126,67 @@ describe("PuzzleBoard timed drill", () => {
   });
 });
 
-describe("PuzzleBoard hint (S7, item 1.5)", () => {
+describe("PuzzleBoard hint (S7, item 1.5; ADR 0023)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
-    api.fetchPuzzleSolution.mockResolvedValue({ puzzleId: "p1", solutionUci: ["e2e4"] });
+    api.fetchPuzzleHint.mockResolvedValue({ puzzleId: "p1", square: "e2" });
   });
 
-  it("highlights only the piece to move, never the destination square", async () => {
+  it("highlights only the piece to move, from the hint endpoint, never the solution", async () => {
     renderBoard();
     fireEvent.click(screen.getByRole("button", { name: /hint/i }));
     await waitFor(() => expect(screen.getByTestId("highlighted")).toHaveTextContent("e2"));
     expect(screen.getByTestId("highlighted").textContent).not.toContain("e4");
+    expect(api.fetchPuzzleSolution).not.toHaveBeenCalled();
+  });
+});
+
+describe("PuzzleBoard judging (ADR 0023)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    serverJudges();
+  });
+
+  it("asks the server, never fetches the solution first, and shows the server's verdict", async () => {
+    api.submitAttempt.mockResolvedValueOnce({ id: "a1", puzzleId: "p1", attemptedAt: "", solved: false, solutionUci: ["d2d4"] });
+    const { onResult } = renderBoard();
+
+    fireEvent.click(screen.getByText("play e2e4"));
+
+    expect(await screen.findByText("✗ Not quite")).toBeInTheDocument();
+    expect(screen.getByText("d4")).toBeInTheDocument();
+    expect(onResult).toHaveBeenCalledWith(false);
+    expect(api.fetchPuzzleSolution).not.toHaveBeenCalled();
+  });
+
+  it("sends a promotion with its piece, as the solution has it", async () => {
+    renderBoard({ puzzle: { ...puzzle, fen: "8/4P3/8/8/8/8/8/K6k w - - 0 1" } });
+
+    fireEvent.click(screen.getByText("play e7e8"));
+
+    await waitFor(() => expect(api.submitAttempt).toHaveBeenCalledTimes(1));
+    expect(api.submitAttempt.mock.calls[0][1].movesTried).toEqual(["e7e8q"]);
+  });
+
+  it("offers the coach once the attempt is recorded", async () => {
+    renderBoard();
+    expect(screen.queryByRole("region", { name: "Ask the coach" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("play e2e4"));
+
+    expect(await screen.findByRole("region", { name: "Ask the coach" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Why does this move work?" })).toBeInTheDocument();
+  });
+
+  it("takes the move back when it could not be recorded", async () => {
+    api.submitAttempt.mockRejectedValueOnce(new Error("offline"));
+    const { onResult } = renderBoard();
+
+    fireEvent.click(screen.getByText("play e2e4"));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Your move could not be checked. offline");
+    expect(onResult).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("play e2e4")); // the move can be played again
+    expect(await screen.findByText("✓ Correct!")).toBeInTheDocument();
   });
 });

@@ -17,7 +17,9 @@ data class PuzzleDto(
 )
 
 data class AttemptRequest(
-    val solved: Boolean,
+    /** Ignored: the server judges the attempt from [movesTried] (ADR 0023). Kept so older clients still work. */
+    val solved: Boolean? = null,
+    /** The moves played, in UCI. The attempt is solved when the first one is the solution's first move. */
     val movesTried: List<String> = emptyList(),
     val timeMs: Int? = null,
     val hintsUsed: Int = 0,
@@ -33,6 +35,14 @@ data class AttemptResponse(
     val puzzleId: UUID,
     val solved: Boolean,
     val attemptedAt: Instant,
+    /** The solution, sent once the attempt is recorded (ADR 0023). */
+    val solutionUci: List<String> = emptyList(),
+)
+
+/** A hint: the square of the piece to move, never where it goes (ADR 0023). */
+data class PuzzleHintDto(
+    val puzzleId: UUID,
+    val square: String,
 )
 
 data class PuzzleSolutionDto(
@@ -52,10 +62,11 @@ fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
         ply = source?.ply,
     )
 
-fun PuzzleAttemptEntity.toResponse() =
+fun PuzzleAttemptEntity.toResponse(solutionUci: List<String>) =
     AttemptResponse(
         id = id!!,
         puzzleId = puzzleId,
         solved = solved,
         attemptedAt = attemptedAt,
+        solutionUci = solutionUci,
     )
