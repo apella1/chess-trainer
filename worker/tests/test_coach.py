@@ -82,6 +82,14 @@ def test_game_move_facts_hold_the_move_the_engine_line_and_the_reply():
     assert facts["mover_in_check_before_move"] is True
 
 
+def test_a_move_in_a_master_game_is_nobodys_move():
+    """ADR 0024: master games have no player, so the facts say neither "yours" nor "theirs"."""
+    master = {"move": {**CTX["move"], "user_color": None}, "next": CTX["next"]}
+    assert coach.game_move_facts(master, _NoThreatEngine())["players_move"] is None
+    opponents = {"move": {**CTX["move"], "user_color": "black"}, "next": CTX["next"]}
+    assert coach.game_move_facts(opponents, _NoThreatEngine())["players_move"] is False
+
+
 def test_puzzle_facts_hold_the_solution_and_the_source_move():
     ctx = {
         "fen": FEN_BEFORE, "side_to_move": "white", "solution_uci": ["c3e2"], "themes": ["hanging_piece", "other"],

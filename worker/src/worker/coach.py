@@ -20,7 +20,8 @@ from worker.llm import COACH_PROMPT_VERSION, generate_coach_answer
 log = logging.getLogger(__name__)
 
 # Version of the facts built below; stored in every answer's facts_json. Bump it when they change.
-COACH_FACTS_VERSION = "f1"
+# "f2": players_move is null on a master game (no player of this account; ADR 0024).
+COACH_FACTS_VERSION = "f2"
 # Depth of the threat search (the position with the move passed to the other side): about a second.
 COACH_THREAT_DEPTH = 12
 # How many earlier messages of the conversation the model sees.
@@ -135,7 +136,8 @@ def game_move_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any
         "ply": move["ply"],
         "move_number": (move["ply"] + 1) // 2,
         "mover": COLOR_NAMES[mover],
-        "players_move": move["color"] == move.get("user_color"),
+        # True or False on the player's own games; None on a master game, which has no player.
+        "players_move": move["color"] == move["user_color"] if move.get("user_color") else None,
         "move_played": move["san"],
         "classification": move.get("classification"),
         "win_pct_before": pct(move.get("win_pct_before")),
