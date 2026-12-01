@@ -17,6 +17,9 @@ data class SyncProgress(
     var gamesFound: Int = 0,
     var newGames: Int = 0,
     var error: String? = null,
+    /** New Lichess games within [newGames], and why the Lichess part failed, if it did (ADR 0028). */
+    var lichessNewGames: Int = 0,
+    var lichessError: String? = null,
     val startedAt: Instant = Instant.now(),
     var finishedAt: Instant? = null,
 )

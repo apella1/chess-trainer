@@ -49,8 +49,8 @@ describe("AppShell", () => {
       email: "alice@example.com",
       displayName: "Alice",
       players: [
-        { username: "alice", displayName: "Alice", relation: "self", gameCount: 10 },
-        { username: "bob", displayName: "Bob", relation: "following", gameCount: 4 },
+        { username: "alice", displayName: "Alice", relation: "self", gameCount: 10, lichessUsername: null },
+        { username: "bob", displayName: "Bob", relation: "following", gameCount: 4, lichessUsername: null },
       ],
     });
     reviews.fetchReviewRequests.mockResolvedValue([]);

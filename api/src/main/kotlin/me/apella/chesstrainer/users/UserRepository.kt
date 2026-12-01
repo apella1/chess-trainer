@@ -8,4 +8,6 @@ import java.util.UUID
 @Repository
 interface UserRepository : JpaRepository<UserEntity, UUID> {
     fun findByChesscomUsername(username: String): Optional<UserEntity>
+
+    fun findByLichessUsername(username: String): UserEntity?
 }

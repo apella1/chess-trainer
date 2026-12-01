@@ -21,6 +21,7 @@ interface LinkedPlayerRow {
     val displayName: String
     val relation: String
     val gameCount: Long
+    val lichessUsername: String?
 }
 
 @Repository
@@ -44,7 +45,7 @@ interface AccountPlayerRepository : JpaRepository<AccountPlayerEntity, AccountPl
     @Query(
         value = """
             SELECT u.id AS userId, u.chesscom_username AS username, u.display_name AS displayName,
-                   ap.relation AS relation,
+                   ap.relation AS relation, u.lichess_username AS lichessUsername,
                    (SELECT count(*) FROM games g WHERE g.user_id = u.id) AS gameCount
             FROM account_players ap JOIN users u ON u.id = ap.user_id
             WHERE ap.account_id = :accountId

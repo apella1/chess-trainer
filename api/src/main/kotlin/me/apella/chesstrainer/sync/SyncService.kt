@@ -20,6 +20,7 @@ class SyncService(
     private val userService: UserService,
     private val syncedArchiveRepository: SyncedArchiveRepository,
     private val jobService: JobService,
+    private val lichessSync: LichessSyncService,
     @param:Value("\${onboarding.first-pass-games:10}") private val firstPassGames: Int,
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
@@ -56,101 +57,106 @@ class SyncService(
         try {
             log.info("Sync started for username={}", username)
             val user = userService.findOrCreateByUsername(username)
-
-            // Fetch archive URLs (chess.com returns oldest-first)
-            val allArchiveUrls = chesscomClient.fetchArchives(username)
-            if (allArchiveUrls.isEmpty()) {
-                progress.status = "done"
-                progress.finishedAt = Instant.now()
-                log.info("Sync complete: no archives found for {}", username)
-                return
-            }
-
-            // Determine which archives to fetch using incremental sync:
-            // 1. Skip archives already in synced_archives
-            // 2. Always re-check the most recent synced archive (current month may have new games)
-            val alreadySynced = syncedArchiveRepository.findArchiveUrlsByUserId(user.id!!).toSet()
-            val mostRecentSynced = alreadySynced.maxByOrNull { it }
-
-            val archivesToFetch =
-                allArchiveUrls.filter { url ->
-                    url !in alreadySynced || url == mostRecentSynced
-                }
-
-            progress.archivesTotal = archivesToFetch.size
-            log.info(
-                "Sync for {}: {} total archives, {} already synced, {} to fetch",
-                username,
-                allArchiveUrls.size,
-                alreadySynced.size,
-                archivesToFetch.size,
-            )
-
-            if (archivesToFetch.isEmpty()) {
-                progress.status = "done"
-                progress.finishedAt = Instant.now()
-                log.info("Sync complete: no new archives to fetch for {}", username)
-                return
-            }
-
-            // A player's first sync gives its most recent games a fast first pass (ADR 0021).
-            var firstPassLeft = if (alreadySynced.isEmpty()) firstPassGames else 0
-
-            // Most recent first, archives and the games in each, so the newest games are
-            // imported and analyzed first.
-            for (archiveUrl in archivesToFetch.reversed()) {
-                try {
-                    val games = chesscomClient.fetchArchiveGames(archiveUrl)
-                    progress.gamesFound += games.size
-
-                    for (game in games.sortedByDescending { it.endTime ?: 0L }) {
-                        try {
-                            val saved = importGame(user, game)
-                            if (saved != null) {
-                                progress.newGames++
-                                saved.id?.let { gameId ->
-                                    jobService.enqueueAnalysis(user.id!!, gameId)
-                                    if (firstPassLeft > 0) {
-                                        jobService.enqueueFirstPass(user.id!!, gameId)
-                                        firstPassLeft--
-                                    }
-                                }
-                            }
-                        } catch (e: Exception) {
-                            log.warn("Error importing game: {}", e.message)
-                        }
-                    }
-
-                    // Mark this archive as synced (idempotent — ON CONFLICT DO NOTHING
-                    // would be ideal, but JpaRepository.save with IdClass handles this)
-                    if (archiveUrl !in alreadySynced) {
-                        syncedArchiveRepository.save(
-                            SyncedArchive(userId = user.id!!, archiveUrl = archiveUrl),
-                        )
-                    }
-                } catch (e: Exception) {
-                    log.warn("Error processing archive {}: {}", archiveUrl, e.message)
-                }
-
-                progress.archivesProcessed++
-            }
-
+            syncChesscom(progress, user, username)
+            // Then the linked Lichess account, if any; its failure never fails the sync (ADR 0028).
+            lichessSync.sync(user, progress)
             progress.status = "done"
             progress.finishedAt = Instant.now()
-            log.info(
-                "Sync complete for {}: archives fetched={}/{}, gamesFound={}, newGames={}",
-                username,
-                progress.archivesProcessed,
-                progress.archivesTotal,
-                progress.gamesFound,
-                progress.newGames,
-            )
         } catch (e: Exception) {
             log.error("Sync failed for {}: {}", username, e.message, e)
             progress.status = "failed"
             progress.error = e.message
             progress.finishedAt = Instant.now()
         }
+    }
+
+    private fun syncChesscom(
+        progress: SyncProgress,
+        user: UserEntity,
+        username: String,
+    ) {
+        // Fetch archive URLs (chess.com returns oldest-first)
+        val allArchiveUrls = chesscomClient.fetchArchives(username)
+        if (allArchiveUrls.isEmpty()) {
+            log.info("Sync: no chess.com archives found for {}", username)
+            return
+        }
+
+        // Determine which archives to fetch using incremental sync:
+        // 1. Skip archives already in synced_archives
+        // 2. Always re-check the most recent synced archive (current month may have new games)
+        val alreadySynced = syncedArchiveRepository.findArchiveUrlsByUserId(user.id!!).toSet()
+        val mostRecentSynced = alreadySynced.maxByOrNull { it }
+
+        val archivesToFetch =
+            allArchiveUrls.filter { url ->
+                url !in alreadySynced || url == mostRecentSynced
+            }
+
+        progress.archivesTotal = archivesToFetch.size
+        log.info(
+            "Sync for {}: {} total archives, {} already synced, {} to fetch",
+            username,
+            allArchiveUrls.size,
+            alreadySynced.size,
+            archivesToFetch.size,
+        )
+
+        if (archivesToFetch.isEmpty()) {
+            log.info("Sync: no new chess.com archives to fetch for {}", username)
+            return
+        }
+
+        // A player's first sync gives its most recent games a fast first pass (ADR 0021).
+        var firstPassLeft = if (alreadySynced.isEmpty()) firstPassGames else 0
+
+        // Most recent first, archives and the games in each, so the newest games are
+        // imported and analyzed first.
+        for (archiveUrl in archivesToFetch.reversed()) {
+            try {
+                val games = chesscomClient.fetchArchiveGames(archiveUrl)
+                progress.gamesFound += games.size
+
+                for (game in games.sortedByDescending { it.endTime ?: 0L }) {
+                    try {
+                        val saved = importGame(user, game)
+                        if (saved != null) {
+                            progress.newGames++
+                            saved.id?.let { gameId ->
+                                jobService.enqueueAnalysis(user.id!!, gameId)
+                                if (firstPassLeft > 0) {
+                                    jobService.enqueueFirstPass(user.id!!, gameId)
+                                    firstPassLeft--
+                                }
+                            }
+                        }
+                    } catch (e: Exception) {
+                        log.warn("Error importing game: {}", e.message)
+                    }
+                }
+
+                // Mark this archive as synced (idempotent — ON CONFLICT DO NOTHING
+                // would be ideal, but JpaRepository.save with IdClass handles this)
+                if (archiveUrl !in alreadySynced) {
+                    syncedArchiveRepository.save(
+                        SyncedArchive(userId = user.id!!, archiveUrl = archiveUrl),
+                    )
+                }
+            } catch (e: Exception) {
+                log.warn("Error processing archive {}: {}", archiveUrl, e.message)
+            }
+
+            progress.archivesProcessed++
+        }
+
+        log.info(
+            "chess.com sync for {}: archives fetched={}/{}, gamesFound={}, newGames={}",
+            username,
+            progress.archivesProcessed,
+            progress.archivesTotal,
+            progress.gamesFound,
+            progress.newGames,
+        )
     }
 
     /**

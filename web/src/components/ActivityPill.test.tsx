@@ -61,7 +61,7 @@ describe("ActivityPill", () => {
   it("follows a running sync", async () => {
     sync.fetchSyncProgress.mockResolvedValueOnce({
       id: "s1", username: "alice", status: "running", archivesTotal: 12, archivesProcessed: 3,
-      gamesFound: 0, newGames: 0, error: null,
+      gamesFound: 0, newGames: 0, error: null, lichessNewGames: 0, lichessError: null,
     });
     setActiveSyncId("s1");
     renderPill();
@@ -72,7 +72,7 @@ describe("ActivityPill", () => {
   it("drops a finished sync", async () => {
     sync.fetchSyncProgress.mockResolvedValue({
       id: "s1", username: "alice", status: "done", archivesTotal: 12, archivesProcessed: 12,
-      gamesFound: 40, newGames: 5, error: null,
+      gamesFound: 40, newGames: 5, error: null, lichessNewGames: 0, lichessError: null,
     });
     setActiveSyncId("s1");
     renderPill();

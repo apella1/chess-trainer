@@ -31,6 +31,8 @@ data class SyncProgressDto(
     val gamesFound: Int,
     val newGames: Int,
     val error: String?,
+    val lichessNewGames: Int,
+    val lichessError: String?,
 )
 
 @RestController
@@ -82,6 +84,8 @@ class SyncController(
             gamesFound = progress.gamesFound,
             newGames = progress.newGames,
             error = progress.error,
+            lichessNewGames = progress.lichessNewGames,
+            lichessError = progress.lichessError,
         )
     }
 }

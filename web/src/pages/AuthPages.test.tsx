@@ -59,7 +59,7 @@ describe("sign-in and registration", () => {
   it("registers with the user's own chess.com username and starts importing their games", async () => {
     auth.register.mockResolvedValue({
       ...me,
-      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0 }],
+      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0, lichessUsername: null }],
     });
     sync.startSync.mockResolvedValue({ syncId: "s9", username: "alice_1", status: "running" });
     renderAt("/register");
@@ -76,7 +76,7 @@ describe("sign-in and registration", () => {
   it("still signs in when chess.com cannot be reached, so the wizard can offer to check again", async () => {
     auth.register.mockResolvedValue({
       ...me,
-      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0 }],
+      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0, lichessUsername: null }],
     });
     sync.startSync.mockRejectedValue(new Error("unreachable"));
     renderAt("/register");

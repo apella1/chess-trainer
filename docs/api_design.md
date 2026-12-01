@@ -112,15 +112,22 @@ become the account's (`data_model.md`, `account_players`).
 | GET | `/api/players` | | `[PlayerDto]`: own player first, then followed players by username |
 | POST | `/api/players` | `{ username }` | `201` `PlayerDto`. Follows the player (creating the player row); idempotent. `400` for an invalid username |
 | DELETE | `/api/players/{username}` | | `204`. `409` for your own player, `404` if not linked. The player's games stay |
+| PUT | `/api/players/me/lichess` | `{ username }` | `PlayerDto` of your own player. Links a Lichess account (ADR 0028); stored lowercase. `400` for an invalid name (2–30 letters, digits, `_`, `-`), `409` when another player has linked it |
+| DELETE | `/api/players/me/lichess` | | `PlayerDto` of your own player. Unlinks; the imported Lichess games stay |
 
-`PlayerDto` is `{ username, displayName, relation: "self" | "following", gameCount }`.
+`PlayerDto` is `{ username, displayName, relation: "self" | "following", gameCount, lichessUsername }` (`lichessUsername` is null unless linked).
 
-### Sync (chess.com)
+### Sync (chess.com and Lichess)
 
 | Method | Path | Body / params | Response |
 |---|---|---|---|
 | POST | `/api/sync` | `{ "username": "..." }` | `202` `{ syncId, username, status }`. Syncing a player the account does not link yet follows it |
-| GET | `/api/sync/{id}` | | `{ id, username, status, archivesTotal, archivesProcessed, gamesFound, newGames, error }`, or 404 (also for a sync of an unlinked player) |
+| GET | `/api/sync/{id}` | | `{ id, username, status, archivesTotal, archivesProcessed, gamesFound, newGames, error, lichessNewGames, lichessError }`, or 404 (also for a sync of an unlinked player) |
+
+A sync of a player with a linked Lichess account imports its standard games after the chess.com
+archives (ADR 0028): `newGames` counts both, `lichessNewGames` the Lichess part. A Lichess failure
+(rate limit after one retry, unknown user, network) sets `lichessError` and leaves `status`
+`done`.
 
 - `status` is `running`, `done`, or `failed`.
 - Sync progress is held **in memory** (`SyncProgress`). It is lost if the API restarts. Re-running
@@ -159,7 +166,8 @@ it is derived on each read:
 | POST | `/api/games/upload` | `file` (multipart PGN, one or more games) | `{ imported, skipped, message }`. Always into your own player: followed players are shared, so their games come only from chess.com |
 
 - `GameSummaryDto` fields: `id`, `playedAt`, `timeClass`, `timeControl`, `userColor`, `result`,
-  `userRating`, `oppRating`, `oppUsername`, `eco`, `openingName`, `analysisStatus`.
+  `userRating`, `oppRating`, `oppUsername`, `eco`, `openingName`, `analysisStatus`, `source`
+  (`chesscom`, `lichess`, `pgn_upload`, `library`).
 - `GameDetailDto` has the same fields, plus `termination`, `pgn`, and `moves[]`. `moves` is
   filled when the game has a current analysis run, with that run's evals. A failed re-analysis
   keeps showing the previous run.

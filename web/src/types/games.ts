@@ -11,6 +11,8 @@ export interface GameSummary {
   eco: string | null;
   openingName: string | null;
   analysisStatus: string;
+  /** "chesscom", "lichess" (ADR 0028), "pgn_upload", or "library". */
+  source: string;
 }
 
 export interface MoveWithEval {

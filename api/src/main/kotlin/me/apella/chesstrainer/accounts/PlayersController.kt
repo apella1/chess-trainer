@@ -2,6 +2,7 @@ package me.apella.chesstrainer.accounts
 
 import me.apella.chesstrainer.common.ConflictException
 import me.apella.chesstrainer.common.NotFoundException
+import me.apella.chesstrainer.users.UserRepository
 import me.apella.chesstrainer.users.UserService
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
@@ -21,19 +23,29 @@ data class PlayerDto(
     /** "self" (the account's own chess.com player) or "following" (a player it studies). */
     val relation: String,
     val gameCount: Long,
+    /** The linked Lichess account (ADR 0028); only the own player can have one. */
+    val lichessUsername: String? = null,
 )
 
 data class FollowRequest(
     val username: String,
 )
 
-fun LinkedPlayerRow.toDto() = PlayerDto(username, displayName, relation, gameCount)
+data class LichessLinkRequest(
+    val username: String,
+)
+
+/** Lichess usernames: 2 to 30 letters, digits, `_` or `-`, starting and ending with a letter or digit. */
+private val LICHESS_USERNAME = Regex("^[a-z0-9][a-z0-9_-]{0,28}[a-z0-9]$")
+
+fun LinkedPlayerRow.toDto() = PlayerDto(username, displayName, relation, gameCount, lichessUsername)
 
 @Service
 class PlayersService(
     private val access: PlayerAccess,
     private val userService: UserService,
     private val accountPlayerRepository: AccountPlayerRepository,
+    private val userRepository: UserRepository,
 ) {
     fun list(): List<PlayerDto> = accountPlayerRepository.findLinked(access.accountId()).map { it.toDto() }
 
@@ -59,6 +71,30 @@ class PlayersService(
         if (link.relation == RELATION_SELF) throw ConflictException("You cannot unfollow your own player")
         accountPlayerRepository.delete(link)
     }
+
+    /** Link a Lichess account to the account's own player (ADR 0028). */
+    @Transactional
+    fun linkLichess(username: String): PlayerDto {
+        val name = username.trim().lowercase()
+        require(LICHESS_USERNAME.matches(name)) { "Invalid Lichess username" }
+        val self = userRepository.findById(access.trainer().selfUserId).orElseThrow()
+        val holder = userRepository.findByLichessUsername(name)
+        if (holder != null && holder.id != self.id) throw ConflictException("Another player has linked Lichess account $name")
+        self.lichessUsername = name
+        userRepository.save(self)
+        return selfDto()
+    }
+
+    /** Unlink: the imported Lichess games stay (rule 11). */
+    @Transactional
+    fun unlinkLichess(): PlayerDto {
+        val self = userRepository.findById(access.trainer().selfUserId).orElseThrow()
+        self.lichessUsername = null
+        userRepository.save(self)
+        return selfDto()
+    }
+
+    private fun selfDto(): PlayerDto = accountPlayerRepository.findLinked(access.accountId()).first { it.relation == RELATION_SELF }.toDto()
 }
 
 /** The account's players: its own and the ones it follows (ADR 0017). */
@@ -82,4 +118,12 @@ class PlayersController(
         playersService.unfollow(username)
         return ResponseEntity.noContent().build()
     }
+
+    @PutMapping("/me/lichess")
+    fun linkLichess(
+        @RequestBody request: LichessLinkRequest,
+    ): PlayerDto = playersService.linkLichess(request.username)
+
+    @DeleteMapping("/me/lichess")
+    fun unlinkLichess(): PlayerDto = playersService.unlinkLichess()
 }

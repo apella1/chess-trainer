@@ -15,8 +15,8 @@ const auth = vi.mocked(authApi);
 const sync = vi.mocked(syncApi);
 const players = vi.mocked(playersApi);
 
-const alice = { username: "alice", displayName: "Alice", relation: "self" as const, gameCount: 10 };
-const bob = { username: "bob", displayName: "Bob", relation: "following" as const, gameCount: 4 };
+const alice = { username: "alice", displayName: "Alice", relation: "self" as const, gameCount: 10, lichessUsername: null };
+const bob = { username: "bob", displayName: "Bob", relation: "following" as const, gameCount: 4, lichessUsername: null };
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
@@ -52,7 +52,7 @@ describe("PlayersPage", () => {
   it("follows a player by importing their games", async () => {
     sync.startSync.mockResolvedValue({ syncId: "s1", username: "carol", status: "running" });
     sync.fetchSyncProgress.mockResolvedValue({
-      id: "s1", username: "carol", status: "running", archivesTotal: 2, archivesProcessed: 1, gamesFound: 5, newGames: 5, error: null,
+      id: "s1", username: "carol", status: "running", archivesTotal: 2, archivesProcessed: 1, gamesFound: 5, newGames: 5, error: null, lichessNewGames: 0, lichessError: null,
     });
     renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice] });
     const follow = await screen.findByRole("button", { name: "Follow & import" });

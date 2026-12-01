@@ -16,6 +16,8 @@ data class GameSummaryDto(
     val eco: String?,
     val openingName: String?,
     val analysisStatus: String,
+    /** `chesscom`, `lichess` (ADR 0028), `pgn_upload`, or `library`. */
+    val source: String = "chesscom",
 )
 
 data class MoveWithEval
@@ -87,6 +89,7 @@ fun GameEntity.toSummary() =
         eco = eco,
         openingName = openingName,
         analysisStatus = analysisStatus,
+        source = source,
     )
 
 fun GameEntity.toDetail(
