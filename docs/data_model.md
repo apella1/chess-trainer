@@ -46,6 +46,8 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V18 | `V18__first_pass_priority_and_onboarding.sql` | `analysis_jobs.priority`; `accounts.onboarded_at`, set to `created_at` for existing accounts (ADR 0021) |
 
+| V19 | `V19__coach_conversations.sql` | `coach_threads`, `coach_messages` (ADR 0022) |
+
 Next migration: **V19**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
@@ -340,6 +342,41 @@ game), and `(account_id, created_at DESC)`. Rows are never deleted.
 
 Unique: `(game_id, model, prompt_version)`. Index: `(game_id)`. A regenerate under the same
 model and prompt version overwrites the row in place (`ON CONFLICT ... DO UPDATE`).
+
+### coach_threads (V19)
+One AI-coach conversation per account and context: a move in a game, or a puzzle (ADR 0022).
+
+| Column     | Type        | Notes |
+|------------|-------------|-------|
+| id         | uuid PK     | |
+| account_id | uuid        | NOT NULL → `accounts.id`, cascade (tenant key) |
+| game_id    | uuid        | → `games.id`, cascade. Set with `ply` for a game move |
+| ply        | integer     | The move asked about (1-based, ≥ 1) |
+| puzzle_id  | uuid        | → `puzzles.id`, cascade. Set alone for a puzzle |
+| created_at | timestamptz | NOT NULL, default `now()` |
+
+CHECK: exactly one context (`game_id` + `ply`, or `puzzle_id`). Unique partial indexes
+`(account_id, game_id, ply)` and `(account_id, puzzle_id)`.
+
+### coach_messages (V19)
+Questions and answers. Rows are never deleted or edited.
+
+| Column            | Type        | Notes |
+|-------------------|-------------|-------|
+| id                | uuid PK     | |
+| thread_id         | uuid        | NOT NULL → `coach_threads.id`, cascade |
+| role              | text        | `user` or `coach` |
+| body              | text        | The question, or the answer shown to the player |
+| reply_to          | uuid        | → `coach_messages.id`. Set on an answer: the question it answers. Unique (one answer per question) |
+| job_id            | uuid        | → `analysis_jobs.id`, `ON DELETE SET NULL`. The `coach_answer` job (on the question, and on its answer) |
+| facts_json        | jsonb       | Answer only: the facts it was checked against, with `facts_version` |
+| model             | text        | Answer only: the Ollama model |
+| prompt_version    | text        | Answer only: `llm.COACH_PROMPT_VERSION` |
+| validation_status | text        | Answer only: `ok` or `flagged`; null on a question (CHECK) |
+| created_at        | timestamptz | NOT NULL, default `now()` |
+
+Index `(thread_id, created_at)`. A question's status is derived from its job and answer, like a
+review request's (ADR 0022 §5).
 
 ### review_schedule (V11, V15)
 Five-box Leitner schedule, one row per `(puzzle, account)`. New rows set `user_id` to the account's
