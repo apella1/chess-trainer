@@ -111,7 +111,8 @@ class AuthService(
                 """
                 INSERT INTO account_players (account_id, user_id, relation)
                 SELECT ?, u.id, 'following' FROM users u
-                WHERE NOT EXISTS (SELECT 1 FROM account_players ap WHERE ap.user_id = u.id)
+                WHERE u.kind = 'chesscom'  -- never the library player of the master games (ADR 0024)
+                  AND NOT EXISTS (SELECT 1 FROM account_players ap WHERE ap.user_id = u.id)
                 """,
                 accountId,
             )

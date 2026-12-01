@@ -168,6 +168,10 @@ it is derived on each read:
   the position before the move (up to 10 UCI moves; empty without analysis). ADR 0022.
 - Uploads are stored with `source = pgn_upload` and are deduplicated the same way as synced
   games.
+- Master games of the training library (ADR 0024) are readable by every account at
+  `/api/games/{id}`; their `GameDetailDto` has `userColor` null and `master` set:
+  `{ white, black, event, year, result, theme, sourceUrl, license }` (null for a player's games).
+  Reviews (`/api/games/{id}/review`) are for a linked player's games only: a master game is 404.
 - `totalElements` and `totalPages` count only the games that match the filters.
 
 ### Jobs
@@ -192,19 +196,23 @@ another player is `404`.
 
 | Method | Path | Params / body | Response |
 |---|---|---|---|
-| GET | `/api/puzzles/next` | optional `player`, optional `theme` | `PuzzleDto` from that player's mistakes (or a shared puzzle), or 204 when none is left |
+| GET | `/api/puzzles/next` | optional `player`, optional `theme` | `PuzzleDto` from that player's mistakes, or 204 when none is left. Course and Lichess puzzles are never served here (ADR 0024) |
 | GET | `/api/puzzles/themes` | optional `player` | `["hanging_piece", ...]` |
 | GET | `/api/puzzles/{id}/hint` | | `{ puzzleId, square }`: the square of the piece to move (ADR 0023) |
 | GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }`. `409` until the account has attempted the puzzle (ADR 0023) |
 | POST | `/api/puzzles/{id}/attempts` | body `{ movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt, solutionUci }`, recorded on the signed-in account |
 
-- `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply }`. The
+- `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply, rating,
+  sourceUrl, license }`. `source` is `own_game`, `course`, or `lichess`; the last three fields are
+  set on bundled puzzles (ADR 0024). The
   solution is withheld until the attempt is recorded. `gameId` and `ply` locate the source mistake (the
   web app links to `/games/{gameId}?ply={ply}`). Both are null for a puzzle with no source mistake.
 - **The server judges the attempt** (ADR 0023): it is solved when the first move of `movesTried`
   is the solution's first move. A `solved` field in the request is ignored (older clients may
   still send it). The response carries the solution so the board can show it.
-- Recording an attempt also updates the Leitner schedule (`review_schedule`).
+- Recording an attempt also updates the Leitner schedule (`review_schedule`), for puzzles from
+  the player's games only. Attempts on course and Lichess puzzles are kept and drive Training
+  progress, but are never scheduled, calibrated, or counted in statistics (ADR 0024).
 - `timeLimitMs` (timed drills) makes the server decide whether the answer was in time. The attempt
   is stored, and returned, as `solved` only if the move is right and `timeMs <= timeLimitMs`. A
   late answer, or one without `timeMs`, is a failure and resets the Leitner box. `time_ms` is
@@ -259,6 +267,30 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   `flagged`; a flagged answer is shown with a notice.
 - Asking queues one `coach_answer` job (payload `{"message_id": ...}`) on the account's own player.
   Messages are never deleted.
+
+### Training (ADR 0024)
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/api/training/today` | `{ kind, courseId, courseTitle, stepId, stepTitle, stepNumber, stepCount, themeId, themeTitle, themeLevel }`: `kind` is `course` (continue the course practised most recently that is not complete), `theme` (the learn-next theme), or null |
+| GET | `/api/training/courses` | `[{ id, title, level, summary, stepCount, completedSteps, nextStepId, nextStepTitle, lastPractisedAt }]` |
+| GET | `/api/training/courses/{courseId}` | `{ id, title, level, summary, license, linesSource, currentStepId, steps: [{ id, kind, title, paragraphs, lines: [{ id, name, moves }], practice: [{ id, prompt, puzzle: PuzzleDto, attempted, solved }], complete }] }`, or 404 |
+| GET | `/api/training/themes` | `{ levels: [{ id, title }], themes: [ThemeDto], learnNextId, source, license }` |
+| GET | `/api/training/themes/{themeId}/puzzles` | `{ theme: ThemeDto, puzzles: [PuzzleDto], solved, total }`, or 404 |
+| GET | `/api/training/master-games` | `[{ gameId, white, black, event, year, result, level, theme, sourceUrl, license, analysisStatus }]` |
+
+- Progress is derived from the account's puzzle attempts: a step is `complete` when each of its
+  practice positions has a solved attempt; `currentStepId` is the first incomplete step (null
+  when the course is done).
+- `ThemeDto` is `{ id, title, level, description, puzzleCount, attempts, solvedRecent,
+  recentAttempts, mastery, learnNext, mistakeTypes, ownMistakes }`. `mastery` is `new` (no
+  attempt), `learning`, or `mastered` (8 of the last 10 attempts solved); `learnNext` marks the
+  first theme that is not mastered, in catalogue order (level, then place). `ownMistakes` counts
+  the player's mistakes of the theme's `mistakeTypes` in the current analysis of their games.
+- Theme practice hands out up to 10 Lichess puzzles of the theme: never attempted first (easiest
+  first), then attempted but not yet solved. Solved ones are not handed out again.
+- `moves` in a course line is movetext (`1.e4 e5 2.Nf3`); a move marked `?` is a mistake and `?!`
+  an inaccuracy, as the engine judged them (`worker/tests/test_content.py`).
 
 ### Stats
 
@@ -334,6 +366,7 @@ practice/  Leitner schedule and practice sessions
 reviews/   review read and regenerate, review requests (ADR 0020)
 onboarding/ welcome wizard progress and completion (ADR 0021)
 stats/     weakness and trend queries (JdbcTemplate)
+training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```
 
 ## CORS

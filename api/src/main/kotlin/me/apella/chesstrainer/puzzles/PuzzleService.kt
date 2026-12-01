@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
+/** Puzzles generated from the player's own games; the only ones in Train, sessions, and statistics. */
+const val OWN_GAME_SOURCE = "own_game"
+
 /**
  * Business logic for puzzle retrieval and attempt recording.
  */
@@ -105,8 +108,9 @@ class PuzzleService(
 
         val saved = attemptRepository.save(attempt)
 
-        // Update Leitner schedule
-        practiceService.updateSchedule(puzzleId, trainer, solved)
+        // Only puzzles from the player's games are scheduled; course and Lichess puzzles count
+        // only towards Training progress (ADR 0024).
+        if (puzzle.source == OWN_GAME_SOURCE) practiceService.updateSchedule(puzzleId, trainer, solved)
 
         return saved.toResponse(puzzle.solutionUci)
     }

@@ -32,6 +32,19 @@ export interface GameDetail extends GameSummary {
   termination: string | null;
   pgn: string;
   moves: MoveWithEval[];
+  /** Set for a master game of the training library (ADR 0024); absent or null for a player's game. */
+  master?: MasterGameInfo | null;
+}
+
+export interface MasterGameInfo {
+  white: string;
+  black: string;
+  event: string | null;
+  year: string | null;
+  result: string | null;
+  theme: string | null;
+  sourceUrl: string | null;
+  license: string | null;
 }
 
 export interface PagedGames {

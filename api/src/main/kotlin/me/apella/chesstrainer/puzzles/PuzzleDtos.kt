@@ -14,6 +14,10 @@ data class PuzzleDto(
     val gameId: UUID? = null,
     /** The ply of the source mistake in that game (1-based), or null. */
     val ply: Int? = null,
+    /** Bundled puzzles (ADR 0024): the Lichess rating, the source page, and the license. */
+    val rating: Int? = null,
+    val sourceUrl: String? = null,
+    val license: String? = null,
 )
 
 data class AttemptRequest(
@@ -60,6 +64,9 @@ fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
         source = this.source,
         gameId = source?.gameId,
         ply = source?.ply,
+        rating = rating,
+        sourceUrl = sourceUrl,
+        license = license,
     )
 
 fun PuzzleAttemptEntity.toResponse(solutionUci: List<String>) =

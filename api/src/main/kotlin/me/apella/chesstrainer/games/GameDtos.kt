@@ -51,6 +51,20 @@ data class GameDetailDto(
     val pgn: String,
     val analysisStatus: String,
     val moves: List<MoveWithEval> = emptyList(),
+    /** Set for a master game of the training library (ADR 0024); null for a player's own game. */
+    val master: MasterGameInfo? = null,
+)
+
+/** Who played a master game, where, and under what license, from its PGN headers. */
+data class MasterGameInfo(
+    val white: String,
+    val black: String,
+    val event: String?,
+    val year: String?,
+    val result: String?,
+    val theme: String?,
+    val sourceUrl: String?,
+    val license: String?,
 )
 
 data class GameUploadResponse(
@@ -75,21 +89,24 @@ fun GameEntity.toSummary() =
         analysisStatus = analysisStatus,
     )
 
-fun GameEntity.toDetail(moves: List<MoveWithEval> = emptyList()) =
-    GameDetailDto(
-        id = id!!,
-        playedAt = playedAt,
-        timeClass = timeClass,
-        timeControl = timeControl,
-        userColor = userColor,
-        result = result,
-        termination = termination,
-        userRating = userRating,
-        oppRating = oppRating,
-        oppUsername = oppUsername,
-        eco = eco,
-        openingName = openingName,
-        pgn = pgn,
-        analysisStatus = analysisStatus,
-        moves = moves,
-    )
+fun GameEntity.toDetail(
+    moves: List<MoveWithEval> = emptyList(),
+    master: MasterGameInfo? = null,
+) = GameDetailDto(
+    id = id!!,
+    playedAt = playedAt,
+    timeClass = timeClass,
+    timeControl = timeControl,
+    userColor = userColor,
+    result = result,
+    termination = termination,
+    userRating = userRating,
+    oppRating = oppRating,
+    oppUsername = oppUsername,
+    eco = eco,
+    openingName = openingName,
+    pgn = pgn,
+    analysisStatus = analysisStatus,
+    moves = moves,
+    master = master,
+)

@@ -93,7 +93,7 @@ class DifficultyCalibrator(
                            count(*) AS attempts,
                            count(*) FILTER (WHERE NOT a.solved) AS failures
                     FROM puzzle_attempts a JOIN puzzles p ON p.id = a.puzzle_id
-                    WHERE a.account_id = ?
+                    WHERE a.account_id = ? AND p.source = 'own_game'
                     GROUP BY p.themes->>0
                 )
                 SELECT a.solved, p.difficulty_prior,
@@ -102,7 +102,7 @@ class DifficultyCalibrator(
                 FROM puzzle_attempts a
                 JOIN puzzles p ON p.id = a.puzzle_id
                 LEFT JOIN type_stats ts ON ts.type = p.themes->>0
-                WHERE a.account_id = ?
+                WHERE a.account_id = ? AND p.source = 'own_game'  -- bundled puzzles never calibrate (ADR 0024)
                 ORDER BY a.attempted_at DESC
                 LIMIT ?
                 """,

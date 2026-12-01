@@ -63,7 +63,17 @@ class PlayerAccess(
     fun linkedUserIds(): List<UUID> =
         jdbc.queryForList("SELECT user_id FROM account_players WHERE account_id = ?", UUID::class.java, accountId()).filterNotNull()
 
+    /** A game of a linked player, or a master game of the library player (ADR 0024), which every account can read. */
     fun requireGame(gameId: UUID) =
+        require(
+            "SELECT 1 FROM games g JOIN users u ON u.id = g.user_id WHERE g.id = ? AND (u.kind = 'library' OR " +
+                "g.user_id IN (SELECT user_id FROM account_players WHERE account_id = ?))",
+            gameId,
+            "Game",
+        )
+
+    /** A game of a linked player only: reviews are about the player's own games, never master games. */
+    fun requireLinkedGame(gameId: UUID) =
         require(
             "SELECT 1 FROM games g JOIN account_players ap ON ap.user_id = g.user_id WHERE g.id = ? AND ap.account_id = ?",
             gameId,

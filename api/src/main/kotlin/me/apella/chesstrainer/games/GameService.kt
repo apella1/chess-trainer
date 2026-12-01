@@ -62,7 +62,21 @@ class GameService(
             } else {
                 emptyList()
             }
-        return game.toDetail(moves)
+        return game.toDetail(moves, if (game.source == "library") masterInfo(game) else null)
+    }
+
+    private fun masterInfo(game: GameEntity): MasterGameInfo {
+        val h = PgnHeaders.parse(game.pgn)
+        return MasterGameInfo(
+            white = h["White"] ?: "?",
+            black = h["Black"] ?: "?",
+            event = h["Event"],
+            year = h["Date"]?.take(4)?.takeIf { y -> y.all { it.isDigit() } },
+            result = h["Result"],
+            theme = h["Theme"],
+            sourceUrl = game.url,
+            license = game.license,
+        )
     }
 
     /** Each ply's best engine line in [runId] (the first of `pv_json`), in UCI. */

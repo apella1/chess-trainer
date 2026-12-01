@@ -193,6 +193,14 @@ class AuthIntegrationTest : IntegrationTestBase() {
         }
         assertEquals("self", relation(ownerId))
         assertEquals("following", relation(oppId))
+        // The library player of the master games (ADR 0024) is never followed.
+        val library =
+            jdbc.queryForObject(
+                "SELECT count(*) FROM account_players ap JOIN users u ON u.id = ap.user_id WHERE ap.account_id = ? AND u.kind = 'library'",
+                Int::class.java,
+                account,
+            )
+        assertEquals(0, library)
         val owned = { table: String ->
             jdbc.queryForObject("SELECT count(*) FROM $table WHERE account_id = ? AND user_id IN (?, ?)", Int::class.java, account, ownerId, oppId)
         }

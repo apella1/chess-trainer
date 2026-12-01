@@ -10,14 +10,14 @@ import java.util.UUID
 @Repository
 interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
     /**
-     * Distinct themes across all active puzzles for a user.
+     * Distinct themes across all active puzzles from a user's games (never the bundled ones).
      * Uses a native query to unnest the JSONB array.
      */
     @Query(
         value = """
             SELECT DISTINCT jsonb_array_elements_text(themes) as theme
             FROM puzzles
-            WHERE active = true AND (user_id = :userId OR user_id IS NULL)
+            WHERE active = true AND source = 'own_game' AND (user_id = :userId OR user_id IS NULL)
             ORDER BY theme
         """,
         nativeQuery = true,
@@ -61,12 +61,13 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
                        count(*) AS attempts,
                        count(*) FILTER (WHERE NOT a.solved) AS failures
                 FROM puzzle_attempts a JOIN puzzles pa ON pa.id = a.puzzle_id
-                WHERE a.account_id = :accountId
+                WHERE a.account_id = :accountId AND pa.source = 'own_game'
                 GROUP BY pa.themes->>0
             )
             SELECT p.* FROM puzzles p
             LEFT JOIN type_stats ts ON ts.type = p.themes->>0
             WHERE p.active = true
+              AND p.source = 'own_game'  -- course and Lichess puzzles live in Training (ADR 0024)
               AND (p.user_id = :playerId OR p.user_id IS NULL)
               AND (:anyType = true OR EXISTS (
                 SELECT 1 FROM jsonb_array_elements_text(p.themes) AS t(theme) WHERE t.theme IN (:types)

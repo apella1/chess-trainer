@@ -9,6 +9,10 @@ export interface PuzzleDto {
   gameId: string | null;
   /** The ply of the source mistake in that game (1-based), or null. */
   ply: number | null;
+  /** Bundled puzzles (ADR 0024): the Lichess rating, the source page, and the license. */
+  rating?: number | null;
+  sourceUrl?: string | null;
+  license?: string | null;
 }
 
 /** The server judges the attempt from movesTried (ADR 0023). */

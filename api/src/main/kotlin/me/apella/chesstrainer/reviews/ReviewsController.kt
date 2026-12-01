@@ -27,7 +27,7 @@ class ReviewsController(
     fun getReview(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewDto> {
-        access.requireGame(gameId)
+        access.requireLinkedGame(gameId)
         val review = reviewService.getLatestReview(gameId)
         return if (review != null) {
             ResponseEntity.ok(review)
@@ -44,7 +44,7 @@ class ReviewsController(
     fun requestReview(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewRequestResponse> {
-        access.requireGame(gameId)
+        access.requireLinkedGame(gameId)
         return accepted(reviewService.requestReview(access.accountId(), gameId))
     }
 
@@ -56,7 +56,7 @@ class ReviewsController(
     fun regenerateReview(
         @PathVariable gameId: UUID,
     ): ResponseEntity<ReviewRequestResponse> {
-        access.requireGame(gameId)
+        access.requireLinkedGame(gameId)
         return accepted(reviewService.regenerateReview(access.accountId(), gameId))
     }
 
