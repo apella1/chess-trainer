@@ -12,7 +12,7 @@ vi.mock("@/api/sync", () => ({ startSync: vi.fn() }));
 const auth = vi.mocked(authApi);
 const sync = vi.mocked(syncApi);
 
-const me = { email: "a@example.com", displayName: "A", players: [] };
+const me = { onboarded: true, email: "a@example.com", displayName: "A", players: [] };
 
 function Where() {
   const { pathname, search } = useLocation();
@@ -71,5 +71,19 @@ describe("sign-in and registration", () => {
     expect(auth.register.mock.calls[0][0]).toMatchObject({ chesscomUsername: "Alice_1", password: "correct horse battery" });
     expect(sync.startSync).toHaveBeenCalledWith("alice_1");
     await waitFor(() => expect(sessionStorage.getItem("chess-trainer-active-sync")).toBe("s9"));
+  });
+
+  it("still signs in when chess.com cannot be reached, so the wizard can offer to check again", async () => {
+    auth.register.mockResolvedValue({
+      ...me,
+      players: [{ username: "alice_1", displayName: "alice_1", relation: "self", gameCount: 0 }],
+    });
+    sync.startSync.mockRejectedValue(new Error("unreachable"));
+    renderAt("/register");
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "a@example.com" } });
+    fireEvent.change(screen.getByLabelText("Your chess.com username"), { target: { value: "Alice_1" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct horse battery" } });
+    fireEvent.click(screen.getByRole("button", { name: "Create account" }));
+    expect(await screen.findByTestId("where")).toHaveTextContent("/sessions");
   });
 });

@@ -46,7 +46,7 @@ describe("RedirectIfSignedIn (S7, item 1.1)", () => {
 
   it.each(["/", "/login", "/register"])("sends a signed-in browser from %s to the app", async (path) => {
     localStorage.setItem(STORAGE_KEYS.signedInHint, "1");
-    auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
+    auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "A", players: [] });
     renderAt(path);
     expect(await screen.findByText("the app")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/sessions");
@@ -54,7 +54,7 @@ describe("RedirectIfSignedIn (S7, item 1.1)", () => {
 
   it("honours ?next= on the sign-in page", async () => {
     localStorage.setItem(STORAGE_KEYS.signedInHint, "1");
-    auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
+    auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "A", players: [] });
     renderAt("/login?next=%2Fgames");
     expect(await screen.findByText("the app")).toBeInTheDocument();
     expect(screen.getByTestId("where")).toHaveTextContent("/games");

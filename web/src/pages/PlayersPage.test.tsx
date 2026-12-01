@@ -44,7 +44,7 @@ describe("PlayersPage", () => {
   });
 
   it("explains what to do when you follow nobody", async () => {
-    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice] });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice] });
     expect(await screen.findByText("You are not following anyone yet")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "their weaknesses" })).toHaveAttribute("href", "/weaknesses");
   });
@@ -54,7 +54,7 @@ describe("PlayersPage", () => {
     sync.fetchSyncProgress.mockResolvedValue({
       id: "s1", username: "carol", status: "running", archivesTotal: 2, archivesProcessed: 1, gamesFound: 5, newGames: 5, error: null,
     });
-    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice] });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice] });
     const follow = await screen.findByRole("button", { name: "Follow & import" });
     expect(follow).toBeDisabled();
     fireEvent.change(screen.getByLabelText("chess.com username to follow"), { target: { value: "carol" } });
@@ -64,7 +64,7 @@ describe("PlayersPage", () => {
   });
 
   it("scouts a followed player: selects them and opens their weaknesses", async () => {
-    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, bob] });
     fireEvent.click(await screen.findByRole("button", { name: /Scout/ }));
     expect(await screen.findByTestId("where")).toHaveTextContent("/weaknesses");
     expect(localStorage.getItem("tempo-username")).toBe("bob");
@@ -72,7 +72,7 @@ describe("PlayersPage", () => {
 
   it("unfollows after confirmation; your own player cannot be unfollowed", async () => {
     players.unfollowPlayer.mockResolvedValue(undefined);
-    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, bob] });
     expect(await screen.findByRole("button", { name: "Unfollow bob" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Unfollow alice" })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Unfollow bob" }));
@@ -84,7 +84,7 @@ describe("PlayersPage", () => {
   // S7, item 1.3: an app modal, not the browser's confirm box.
   it("asks in an app dialog, and Cancel keeps the player", async () => {
     const confirmSpy = vi.spyOn(window, "confirm");
-    renderPage({ email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, bob] });
     fireEvent.click(await screen.findByRole("button", { name: "Unfollow bob" }));
     const dialog = await screen.findByRole("alertdialog", { name: "Stop following bob?" });
     expect(dialog).toHaveTextContent("Their games and analysis stay");

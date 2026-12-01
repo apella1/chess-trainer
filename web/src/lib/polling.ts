@@ -15,4 +15,6 @@ export const POLLING = {
   REVIEW_REQUESTS: 4_000,
   /** The same while the tab is hidden: slower, but the notification still arrives */
   REVIEW_REQUESTS_HIDDEN: 30_000,
+  /** Onboarding wizard while games are fetched and the first pass runs (ADR 0021) */
+  ONBOARDING: 2_000,
 } as const;

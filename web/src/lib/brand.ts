@@ -96,6 +96,18 @@ export const PRIVACY = [
   "Passwords are stored only as BCrypt hashes. There are no analytics, ads, or third-party trackers.",
 ] as const;
 
+/** The welcome wizard (ADR 0021): how a game becomes practice. */
+export const WELCOME = {
+  title: "Welcome",
+  subtitle: "Your first review and your first personal puzzle, from your own games",
+  explainer: [
+    { title: "Your games", body: "We import your chess.com games and start with the most recent ones." },
+    { title: "Engine evidence", body: "Stockfish checks every move and finds where you lost winning chances." },
+    { title: "Your weaknesses", body: "Mistakes are grouped by type, so patterns across games stand out." },
+    { title: "Practice", body: "Each mistake becomes a puzzle from your own position, repeated until it sticks." },
+  ],
+} as const;
+
 export const PAGES = {
   status: {
     title: "System status",

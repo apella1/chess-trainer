@@ -45,6 +45,7 @@ describe("AppShell", () => {
     vi.resetAllMocks();
     localStorage.clear();
     auth.fetchMe.mockResolvedValue({
+      onboarded: true,
       email: "alice@example.com",
       displayName: "Alice",
       players: [

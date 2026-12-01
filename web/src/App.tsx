@@ -9,6 +9,8 @@ import GameDetailPage from "@/pages/GameDetailPage";
 import TrainPage from "@/pages/TrainPage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
 import SessionsPage from "@/pages/SessionsPage";
+import WelcomePage from "@/pages/WelcomePage";
+import OnboardingGate from "@/components/OnboardingGate";
 import SettingsPage from "@/pages/SettingsPage";
 import PlayersPage from "@/pages/PlayersPage";
 import { LoginPage, RegisterPage } from "@/pages/AuthPages";
@@ -26,7 +28,8 @@ export default function App() {
         <Route path="/login" element={<RedirectIfSignedIn><PublicLayout><LoginPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route path="/register" element={<RedirectIfSignedIn><PublicLayout><RegisterPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route element={<RequireAuth><AppShell /></RequireAuth>}>
-          <Route path="/sessions" element={<SessionsPage />} />
+          <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/sessions" element={<OnboardingGate><SessionsPage /></OnboardingGate>} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<GameDetailPage />} />
           <Route path="/train" element={<TrainPage />} />

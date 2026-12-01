@@ -17,8 +17,9 @@ const DARK = { backgroundColor: "#b58863" };
 /**
  * The landing page's demo puzzle. Static data only (landingSamples.ts): it makes no API calls and
  * records nothing (AGENTS rule 15). Drag or click a piece to move; a wrong move can be retried.
+ * `signedIn` hides the sign-up button (the onboarding wizard's sample, ADR 0021).
  */
-export default function DemoPuzzle() {
+export default function DemoPuzzle({ signedIn = false }: { signedIn?: boolean }) {
   const chessRef = useRef(new Chess(DEMO_PUZZLE.fen));
   const [fen, setFen] = useState<string>(DEMO_PUZZLE.fen);
   const [status, setStatus] = useState<Status>("playing");
@@ -141,7 +142,7 @@ export default function DemoPuzzle() {
               Reset
             </button>
           )}
-          {status === "solved" && (
+          {status === "solved" && !signedIn && (
             <Link
               to="/register"
               className={buttonVariants({ size: "sm" })}

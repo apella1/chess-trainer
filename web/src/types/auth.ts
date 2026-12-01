@@ -6,6 +6,8 @@ export interface Me {
   displayName: string;
   /** Your own player first, then followed players. */
   players: Player[];
+  /** False until the first-login wizard is finished or skipped (ADR 0021). */
+  onboarded: boolean;
 }
 
 export interface RegisterRequest {

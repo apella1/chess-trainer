@@ -38,7 +38,8 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
 | /weaknesses    | Weaknesses    | 5     |
-| /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7) |
+| /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
+| /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
 | /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
 | /settings      | Settings      | 7. Account details, password change, and sign out since 8 |
 | /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
@@ -106,6 +107,8 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Session summary | Start next session, See your weaknesses | `/sessions`, `/weaknesses` |
 | Failed job | Open game | `/games/<id>` |
 | Settings | Sync another account, today's session | `/games`, `/sessions` |
+| Welcome (ready) | See the mistake, Solve your first puzzle | `/games/<id>?ply=<ply>`, `/sessions?game=<id>` |
+| Welcome (no mistakes) | Browse your games | `/games` |
 
 ## Client state (browser storage)
 
@@ -181,6 +184,8 @@ All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
 - `SYNC_PROGRESS`, 2 s: a running sync.
 - `STATUS_PAGE`, 10 s: the Status page.
 - `DUE_REVIEWS`, 60 s: the due-review badge in the sidebar.
+- `ONBOARDING`, 2 s: the welcome wizard while games are fetched or analyzed, or until the first
+  puzzle exists (ADR 0021).
 
 ## Dev Proxy
 

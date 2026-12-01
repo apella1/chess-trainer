@@ -106,13 +106,18 @@ export function RegisterPage() {
   const mutation = useMutation({
     mutationFn: register,
     onSuccess: (me) => {
-      // A new player has no games yet: start importing them right away. The header pill shows
-      // the progress; if chess.com is unreachable, Games offers "Sync new games" again.
+      // A new player has no games yet: start importing them right away, before the welcome
+      // wizard's first look, so it sees the sync running (ADR 0021). If chess.com is unreachable,
+      // the wizard offers "Check again".
       const self = me.players.find((p) => p.relation === "self");
       if (self && self.gameCount === 0) {
-        startSync(self.username).then((res) => setActiveSyncId(res.syncId)).catch(() => undefined);
+        startSync(self.username)
+          .then((res) => setActiveSyncId(res.syncId))
+          .catch(() => undefined)
+          .finally(() => onSignedIn(me));
+      } else {
+        onSignedIn(me);
       }
-      onSignedIn(me);
     },
   });
 

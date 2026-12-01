@@ -39,7 +39,7 @@ describe("RequireAuth", () => {
   });
 
   it("shows the app to a signed-in account", async () => {
-    auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
+    auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "A", players: [] });
     renderAt("/sessions");
     expect(await screen.findByText("secret page")).toBeInTheDocument();
   });
@@ -47,7 +47,7 @@ describe("RequireAuth", () => {
   // Phase 9: public pages offer "Open the app" from this hint instead of calling the API.
   it("remembers a signed-in browser for the public pages", async () => {
     localStorage.removeItem(STORAGE_KEYS.signedInHint);
-    auth.fetchMe.mockResolvedValue({ email: "a@b.c", displayName: "A", players: [] });
+    auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "A", players: [] });
     renderAt("/sessions");
     await waitFor(() => expect(localStorage.getItem(STORAGE_KEYS.signedInHint)).toBe("1"));
   });
