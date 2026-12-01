@@ -42,6 +42,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /training/courses/:courseId | Course | 10c. Steps with text, lines on a board (`LineViewer`), and practice positions; `?step=<id>`, else resumes at the first incomplete step |
 | /training/themes/:themeId | Theme practice | 10c. Supplementary Lichess puzzles (CC0), labelled with source and license; not counted in weaknesses |
 | /weaknesses    | Weaknesses    | 5     |
+| /explorer      | Openings      | 12b. Common opening mistakes of 1000–1399 movers in the account's players' analyzed chess.com games: families and variations (gated at 10 games), common mistakes on a board (played and best move), each linked to the game at that move, "How this is made" notes (ADR 0030). Sidebar `g` then `o` |
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
 | /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
@@ -84,8 +85,9 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
   trapped, Esc closes it, and the page behind is inert. Any navigation closes it. The project has
   no Radix packages installed, and the native element gives the same keyboard and ARIA behavior
   without a new dependency.
-- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `w`, `p`, `h` or `,` (Sessions, Games, Train,
-  Weaknesses, Players, Status, Settings). `?` lists them. Ignored while typing or with a modifier key.
+- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `l`, `r`, `w`, `o`, `p`, `h` or `,` (Sessions,
+  Games, Train, Training, Progress, Weaknesses, Openings, Players, Status, Settings; `NAV_ITEMS` in
+  `lib/navigation.ts`). `?` lists them. Ignored while typing or with a modifier key.
 - **Move keys** (`useMoveNavigation`, every game view): ← / → previous and next move, ↑ / ↓ first
   and last. Window-wide in the game view; on the landing page only while the sample replay has
   focus, so ↑ / ↓ keep scrolling the page. Ignored while typing, with a modifier, or while a modal

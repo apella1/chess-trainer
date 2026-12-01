@@ -9,6 +9,7 @@ import GameDetailPage from "@/pages/GameDetailPage";
 import TrainPage from "@/pages/TrainPage";
 import TrainingPage from "@/pages/TrainingPage";
 import ProgressPage from "@/pages/ProgressPage";
+import ExplorerPage from "@/pages/ExplorerPage";
 import CoursePage from "@/pages/CoursePage";
 import ThemePracticePage from "@/pages/ThemePracticePage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
@@ -39,6 +40,7 @@ export default function App() {
           <Route path="/train" element={<TrainPage />} />
           <Route path="/training" element={<TrainingPage />} />
           <Route path="/progress" element={<ProgressPage />} />
+          <Route path="/explorer" element={<ExplorerPage />} />
           <Route path="/training/courses/:courseId" element={<CoursePage />} />
           <Route path="/training/themes/:themeId" element={<ThemePracticePage />} />
           <Route path="/weaknesses" element={<WeaknessesPage />} />
