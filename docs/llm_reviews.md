@@ -124,6 +124,29 @@ constant whenever the prompt, the schema, or the facts sent change. This means:
 - The regenerate endpoint (`POST /api/games/{id}/review/regenerate`) enqueues a new job that
   will produce a new `game_reviews` row under the current prompt version.
 
+## Coach Answers (ADR 0022)
+
+The AI coach answers a player's question about one move in a game or one puzzle. It uses the
+same Ollama call (`llm._chat`: JSON `format` schema, temperature 0.3, `think` off for qwen3) with
+its own prompt and schema, `{"answer": "..."}`.
+
+- **Facts** (`coach.py`, `COACH_FACTS_VERSION`): for a move, the move played, its classification
+  and win percentages, the engine's best move and line and the best reply to the move played
+  (SAN, from the current run's `pv_json`), and the mistake type. For a puzzle, the solution,
+  themes, and the source move. For both, computed in the job: the opponent's threat (Stockfish at
+  depth 12 with the move passed), hanging pieces, and material balance. The facts are stored on
+  the answer.
+- **Messages**: the system prompt with the facts as JSON, the last 6 messages of the conversation,
+  then the question.
+- **Validation** (`llm.validate_coach_answer`): every move written in notation (piece moves and
+  captures, pawn captures, castling, promotions, numbered moves such as `12.e4`) must be one of
+  the facts' moves; bare squares are allowed. Evaluation numbers follow the review rule (no
+  signed scores or centipawns; percentages within 0.5 of a fact). At most 1,200 characters.
+- **Attempts**: up to `MAX_COACH_ATTEMPTS` (3). After three invalid outputs the last is stored
+  `flagged` and shown with a notice; with no output at all nothing is stored and the job retries.
+- **Versioning**: `llm.COACH_PROMPT_VERSION` (`c1`) is stored on every answer; bump it when the
+  coach prompt or schema changes.
+
 ## Ollama Connectivity
 
 Ollama runs on the host machine, not in Docker. Containers reach it at:

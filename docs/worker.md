@@ -39,8 +39,9 @@ worker/
     ├── reclassify.py — re-runs classification on a game's mistakes
     ├── puzzles.py    — puzzle generation and quality filters
     ├── facts.py      — facts package for reviews
-    ├── llm.py        — Ollama client, output schema, validation
-    └── review.py     — review pipeline
+    ├── llm.py        — Ollama client, review and coach prompts, output schemas, validation
+    ├── review.py     — review pipeline
+    └── coach.py      — coach facts (lines, threat, hanging pieces, material) and the coach_answer job (ADR 0022)
 ```
 
 **Rule:** all SQL lives in `db.py`. Other modules call `db.py` functions, so their logic can be
@@ -128,9 +129,9 @@ full-depth analysis follows as a new run, and the first-pass run is kept (ADR 00
 
 Stockfish analysis and Ollama inference should not run at the same time on a 24 GB machine. With
 one worker instance, jobs run one at a time, so they never do. Reviews are generated only on
-demand (ADR 0014), and the claim order (`review_game`, then `generate_puzzles`, then
-`analyze_game`; see `job_queue.md`) puts a requested review ahead of the analysis backlog, so it
-waits for at most the analysis already running.
+demand (ADR 0014), and the claim order (`coach_answer`, `review_game`, then `generate_puzzles`,
+then `analyze_game`; see `job_queue.md`) puts a coach question and a requested review ahead of the
+analysis backlog, so each waits for at most the analysis already running.
 
 ## Testing
 

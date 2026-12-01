@@ -143,6 +143,11 @@ def dispatch_job(job: dict[str, Any], engine: EngineWrapper) -> None:
         review_game(job)
         return
 
+    if kind == "coach_answer":
+        from worker.coach import answer_question
+        answer_question(job, engine)
+        return
+
     raise NotImplementedError(f"No handler registered for job kind: {kind!r}")
 
 

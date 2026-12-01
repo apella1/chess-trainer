@@ -10,7 +10,7 @@ from worker import db, main
 
 
 def test_claim_order_is_reviews_then_puzzles_then_analysis():
-    assert db.CLAIM_KIND_ORDER == ("review_game", "generate_puzzles", "analyze_game")
+    assert db.CLAIM_KIND_ORDER == ("coach_answer", "review_game", "generate_puzzles", "analyze_game")
 
 
 def test_the_f21_review_slot_is_gone():

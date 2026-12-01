@@ -83,7 +83,8 @@ def get_latest_heartbeat(service: str) -> dict[str, Any] | None:
 # Fair share looks back this far for when each player was last served (ADR 0017).
 FAIR_SHARE_WINDOW_SECONDS = 24 * 60 * 60
 
-CLAIM_KIND_ORDER: tuple[str, str, str] = ("review_game", "generate_puzzles", "analyze_game")
+# Coach answers go first (ADR 0022): a player is waiting on the panel, and it is the shortest LLM job.
+CLAIM_KIND_ORDER: tuple[str, str, str, str] = ("coach_answer", "review_game", "generate_puzzles", "analyze_game")
 
 
 def claim_job(instance_id: str) -> dict[str, Any] | None:
@@ -114,7 +115,7 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                 WHERE  id = (
                     WITH pending AS (
                         SELECT id, user_id, created_at, priority,
-                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 ELSE 4 END AS prio
+                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 WHEN %s THEN 4 ELSE 5 END AS prio
                         FROM   analysis_jobs
                         WHERE  status = 'pending'
                           AND  attempts < max_attempts
@@ -124,7 +125,7 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                     served AS (
                         -- When each player was last served at each priority (recent claims only).
                         SELECT user_id,
-                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 ELSE 4 END AS prio,
+                               CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 WHEN %s THEN 4 ELSE 5 END AS prio,
                                max(started_at) AS last_served
                         FROM   analysis_jobs
                         WHERE  started_at > now() - make_interval(secs => %s)
@@ -944,3 +945,112 @@ def write_derived_run(
         conn.execute("UPDATE analysis_runs SET status = 'done' WHERE id = %s", (run_id,))
         conn.execute("UPDATE games SET current_run_id = %s WHERE id = %s", (run_id, game_id))
     return run_id
+
+
+# ---------------------------------------------------------------------------
+# Coach (ADR 0022)
+# ---------------------------------------------------------------------------
+
+def get_coach_question(message_id: str) -> dict[str, Any] | None:
+    """A player's question with its conversation's context (game and ply, or puzzle)."""
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT m.id, m.thread_id, m.body, m.created_at, t.game_id, t.ply, t.puzzle_id
+            FROM coach_messages m JOIN coach_threads t ON t.id = m.thread_id
+            WHERE m.id = %s AND m.role = 'user'
+            """,
+            (message_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def coach_answer_exists(message_id: str) -> bool:
+    """True once the question has its answer (a retried job then does nothing)."""
+    with get_conn() as conn:
+        row = conn.execute("SELECT 1 FROM coach_messages WHERE reply_to = %s", (message_id,)).fetchone()
+    return row is not None
+
+
+def fetch_coach_history(thread_id: str, before: Any, limit: int) -> list[dict[str, Any]]:
+    """The conversation's last `limit` messages before `before`, oldest first."""
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT role, body FROM (
+                SELECT role, body, created_at FROM coach_messages
+                WHERE thread_id = %s AND created_at < %s
+                ORDER BY created_at DESC LIMIT %s
+            ) recent ORDER BY created_at
+            """,
+            (thread_id, before, limit),
+        ).fetchall()
+    return [dict(r) for r in rows]
+
+
+def get_move_context(game_id: str, ply: int) -> dict[str, Any] | None:
+    """
+    The move at `ply` and the next one, with their evaluations from the game's current run, the
+    mistake recorded for the move (if any), and the game's user colour. None if not analyzed.
+    """
+    with get_conn() as conn:
+        rows = conn.execute(
+            """
+            SELECT mo.ply, mo.san, mo.uci, mo.color, mo.fen_before, mo.fen_after,
+                   me.classification, me.win_pct_before, me.win_pct_after, me.win_pct_loss,
+                   me.best_uci, me.pv_json, mi.type AS mistake_type, mi.tags AS mistake_tags,
+                   g.user_color
+            FROM games g
+            JOIN moves mo ON mo.game_id = g.id AND mo.ply IN (%s, %s)
+            JOIN move_evals me ON me.move_id = mo.id AND me.run_id = g.current_run_id
+            LEFT JOIN mistakes mi ON mi.move_eval_id = me.id
+            WHERE g.id = %s
+            ORDER BY mo.ply
+            """,
+            (ply, ply + 1, game_id),
+        ).fetchall()
+    by_ply = {r["ply"]: dict(r) for r in rows}
+    if ply not in by_ply:
+        return None
+    return {"move": by_ply[ply], "next": by_ply.get(ply + 1)}
+
+
+def get_puzzle_context(puzzle_id: str) -> dict[str, Any] | None:
+    """A puzzle with its source mistake's move and loss, when it has one."""
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT p.id, p.fen, p.side_to_move, p.solution_uci, p.themes,
+                   mo.san AS source_san, mo.ply AS source_ply, me.win_pct_loss AS source_win_pct_loss
+            FROM puzzles p
+            LEFT JOIN mistakes mi ON mi.id = p.source_mistake_id
+            LEFT JOIN move_evals me ON me.id = mi.move_eval_id
+            LEFT JOIN moves mo ON mo.id = me.move_id
+            WHERE p.id = %s
+            """,
+            (puzzle_id,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def insert_coach_answer(
+    question_id: str,
+    thread_id: str,
+    body: str,
+    facts_json: dict[str, Any],
+    model: str,
+    prompt_version: str,
+    validation_status: str,
+    job_id: str | None,
+) -> None:
+    """Store the answer to a question; a second answer to the same question is ignored."""
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO coach_messages
+                (thread_id, role, body, reply_to, job_id, facts_json, model, prompt_version, validation_status)
+            VALUES (%s, 'coach', %s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (reply_to) WHERE reply_to IS NOT NULL DO NOTHING
+            """,
+            (thread_id, body, question_id, job_id, json.dumps(facts_json), model, prompt_version, validation_status),
+        )

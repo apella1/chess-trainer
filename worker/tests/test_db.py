@@ -209,6 +209,14 @@ class TestClaim:
 
         assert order == [a_jobs[0], b_job, a_jobs[1]]
 
+    def test_coach_answers_go_before_requested_reviews(self, conn):
+        """ADR 0022: a player is waiting on the coach panel."""
+        uid = _user(conn)
+        _job(conn, uid, "review_game", created="now() - interval '5 minutes'")
+        answer = _job(conn, uid, "coach_answer", created="now() - interval '1 minute'")
+
+        assert str(db.claim_job("w")["id"]) == answer
+
     def test_requested_reviews_run_oldest_first(self, conn):
         uid = _user(conn)
         oldest = _job(conn, uid, "review_game", created="now() - interval '5 minutes'")
@@ -632,3 +640,107 @@ class TestRederivation:
 
         assert conn.execute("SELECT count(*) AS n FROM analysis_runs WHERE game_id = %s", (gid,)).fetchone()["n"] == 2
         assert str(conn.execute("SELECT current_run_id FROM games WHERE id = %s", (gid,)).fetchone()["current_run_id"]) == newer
+
+
+class TestCoach:
+    """ADR 0022: the coach's context queries and its one-answer-per-question insert."""
+
+    def _account(self, c) -> str:
+        aid = str(uuid.uuid4())
+        c.execute("INSERT INTO accounts (id, email, password_hash, display_name) VALUES (%s, %s, 'x', 'a')", (aid, f"{aid}@t"))
+        return aid
+
+    def _analyzed(self, c, uid: str) -> tuple[str, dict[int, str]]:
+        """A game with plies 1 and 2 in its current run; ply 2 is a mistake. Returns eval ids."""
+        gid = _game(c, uid)
+        run = db.create_analysis_run(game_id=gid, engine_name="SF", engine_version="17", depth=14, multipv=3, classifier_version="7")
+        evals = {}
+        for ply, san, uci in ((1, "e4", "e2e4"), (2, "f6", "f7f6")):
+            mid = str(uuid.uuid4())
+            c.execute(
+                "INSERT INTO moves (id, game_id, ply, color, san, uci, fen_before, fen_after) VALUES (%s,%s,%s,%s,%s,%s,'b','a')",
+                (mid, gid, ply, "white" if ply % 2 else "black", san, uci),
+            )
+            eid = str(uuid.uuid4())
+            c.execute(
+                """INSERT INTO move_evals (id, run_id, move_id, classification, win_pct_before, win_pct_after, win_pct_loss, best_uci, pv_json)
+                   VALUES (%s,%s,%s,%s,50,40,10,'e7e5','[{"moves": ["e7e5", "g1f3"]}]'::jsonb)""",
+                (eid, run, mid, "mistake" if ply == 2 else "best"),
+            )
+            evals[ply] = eid
+        c.execute(
+            "INSERT INTO mistakes (game_id, user_id, move_eval_id, kind, type, phase, severity) VALUES (%s,%s,%s,'mistake','hanging_piece','opening',10)",
+            (gid, uid, evals[2]),
+        )
+        db.complete_analysis_run(run, gid)
+        return gid, evals
+
+    def _question(self, c, aid: str, gid: str, ply: int, body: str = "Why?", at: str = "now()") -> tuple[str, str]:
+        tid = c.execute(
+            "INSERT INTO coach_threads (account_id, game_id, ply) VALUES (%s,%s,%s) ON CONFLICT DO NOTHING RETURNING id", (aid, gid, ply)
+        ).fetchone()
+        tid = str(tid["id"]) if tid else str(c.execute(
+            "SELECT id FROM coach_threads WHERE account_id = %s AND game_id = %s AND ply = %s", (aid, gid, ply)
+        ).fetchone()["id"])
+        mid = c.execute(
+            f"INSERT INTO coach_messages (thread_id, role, body, created_at) VALUES (%s,'user',%s,{at}) RETURNING id", (tid, body)
+        ).fetchone()["id"]
+        return tid, str(mid)
+
+    def test_move_context_has_the_move_the_next_one_and_the_mistake(self, conn):
+        uid = _user(conn)
+        gid, _ = self._analyzed(conn, uid)
+
+        ctx = db.get_move_context(gid, 2)
+        assert ctx["move"]["san"] == "f6" and ctx["move"]["mistake_type"] == "hanging_piece"
+        assert ctx["move"]["pv_json"][0]["moves"] == ["e7e5", "g1f3"]
+        assert ctx["next"] is None  # no ply 3
+        assert db.get_move_context(gid, 1)["next"]["ply"] == 2
+        assert db.get_move_context(gid, 9) is None
+
+    def test_puzzle_context_includes_its_source_move(self, conn):
+        uid = _user(conn)
+        gid, evals = self._analyzed(conn, uid)
+        mistake = conn.execute("SELECT id FROM mistakes WHERE move_eval_id = %s", (evals[2],)).fetchone()["id"]
+        pid = conn.execute(
+            """INSERT INTO puzzles (user_id, source_mistake_id, fen, side_to_move, solution_uci)
+               VALUES (%s,%s,'fen','black','["e7e5"]'::jsonb) RETURNING id""",
+            (uid, mistake),
+        ).fetchone()["id"]
+
+        ctx = db.get_puzzle_context(str(pid))
+        assert (ctx["source_san"], ctx["solution_uci"], ctx["source_win_pct_loss"]) == ("f6", ["e7e5"], 10)
+
+    def test_a_question_gets_one_answer(self, conn):
+        uid = _user(conn)
+        gid, _ = self._analyzed(conn, uid)
+        tid, qid = self._question(conn, self._account(conn), gid, 2)
+        assert db.get_coach_question(qid)["ply"] == 2
+        assert not db.coach_answer_exists(qid)
+
+        for body in ("first", "second"):
+            db.insert_coach_answer(qid, tid, body, {"f": 1}, "m", "c1", "ok", None)
+
+        rows = conn.execute("SELECT body, facts_json FROM coach_messages WHERE reply_to = %s", (qid,)).fetchall()
+        assert [(r["body"], r["facts_json"]) for r in rows] == [("first", {"f": 1})]
+        assert db.coach_answer_exists(qid)
+
+    def test_history_is_the_last_messages_before_the_question_oldest_first(self, conn):
+        uid = _user(conn)
+        gid, _ = self._analyzed(conn, uid)
+        aid = self._account(conn)
+        tid, q1 = self._question(conn, aid, gid, 2, "one", "now() - interval '3 minutes'")
+        db.insert_coach_answer(q1, tid, "answer one", {}, "m", "c1", "ok", None)
+        conn.execute("UPDATE coach_messages SET created_at = now() - interval '2 minutes' WHERE reply_to = %s", (q1,))
+        _, q2 = self._question(conn, aid, gid, 2, "two", "now() - interval '1 minute'")
+        question = db.get_coach_question(q2)
+
+        history = db.fetch_coach_history(tid, question["created_at"], 6)
+        assert [(h["role"], h["body"]) for h in history] == [("user", "one"), ("coach", "answer one")]
+        assert [h["body"] for h in db.fetch_coach_history(tid, question["created_at"], 1)] == ["answer one"]
+
+    def test_a_thread_has_exactly_one_context(self, conn):
+        uid = _user(conn)
+        gid, _ = self._analyzed(conn, uid)
+        with pytest.raises(psycopg.errors.CheckViolation):
+            conn.execute("INSERT INTO coach_threads (account_id, game_id) VALUES (%s, %s)", (self._account(conn), gid))

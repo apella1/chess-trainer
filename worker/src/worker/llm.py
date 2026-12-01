@@ -1,5 +1,5 @@
 """
-Ollama LLM client for game reviews.
+Ollama LLM client for game reviews and coach answers (ADR 0022).
 
 Design principles:
 - Low temperature (0.3) for consistent, factual output
@@ -109,14 +109,19 @@ Key moments (worst mistakes):
 
 def call_ollama(prompt: str) -> dict[str, Any]:
     """Call Ollama once and return parsed JSON. Retrying is generate_review's job (F7)."""
+    return _chat(
+        [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
+        REVIEW_SCHEMA,
+    )
+
+
+def _chat(messages: list[dict[str, str]], schema: dict[str, Any]) -> dict[str, Any]:
+    """One non-streaming Ollama chat call with a JSON schema; returns the parsed JSON."""
     payload: dict[str, Any] = {
         "model": settings.ollama_model,
-        "messages": [
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
+        "messages": messages,
         "stream": False,
-        "format": REVIEW_SCHEMA,
+        "format": schema,
         "options": {"temperature": 0.3},
         "keep_alive": "10m",
     }
@@ -240,3 +245,139 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
         )
     log.error("Review stored as flagged after %d attempts: %s", MAX_REVIEW_ATTEMPTS, "; ".join(last_errors))
     return last_review, "flagged"
+
+
+# ---------------------------------------------------------------------------
+# Coach answers (ADR 0022)
+# ---------------------------------------------------------------------------
+
+# Version of COACH_SYSTEM_PROMPT, build_coach_messages, and COACH_SCHEMA; stored on every answer.
+COACH_PROMPT_VERSION = "c1"
+MAX_COACH_ATTEMPTS = 3
+MAX_COACH_ANSWER_CHARS = 1200
+
+COACH_SCHEMA = {
+    "type": "object",
+    "required": ["answer"],
+    "properties": {"answer": {"type": "string"}},
+}
+
+COACH_SYSTEM_PROMPT = """You are a friendly chess coach for a ~1100 rated player.
+Answer the player's question using ONLY the facts below. They come from the Stockfish engine.
+Rules:
+- Mention a move only if it appears in the facts, written exactly as given there (for example Nxe2).
+- Name pieces by piece and square ("the knight on f3"). Never write a piece and square together
+  as notation ("Nf3") unless it is a move from the facts.
+- Never invent evaluations. Winning chances may only be quoted as the percentages in the facts.
+  Never use centipawns or +/- scores.
+- Explain the idea in plain English: what the move does, what it allows, what it misses, and what
+  to look for next time. Use the threat, hanging pieces, and material facts when they help.
+- If the facts do not answer the question, say so briefly and say what they do show.
+- At most 150 words. Reply as JSON: {"answer": "..."}."""
+
+# Move notation the validator checks (ADR 0022 §4): piece moves and captures, pawn captures,
+# promotions, and castling. A bare square ("e4") is a square, unless it follows a move number.
+_COACH_MOVE = re.compile(
+    r"(?<![\w-])(O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][18]=[QRBN])[+#]?(?![\w-])"
+)
+_NUMBERED_MOVE = re.compile(r"\b\d+\s*\.(?:\.\.|…)?\s*([a-h][1-8](?:=[QRBN])?)\b")
+# Keys of the facts that hold one move, and keys that hold a list of moves.
+_FACT_MOVE_KEYS = {"move_played", "best_move", "best_reply_to_move_played", "move", "move_played_in_the_game"}
+_FACT_LINE_KEYS = {"best_line", "reply_line", "line", "solution"}
+
+
+def _walk(value: Any, key: str | None = None):
+    """Yield (key, value) for every leaf of a facts package."""
+    if isinstance(value, dict):
+        for k, v in value.items():
+            yield from _walk(v, k)
+    elif isinstance(value, list) and key not in _FACT_LINE_KEYS:
+        for v in value:
+            yield from _walk(v, key)
+    else:
+        yield key, value
+
+
+def coach_fact_moves(facts: dict[str, Any]) -> set[str]:
+    """Every move the facts contain, normalised (no check marks or annotations)."""
+    moves: set[str] = set()
+    for key, value in _walk(facts):
+        if key in _FACT_MOVE_KEYS and isinstance(value, str):
+            moves.add(_normalize_san(value))
+        elif key in _FACT_LINE_KEYS and isinstance(value, list):
+            moves.update(_normalize_san(v) for v in value if isinstance(v, str))
+    return moves
+
+
+def coach_fact_percents(facts: dict[str, Any]) -> list[float]:
+    """Every winning-chance percentage in the facts."""
+    return [
+        float(v) for k, v in _walk(facts)
+        if isinstance(k, str) and k.startswith("win_pct") and isinstance(v, (int, float))
+    ]
+
+
+def validate_coach_answer(answer: Any, facts: dict[str, Any]) -> list[str]:
+    """ADR 0022 §4: moves and evaluation numbers must come from the facts. Empty = valid."""
+    if not isinstance(answer, str) or not answer.strip():
+        return ["answer is empty"]
+    errors: list[str] = []
+    if len(answer) > MAX_COACH_ANSWER_CHARS:
+        errors.append(f"answer exceeds {MAX_COACH_ANSWER_CHARS} chars")
+    allowed = coach_fact_moves(facts)
+    named = [m.group(1) for m in _COACH_MOVE.finditer(answer)]
+    named += [m.group(1) for m in _NUMBERED_MOVE.finditer(answer)]
+    unknown = sorted({m for m in named if _normalize_san(m) not in allowed})
+    if unknown:
+        errors.append(f"answer names moves not in the facts: {', '.join(unknown)}")
+    invented = _invented_evaluations(answer, coach_fact_percents(facts))
+    if invented:
+        errors.append(f"answer has evaluation numbers not in the facts: {', '.join(invented)}")
+    return errors
+
+
+def build_coach_messages(
+    facts: dict[str, Any], history: list[dict[str, Any]], question: str
+) -> list[dict[str, str]]:
+    """System prompt with the facts, the recent conversation, then the question."""
+    system = f"{COACH_SYSTEM_PROMPT}\n\nFacts (JSON):\n{json.dumps(facts, indent=1)}"
+    messages = [{"role": "system", "content": system}]
+    for h in history:
+        messages.append({"role": "assistant" if h.get("role") == "coach" else "user", "content": str(h.get("body") or "")})
+    messages.append({"role": "user", "content": question})
+    return messages
+
+
+class CoachUnavailableError(RuntimeError):
+    """No Ollama output in any attempt: nothing is stored and the job is retried (F26)."""
+
+
+def generate_coach_answer(
+    facts: dict[str, Any], history: list[dict[str, Any]], question: str
+) -> tuple[str, str]:
+    """
+    Ask the model and validate the answer. Returns (answer, 'ok'), or the last answer received
+    and 'flagged' after MAX_COACH_ATTEMPTS invalid outputs. Raises CoachUnavailableError if no
+    call returned anything.
+    """
+    messages = build_coach_messages(facts, history, question)
+    last: str | None = None
+    last_errors: list[str] = []
+    for attempt in range(1, MAX_COACH_ATTEMPTS + 1):
+        try:
+            answer = _chat(messages, COACH_SCHEMA).get("answer")
+        except Exception as exc:
+            log.error("Ollama call failed (coach, attempt %d/%d): %s", attempt, MAX_COACH_ATTEMPTS, exc)
+            last_errors = [str(exc)]
+            continue
+        errors = validate_coach_answer(answer, facts)
+        if not errors:
+            return str(answer).strip(), "ok"
+        if isinstance(answer, str) and answer.strip():
+            last = answer.strip()[:MAX_COACH_ANSWER_CHARS]
+        last_errors = errors
+        log.warning("Coach answer failed validation (attempt %d/%d): %s", attempt, MAX_COACH_ATTEMPTS, "; ".join(errors))
+    if last is None:
+        raise CoachUnavailableError(f"no usable Ollama output after {MAX_COACH_ATTEMPTS} attempts: {'; '.join(last_errors)}")
+    log.error("Coach answer stored as flagged: %s", "; ".join(last_errors))
+    return last, "flagged"
