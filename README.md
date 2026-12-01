@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), and Phase 10 (onboarding) are done. Next is Phase 10b (the AI coach); see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach) are done. Next is Phase 10c (the training ground); see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -211,6 +211,20 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    **Check again** and **Explore a sample game** instead; **Skip for now** is always there.
 4. The quick runs are kept as history: `SELECT depth, status FROM analysis_runs WHERE game_id =
    '<id>' ORDER BY created_at;` shows depth 10, then 14 once the full analysis reaches the game.
+
+### Phase 10b
+1. Open an analyzed game. The first time, **How to read the analysis** explains the view (the `?`
+   next to "Analyzed" shows it again). Click **Go to your first mistake**: the move is shown next
+   to the engine's best move and line, with your winning chances before and after. **Show best
+   move** draws it on the board; **Find a better move** lets you try on that position.
+2. Under the board, **Ask the coach**: click "Why is this move bad?". The answer arrives in a few
+   seconds and uses only the engine's facts (a notice marks one that failed the fact check).
+3. Go elsewhere and come back to the move: the conversation is still there.
+4. On **Train**, press **Hint** (only the piece is marked; the browser never receives the
+   answer), play a move, then ask the coach about the puzzle. In a session, a missed puzzle offers
+   **Practice it again**, which is not recorded.
+5. The answers are kept with what they were checked against:
+   `SELECT role, validation_status, prompt_version, facts_json->>'best_move' FROM coach_messages ORDER BY created_at;`
 
 ## License
 

@@ -41,8 +41,8 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | 1.4 | Prominent, consistent calls to action (one button hierarchy) | Improvement | Medium | M | — | S7 | Done (S7) |
 | 1.5 | Hints reveal only the piece to move, never the destination | Bug | High | S | — | S7 | Done (S7) |
 | 2.1 | Reviews start only when requested, show an estimate, keep running in the background, and notify on completion | Feature change | Medium | L | S7 (components) | 9c | Done (9c) |
-| 2.2 | AI conversations about puzzles, practice positions, and reviews, persisted per puzzle and per game | Feature | Medium | XL | 9c | 10b | Pending |
-| 2.3 | Analysis integrated into the game view; explanations of why (threats, ideas, why alternatives fail) | Feature | Medium | XL | 10b's grounding | 10b | Pending |
+| 2.2 | AI conversations about puzzles, practice positions, and reviews, persisted per puzzle and per game | Feature | Medium | XL | 9c | 10b | Done |
+| 2.3 | Analysis integrated into the game view; explanations of why (threats, ideas, why alternatives fail) | Feature | Medium | XL | 10b's grounding | 10b | Done |
 | 2.4 | Remove the header's "Analyzing" and "failed" indicators; show review-request status instead | Improvement | Low | S | 2.1 | 9c | Done (9c) |
 | 3.1 | Training ground beyond your own games: master games, openings, themes, structured lessons | Feature | Medium | XL | 10b | 10c | Pending |
 | 3.2 | Progressive, resumable opening courses (for example the Ruy Lopez) | Feature | Medium | L | 3.1 | 10c | Pending |
@@ -54,7 +54,7 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 
 | ID | Finding | Severity | Unit | Status |
 |---|---|---|---|---|
-| A1 | The hint fetches the full solution to the browser (`PuzzleBoard.handleHint` calls `fetchPuzzleSolution`), so dev tools reveal it. With 1.5 the board shows only the piece; a server-side hint that never sends the move is decided in 10b (new endpoint, ADR). | Low | S7 (UI), 10b (endpoint) | UI done (S7); endpoint pending (10b) |
+| A1 | The hint fetches the full solution to the browser (`PuzzleBoard.handleHint` calls `fetchPuzzleSolution`), so dev tools reveal it. With 1.5 the board shows only the piece; a server-side hint that never sends the move is decided in 10b (new endpoint, ADR). | Low | S7 (UI), 10b (endpoint) | Done (S7 UI; 10b endpoint and server judging, ADR 0023) |
 | A2 | 1.1's cause: the app's logo links to `/`, the public landing page, which looks signed out (before Phase 9 it offered only "Create an account" and "Sign in"). The session itself is intact. `/login` and `/register` also show their forms to a signed-in browser. | High | S7 | Done (S7) |
 | A3 | No shared button or dialog components: 8 different primary-button class strings in 14 files. Radix is in the BOM but not installed (`frontend.md`). | Medium | S7 | Done (S7) |
 | A4 | The eval chart legend ("White winning ←, → Black winning") points the wrong way (Phase 9 follow-up). | Low | S7 | Done (S7) |
@@ -77,8 +77,8 @@ inventory rows above and add a history entry below for every change in status.
 | S7 | Done (2026-11-30) | — |
 | 9c | Done (2026-12-01) | — |
 | 10 | Done (2026-12-01) | — |
-| 10b | Pending (next) | Owner decisions listed in the phase file |
-| 10c | Pending | 10b; owner decisions on content sources |
+| 10b | Done (2026-12-01) | — |
+| 10c | Pending (next) | Owner decisions on content sources |
 | 11 | Pending | 10c |
 
 ## 4. Implementation history
@@ -86,6 +86,23 @@ inventory rows above and add a history entry below for every change in status.
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-01 — Phase 10b done** (`0a6d6f5` ADRs, `601c376` V19, `61a045d` worker, `657ac61`
+  API and puzzle board, `5d22fc0` and `11fe4b2` web, `172aa20` facts fix, `66f773e` test fix;
+  ADR 0022 and ADR 0023 decided under the owner's delegation).
+  - 2.2: `CoachPanel` on the game view, Train, and sessions. A question queues one
+    `coach_answer` job (claimed first): stored evals plus a depth-12 threat search, hanging
+    pieces, and material become the facts; the answer is validated (moves and numbers from the
+    facts) and stored with its facts and versions, or `flagged`. Answers took 2–5 s of job time
+    live, 8–14 s in the browser behind a running analysis.
+  - 2.3: the game view shows the move next to the engine's best move and line (SAN), the
+    winning chances before and after, Show best move, Find a better move, previous and next
+    mistake, and a first-visit guide with a `?` to reopen it.
+  - A1: attempts are judged on the server, hints send only the square, and `/solution` waits for
+    an attempt. Found along the way: the board compared moves without the promotion piece, so a
+    promotion puzzle could never be solved (fixed, with a test).
+  - Found during verification: the coach facts listed hanging pieces under mover/opponent keys,
+    and the model called the opponent's queen "your queen"; pieces now carry their colour
+    (`172aa20`). An AppShell test checked the redirect once and failed under load (`66f773e`).
 - **2026-12-01 — Phase 10 done** (`c7c90c9` V18, `8b4963a` worker, `28a0e23` API, `eebfcbd` web,
   fixes `8dc2781` and `c8f74e2`; ADR 0021 approved by the owner).
   - A player's first sync gives its 10 newest games a first-pass job (priority 1, depth 10),
@@ -140,6 +157,7 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| 10b | Worker: 23 coach tests (lines, material, hanging pieces, facts for a move and a puzzle, 10 validation cases, retry then flag, outage stores nothing, one answer per job, skip when answered; threat search against Stockfish) and 6 DB tests (move and puzzle context, one answer per question, history window, one context per thread, coach answers claimed first). API: 8 coach integration tests (empty thread, one job per question and 409 while open, answered and flagged, failed then ask again, 409/400 refusals, isolation 404, puzzle only after an attempt, `pvUci`) and 2 puzzle tests (server judging ignores the client; hint square and gated solution). Web: 5 CoachPanel, 5 new PuzzleBoard (server verdict, promotion UCI, practice replay, coach after the attempt, move taken back on error), 7 game view. `make test` (API 94, worker 257 + 48 DB, web 122) and `make lint` pass. Live model probe (`qwen3:8b`): 4 of 4 answers valid, 2–12 s. Browser, cold clean-clone stack with the local model: guide, SAN best move and line, show best move, coach answer (ok), persistence, session panel, isolation 404, no console errors in one run; hint square, no early solution, server verdict with solution, Train coach answer in another run of the same commit (the fixture games yield one puzzle, which the first run's session used). | Flagged answers were not produced live (covered by unit tests). Answer reasoning is not checked beyond moves and numbers. Hidden-tab polling of the coach is not exercised in the browser. |
 | 10 | API: 6 onboarding integration tests (onboarded flag and idempotent completion, NO_GAMES, ANALYZING with progress and estimate, READY preferring a game with a puzzle, current-run and owner filters, isolation) and a sync test (newest game gets the first pass; a later sync none). Worker: first-pass depth reaches the engine, full depth otherwise, first pass never replaces an analysis, supersede requeues puzzles, re-analysis keeps the game done (unit); claim priority, fair share among first passes, reviews still first, failed re-analysis keeps `done`, requeue once (DB). Web: 12 wizard and gate tests, plus registration when chess.com is unreachable. `make test` (API, worker 234 + 42 DB, web 105) and `make lint` pass. Browser, cold clean-clone stack with the local model: 14 checks. | The chess.com fetch on a real first sync was not exercised in the browser (pre-seeded games; covered by the API test with a mocked client). The estimate under a busy queue (another player's review or puzzles ahead) is not modelled. |
 | 9c | API: 8 new integration tests (recorded request and estimate, same open request, derived status for ready/flagged/failed/writing, done-without-review is failed, estimate from history, seen and tenant isolation, shared job across accounts, regenerate replaces the open request). Worker: revisions, retried job writes once (DB), retry skips the LLM (unit), fixture puzzle (engine). Web: panel states, bell, pill, bridge request. `make test` (API, worker 227 + 37 DB, web 92) and `make lint` pass. Browser, cold clean-clone stack with the local model: 17 checks (no request on load, estimate, one request, header follows it, bell after 21 s, opening clears it, review shown, regenerate keeps the review and announces the new one, fixture puzzle on Train, no console errors). | Hidden-tab polling is not exercised by a test (the interval choice is; the browser check left the page rather than hiding the tab). Flagged reviews were not produced live, so FLAGGED is covered by API and unit tests only. |
 | S7 | Unit: 10 new web tests (redirect ×6, hint, unfollow dialog ×2, regenerate dialog, arrow keys ×4 including fast presses, logo, shortcut help, landing replay); 10 of them fail with the fixes reverted. `make test` (API, worker 223 + 35 DB, web 85) and `make lint` pass. Browser, cold clean-clone stack: 21 checks covering logo, `/`, `/login`, `/register` redirects, reload, arrow keys, hint, unfollow modal (focus on Cancel, Escape cancels), sign-out, stale hint, legend, and console errors; all pass after fix A11. | The redirect tests pass without `App.tsx` wiring (they mount the component); the wiring is covered by the browser check only. Touch devices not tested. |
