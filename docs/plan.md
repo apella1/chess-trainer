@@ -245,7 +245,8 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 10b | [AI coach and integrated analysis](plan/phase-10b-ai-coach.md) | Done (2026-12-01) |
 | 10c | [Training ground](plan/phase-10c-training-ground.md) | Done (2026-12-01) |
 | 11 | [Evidence-based improvement loop and recommendations](plan/phase-11-improvement-loop.md) | Done (2026-12-01) |
-| 12b, c, e, f | [Optional extensions](plan/phase-12-extensions.md) (index; 12a and 12d moved to 10c and 10b) | Planned |
+| 12e | [Data export and scheduled backups](plan/phase-12e-data-export-backups.md) | In progress |
+| 12b, c, f | [Optional extensions](plan/phase-12-extensions.md) (index; 12a and 12d moved to 10c and 10b) | Planned |
 
 ## 9. Testing strategy (summary)
 

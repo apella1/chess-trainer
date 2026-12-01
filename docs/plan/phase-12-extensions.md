@@ -35,7 +35,7 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
   are validated like reviews.
 - **Acceptance:** a hint never reveals a move or an evaluation that is not in the facts.
 
-## 12e. Data export and backup tooling
+## 12e. Data export and backup tooling — moved to [phase-12e-data-export-backups.md](phase-12e-data-export-backups.md) (2026-12-01)
 - **Goal:** one-click export of a user's PGNs, analysis, and attempt history, plus scheduled
   backups.
 - **Acceptance:** exports are valid PGN and JSON, and backups build on `make backup`.
