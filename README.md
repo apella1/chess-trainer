@@ -83,7 +83,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), Phase 12c (Lichess sync), and Phase 12f (the GPL distribution audit) are done. Every planned phase is complete; the optional extensions ([Phase 12](docs/plan/phase-12-extensions.md)) remain; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), Phase 12c (Lichess sync), Phase 12f (the GPL distribution audit), and Phase 12b (the opening explorer) are done. Every planned phase and every Phase 12 extension is complete; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -282,6 +282,14 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 2. [docs/distribution.md](docs/distribution.md) is the checklist for ever pushing an image.
 3. Add a package to `web/package.json` without a notice and run `make test-scripts`: it names the
    package.
+
+### Phase 12b
+1. Open **Openings** (sidebar, or `g` then `o`): opening families played by 1000–1399 players in
+   your and your followed players' games, by sample size, with mistakes per 100 opening moves.
+2. Open a family: its variations, and any mistake that 1000–1399 players repeat from the same
+   position, on a board with the played (red) and best (green) move; **See it in a game** opens it.
+3. **How this is made** explains the band, the window, and the gates. With few games in the range
+   the page says so and links to syncing and following players.
 
 ## License
 

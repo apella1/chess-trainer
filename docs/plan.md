@@ -248,7 +248,7 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 12e | [Data export and scheduled backups](plan/phase-12e-data-export-backups.md) | Done |
 | 12c | [Lichess account sync](plan/phase-12c-lichess-sync.md) | Done |
 | 12f | [GPL-3.0 distribution audit](plan/phase-12f-gpl-distribution-audit.md) | Done |
-| 12b | [Rating-band opening explorer](plan/phase-12b-opening-explorer.md) | In progress |
+| 12b | [Rating-band opening explorer](plan/phase-12b-opening-explorer.md) | Done |
 
 ## 9. Testing strategy (summary)
 
