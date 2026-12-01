@@ -74,6 +74,29 @@ services:
         condition: service_healthy
     restart: unless-stopped
 
+  # Scheduled database backups into backups/scheduled/ (ADR 0027). Manual `make backup` dumps in
+  # backups/ are never touched. BACKUP_INTERVAL_HOURS=0 turns it off.
+  backup:
+    image: postgres:16
+    networks:
+      - chess_trainer_net
+    environment:
+      PGHOST: postgres
+      PGUSER: ${DB_USER:-chess_trainer}
+      PGPASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
+      PGDATABASE: ${DB_NAME:-chess_trainer}
+      BACKUP_DIR: /backups/scheduled
+      BACKUP_INTERVAL_HOURS: ${BACKUP_INTERVAL_HOURS:-24}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./backups:/backups
+      - ./scripts/backup_loop.sh:/backup_loop.sh:ro
+    entrypoint: ["sh", "/backup_loop.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
   web:
     build: ./web
     networks:

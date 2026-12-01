@@ -32,9 +32,12 @@ few seconds; if Ollama is reachable, that is shown too.
 | `make up`     | Build and start all services                                        |
 | `make down`   | Stop all services (data is kept)                                    |
 | `make logs`   | Tail logs for all services                                          |
-| `make test`   | Run all tests (API, worker, worker DB, web) in containers; needs only Docker |
+| `make test`   | Run all tests (API, worker, worker DB, web, scripts) in containers; needs only Docker |
 | `make lint`   | Run all linters (ktlint, ruff, eslint + tsc) in containers          |
 | `make backup` | Dump the database to `backups/`                                     |
+
+The `backup` service also dumps the database daily into `backups/scheduled/`, keeping the newest 7
+(`BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`); it never deletes the manual dumps in `backups/`.
 
 `make help` lists every target. That includes the per-service `test-*`/`lint-*` targets and the faster
 host-toolchain `test-local`/`lint-local`. See [docs/local_development.md](docs/local_development.md)

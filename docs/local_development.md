@@ -53,7 +53,8 @@ Open http://localhost:5176. The Status page should show all services green withi
 | `make down`         | `docker compose down` (data is kept)                                  |
 | `make logs`         | `docker compose logs -f`                                              |
 | `make ps`           | `docker compose ps`                                                   |
-| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web` |
+| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web`, `test-scripts` |
+| `make test-scripts` | Shell script tests (`scripts/test_backup_loop.sh`) in the `postgres:16` image |
 | `make test-worker-db` | Worker DB tests against a throwaway Postgres on tmpfs (never the live database) |
 | `make lint`         | All linters in containers: `lint-api`, `lint-worker`, `lint-web`      |
 | `make test-local`   | All tests with host toolchains (needs JDK 25, uv, pnpm)               |
@@ -145,6 +146,22 @@ docker compose exec -T postgres pg_restore -U chess_trainer -d chess_trainer_res
 
 Switching the app to the restored database, or restoring over the live database, is a manual
 decision for the owner.
+
+### Scheduled backups (ADR 0027)
+
+The `backup` Compose service (the `postgres:16` image running `scripts/backup_loop.sh`) checks
+every 10 minutes and writes a `pg_dump -Fc` dump to `backups/scheduled/` when the newest one there
+is older than `BACKUP_INTERVAL_HOURS` (default 24). It then keeps the newest `BACKUP_KEEP`
+(default 7) scheduled dumps. Dumps have the same format and naming as `make backup`, so they
+restore the same way. It never deletes anything outside `backups/scheduled/`: manual dumps stay
+until you remove them. `BACKUP_INTERVAL_HOURS=0` turns it off; `docker compose logs backup` shows
+each dump.
+
+### Exporting your data
+
+Settings → **Your data → Download your data** (`GET /api/export`, ADR 0027) saves a zip with your
+own games as PGN and your analysis, attempts, schedule, sessions, reviews, and coach
+conversations as JSON.
 
 ## Resetting the Database
 

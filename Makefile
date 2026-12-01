@@ -1,5 +1,5 @@
 .PHONY: help up down logs ps \
-        test test-api test-worker test-worker-db test-web lint lint-api lint-worker lint-web \
+        test test-api test-worker test-worker-db test-web test-scripts lint lint-api lint-worker lint-web \
         test-local lint-local backup clean
 
 # Load .env if it exists (DB_USER / DB_NAME for backup, etc.)
@@ -51,7 +51,7 @@ ps: ## Show service status
 # Tests and lint (canonical: containerized)
 # ---------------------------------------------------------------------------
 
-test: test-api test-worker test-worker-db test-web ## Run all tests in containers (API, worker, worker DB, web)
+test: test-api test-worker test-worker-db test-web test-scripts ## Run all tests in containers (API, worker, worker DB, web, scripts)
 
 test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 	# --rerun: always execute tests; never report results cached from a previous run.
@@ -80,6 +80,9 @@ test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres o
 		$(WORKER_TEST_IMAGE) pytest -q -m db || status=$$?; \
 		docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1; docker network rm $(TEST_DB_NET) >/dev/null 2>&1; \
 		exit $$status
+
+test-scripts: ## Shell script tests (scheduled backups, ADR 0027) in the postgres:16 image
+	docker run --rm -v "$(CURDIR)/scripts:/scripts:ro" postgres:16 sh /scripts/test_backup_loop.sh
 
 test-web: ## Web tests (Vitest)
 	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null
