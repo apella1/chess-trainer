@@ -3,6 +3,7 @@ import { render, screen, waitFor, act, fireEvent } from "@testing-library/react"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import PuzzleBoard from "@/components/PuzzleBoard";
 import * as puzzlesApi from "@/api/puzzles";
+import * as coachApi from "@/api/coach";
 import type { PuzzleDto } from "@/types/puzzles";
 
 vi.mock("@/api/puzzles", () => ({
@@ -11,10 +12,7 @@ vi.mock("@/api/puzzles", () => ({
   submitAttempt: vi.fn(),
 }));
 
-vi.mock("@/api/coach", () => ({
-  fetchCoachThread: vi.fn().mockResolvedValue({ id: null, gameId: null, ply: null, puzzleId: "p1", messages: [], pending: false }),
-  askCoach: vi.fn(),
-}));
+vi.mock("@/api/coach", () => ({ fetchCoachThread: vi.fn(), askCoach: vi.fn() }));
 
 // The real board needs browser layout. This stand-in exposes the drop handler as a button that
 // plays e2e4, and lists the highlighted squares.
@@ -34,6 +32,8 @@ vi.mock("react-chessboard", () => ({
 }));
 
 const api = vi.mocked(puzzlesApi);
+const coach = vi.mocked(coachApi);
+const emptyThread = { id: null, gameId: null, ply: null, puzzleId: "p1", messages: [], pending: false };
 
 /** The server's judgement (ADR 0023): solved when the first move is e2e4, in time. */
 function serverJudges() {
@@ -68,6 +68,7 @@ function renderBoard(props: Partial<Parameters<typeof PuzzleBoard>[0]> = {}) {
 describe("PuzzleBoard timed drill", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    coach.fetchCoachThread.mockResolvedValue(emptyThread);
     // Fake only the interval and the clock, so promises and waitFor keep working.
     vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "Date"] });
     serverJudges();
@@ -129,6 +130,7 @@ describe("PuzzleBoard timed drill", () => {
 describe("PuzzleBoard hint (S7, item 1.5; ADR 0023)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    coach.fetchCoachThread.mockResolvedValue(emptyThread);
     api.fetchPuzzleHint.mockResolvedValue({ puzzleId: "p1", square: "e2" });
   });
 
@@ -144,6 +146,7 @@ describe("PuzzleBoard hint (S7, item 1.5; ADR 0023)", () => {
 describe("PuzzleBoard judging (ADR 0023)", () => {
   beforeEach(() => {
     vi.resetAllMocks();
+    coach.fetchCoachThread.mockResolvedValue(emptyThread);
     serverJudges();
   });
 

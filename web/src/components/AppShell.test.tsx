@@ -131,7 +131,8 @@ describe("AppShell", () => {
     renderShell();
     fireEvent.click(within(sidebar()).getByRole("button", { name: "Sign out" }));
     await waitFor(() => expect(auth.logout).toHaveBeenCalled());
-    expect(await screen.findByTestId("where")).toHaveTextContent("/login");
+    // The element exists from the start: wait for the navigation, not for the element.
+    await waitFor(() => expect(screen.getByTestId("where")).toHaveTextContent("/login"));
   });
 
   // S7, item 1.1: the logo opened the public landing page, which looked like a sign-out.
