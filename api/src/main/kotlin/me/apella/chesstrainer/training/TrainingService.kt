@@ -210,6 +210,9 @@ class TrainingService(
         }
     }
 
+    /** Every theme with the account's mastery, in catalogue order (used by recommendations, ADR 0026). */
+    fun themeProgress(trainer: Trainer): List<ThemeDto> = themeDtos(trainer)
+
     private fun themeDtos(trainer: Trainer): List<ThemeDto> {
         val stats = themeStats(trainer.accountId)
         val counts =

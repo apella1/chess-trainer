@@ -16,6 +16,8 @@ data class CourseContent(
     val license: String,
     val linesSource: String,
     val steps: List<StepContent>,
+    /** ECO codes or ranges (`C60-C99`) of the opening, for recommending the course (ADR 0026). */
+    val eco: List<String> = emptyList(),
 )
 
 @JsonIgnoreProperties(ignoreUnknown = true)

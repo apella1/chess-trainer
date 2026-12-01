@@ -310,6 +310,39 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   each game's current analysis run (`games.current_run_id`). A game counts as analyzed when it has
   a current run.
 
+### Progress (ADR 0026)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/progress` | none | `ProgressReportDto` of the signed-in account's own player |
+| GET | `/api/progress/recommendations` | none | `RecommendationsDto` |
+
+- No `player` parameter: progress compares the account's own player's games with the account's
+  practice. Followed players appear only as example moves in recommendations.
+- Every rate uses one classifier version: the newest among the player's current runs.
+  `ProgressReportDto` is `{ username, classifierVersion, includedGames, excludedGames, gates,
+  weaknesses[], priorityTypes[], focusOrder[] }`; `excludedGames` counts analyzed games with
+  another version. `gates` is `{ minGames, minMoves, windowGames, recentGames, minPractice,
+  strugglingAccuracy, zThreshold }` (10, 300, 50, 20, 5, 0.6, 1.96).
+- Each weakness (types in the player's mistakes, `other` excluded, in focus order) is
+  `{ type, practiceStartedAt, attempts, recentAttempts, recentSolved, recent, baseline, since,
+  direction, persistent, struggling }`. `recent`, `baseline`, `since` are
+  `{ games, moves, mistakes, ratePerHundred, enough, from, to }`: the last 20 games, up to 50
+  games before the first own-game puzzle attempt of the type, and up to 50 after. `baseline` and
+  `since` are null when the type was never practised. `ratePerHundred` is mistakes per 100 of the
+  player's moves.
+- `direction` is `not_practised`, `not_enough_data` (a window below `minGames` or `minMoves`),
+  `fewer` or `more` (two-proportion z-test, |z| ≥ 1.96), or `no_clear_change`.
+- `persistent`: at least 5 attempts, enough data, direction not `fewer`. `struggling`: under 60%
+  solved of at least 5 of the last 20 attempts. `priorityTypes`: persistent, then struggling, at
+  most 3. `focusOrder`: priority types, then the rest by `recent.ratePerHundred`.
+- `RecommendationsDto` is `{ username, recommendations[] }`, at most 8. Each is `{ kind, type,
+  themeId, themeTitle, courseId, courseTitle, gameId, gameTitle, followedUsername, evidence }`;
+  `kind` is `session`, `theme`, `course`, `master_game`, or `followed_position`. `evidence` is
+  `{ reason, count, windowGames, attempts, solved, baselineRate, sinceRate, games[] }` with
+  `reason` `persistent`, `struggling`, `recent_mistakes`, or `opening_games`; each game is
+  `{ gameId, ply, playedAt, player, opponent }`. Rules for each kind: ADR 0026 §6.
+
 ### Practice sessions
 
 | Method | Path | Params / body | Response |
@@ -321,8 +354,11 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 - The queue trains the signed-in account on the `player`'s puzzles: due reviews and new puzzles
   come from that player, while boxes, calibration, and the streak are the account's.
 - `DailyQueueResponse` is `{ username, puzzleIds: [...], puzzles: [PuzzleDto], dueReviews,
-  newPuzzles, focusTypes: [...], tag, gameId, boxes: [{ box, count }], streakDays, calibration }`. `puzzles`
-  holds the same puzzles as `puzzleIds`, in the same order.
+  newPuzzles, focusTypes: [...], tag, gameId, boxes: [{ box, count }], streakDays, calibration,
+  priorityTypes: [...] }`. `puzzles` holds the same puzzles as `puzzleIds`, in the same order.
+- Without `focus`, `tag`, or `gameId`, for the account's own player, up to half of the new-puzzle
+  slots go first to new puzzles of the priority types (`/api/progress`, ADR 0026 §5);
+  `priorityTypes` names them when any were added, and is empty otherwise.
 - New puzzles are ordered by difficulty calibration (ADR 0015). `calibration` is
   `{ recentAttempts, recentSuccessRate, level, targetDifficulty }`, with rates and difficulties
   between 0 and 1. `targetDifficulty` is null until the user has `CALIBRATION_MIN_ATTEMPTS` (5)
@@ -330,7 +366,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 - A due review is an attempted puzzle whose `due_at` has passed. The call creates box-1 schedule
   rows for the new puzzles it returns. Those stay new, not due, until they are attempted.
 - With `focus`, both due reviews and new puzzles are limited to puzzles tagged with any of the
-  given types. The web app passes the top three types from `/api/stats/weaknesses`.
+  given types. The web app passes the first three of `/api/progress` `focusOrder` for the own
+  player, otherwise the top three types from `/api/stats/weaknesses`.
 - With `tag`, both parts are limited to puzzles whose source mistake (`mistakes.tags`) carries
   the tag. `focus` and `tag` combine (AND). Timed drills use `tag=time_pressure`, or `focus` with
   one type.
@@ -365,6 +402,7 @@ puzzles/   puzzles and attempts
 practice/  Leitner schedule and practice sessions
 reviews/   review read and regenerate, review requests (ADR 0020)
 onboarding/ welcome wizard progress and completion (ADR 0021)
+progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```

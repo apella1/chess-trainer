@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.practice
 
 import me.apella.chesstrainer.accounts.Trainer
+import me.apella.chesstrainer.progress.ProgressService
 import me.apella.chesstrainer.puzzles.DifficultyCalibrator
 import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
@@ -63,6 +64,7 @@ class PracticeService(
     private val puzzleRepository: PuzzleRepository,
     private val attemptRepository: PuzzleAttemptRepository,
     private val calibrator: DifficultyCalibrator,
+    private val progress: ProgressService,
 ) {
     /**
      * Get today's practice queue for a user.
@@ -103,12 +105,26 @@ class PracticeService(
         // calibration (ADR 0015). Due reviews keep their spaced-repetition order.
         val calibration = calibrator.forAccount(accountId)
         val remaining = SESSION_SIZE - duePuzzles.size
+        // ADR 0026 §5: the plain daily queue of the account's own player gives up to half of its
+        // new-puzzle slots to the priority types (persisting in games, or hard in puzzles).
+        val adaptive = anyType && focusTag == null && gameId == null && playerId == trainer.selfUserId && remaining > 1
+        val priorityTypes = if (adaptive) progress.priorityTypes(trainer) else emptyList()
+        val prioritized =
+            if (priorityTypes.isNotEmpty()) {
+                puzzleRepository
+                    .findNewCalibrated(accountId, playerId, calibration, remaining / 2, priorityTypes)
+                    .filter { it.id !in duePuzzleIds }
+            } else {
+                emptyList()
+            }
+        val taken = duePuzzleIds + prioritized.mapNotNull { it.id }
         val newPuzzles =
             if (remaining > 0) {
-                puzzleRepository
-                    .findNewCalibrated(accountId, playerId, calibration, remaining, focusTypes, focusTag, gameId)
-                    .filter { it.id !in duePuzzleIds }
-                    .take(remaining)
+                prioritized +
+                    puzzleRepository
+                        .findNewCalibrated(accountId, playerId, calibration, remaining, focusTypes, focusTag, gameId)
+                        .filter { it.id !in taken }
+                        .take(remaining - prioritized.size)
             } else {
                 emptyList()
             }
@@ -142,6 +158,7 @@ class PracticeService(
             boxes = (1..MAX_BOX).map { BoxCount(it, boxCounts[it] ?: 0) },
             streakDays = practiceStreak(practiceDays, LocalDate.now(ZoneOffset.UTC)),
             calibration = calibration,
+            priorityTypes = if (prioritized.isNotEmpty()) priorityTypes else emptyList(),
         )
     }
 

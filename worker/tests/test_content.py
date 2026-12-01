@@ -209,3 +209,26 @@ def test_master_games_are_legal_and_record_source_and_license():
         assert h["Level"] in LEVELS and h["Theme"]
         assert h["Result"] in ("1-0", "0-1", "1/2-1/2")
         assert len(list(game.mainline_moves())) > 20
+
+
+def test_master_game_mistake_types_are_classifier_types():
+    """ADR 0026 §6: a master game is recommended for the mistake types its header lists."""
+    from worker import classify
+
+    known = set(re.findall(r"^\d+\.\s+(\w+)", classify.__doc__, re.M)) - {"other"}
+    stream = io.StringIO((CONTENT / "master_games.pgn").read_text())
+    listed = 0
+    while (game := chess.pgn.read_game(stream)) is not None:
+        for t in filter(None, game.headers.get("MistakeTypes", "").split(",")):
+            assert t.strip() in known, t
+            listed += 1
+    assert listed >= 1
+
+
+def test_courses_name_the_openings_they_teach():
+    """ADR 0026 §6: a course is recommended from the ECO codes of the player's games."""
+    for path in sorted((CONTENT / "courses").glob("*.json")):
+        course = json.loads(path.read_text())
+        assert course["eco"], path.name
+        for r in course["eco"]:
+            assert re.fullmatch(r"[A-E]\d\d(-[A-E]\d\d)?", r), r

@@ -35,6 +35,8 @@ export interface DailyQueueResponse {
   streakDays: number;
   /** Calibration that ordered the new puzzles. */
   calibration: Calibration;
+  /** Types that got extra new puzzles because they persist in games or are hard in puzzles (ADR 0026). */
+  priorityTypes?: string[];
 }
 
 export interface RecordSessionRequest {

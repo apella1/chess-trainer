@@ -2,6 +2,9 @@
   "id": "ruy-lopez",
   "title": "The Ruy Lopez",
   "level": "club",
+  "eco": [
+    "C60-C99"
+  ],
   "summary": "The Spanish Opening, 1.e4 e5 2.Nf3 Nc6 3.Bb5: its idea, the main line with the reason for each move, the popular variations, the traps, and the plans that follow.",
   "license": "GPL-3.0-or-later (written for this project)",
   "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",

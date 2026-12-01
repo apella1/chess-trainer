@@ -27,6 +27,8 @@ data class DailyQueueResponse(
     val streakDays: Int,
     /** Difficulty calibration that ordered the new puzzles (ADR 0015). */
     val calibration: CalibrationDto,
+    /** Types that got extra new puzzles because they persist or are hard (ADR 0026 §5); empty otherwise. */
+    val priorityTypes: List<String> = emptyList(),
 )
 
 data class BoxCount(
