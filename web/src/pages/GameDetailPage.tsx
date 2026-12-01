@@ -479,17 +479,19 @@ export default function GameDetailPage() {
             )}
           </div>
 
-          {/* AI Review Panel: reviews are about the player's own games (ADR 0024) */}
-          {id && !master && (
-            <div className="mt-6">
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                AI Review
-              </h2>
-              <ReviewPanel key={id} gameId={id} analysisStatus={game.analysisStatus} />
-            </div>
-          )}
         </div>
       </div>
+
+      {/* AI review, full width below the board: reviews are about the player's own games (ADR 0024) */}
+      {id && !master && (
+        <section className="mt-8" aria-labelledby="ai-review-title">
+          <h2 id="ai-review-title" className="mb-3 flex items-center gap-2 text-lg font-semibold">
+            <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-linear-to-br from-primary to-fuchsia-500 text-sm text-white">✦</span>
+            AI Review
+          </h2>
+          <ReviewPanel key={id} gameId={id} analysisStatus={game.analysisStatus} />
+        </section>
+      )}
     </div>
   );
 }

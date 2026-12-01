@@ -7,6 +7,8 @@ import { useGameReviewRequest, useMarkRequestSeen, useRequestReview } from "@/ho
 import { describeRequest, isOpen } from "@/lib/reviewRequests";
 import { Button } from "@/components/ui/Button";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import { buttonVariants } from "@/components/ui/buttonVariants";
+import { cn } from "@/lib/utils";
 
 interface Props {
   gameId: string;
@@ -15,7 +17,7 @@ interface Props {
 
 function KeyMomentCard({ moment }: { moment: KeyMoment }) {
   return (
-    <div className="rounded-lg border border-amber-100 bg-amber-50 p-3 text-sm">
+    <div className="h-full rounded-lg border border-amber-200 border-l-4 border-l-amber-400 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:border-l-amber-500 dark:bg-amber-950/30">
       <p className="font-medium">
         Move {Math.ceil(moment.ply / 2)}. <span className="font-mono">{moment.san}</span>
       </p>
@@ -167,19 +169,19 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
 
       {rj ? (
         <>
-          {/* Summary */}
-          <div className="rounded-lg border p-4">
-            <p className="text-sm leading-relaxed">{rj.summary}</p>
+          {/* Summary: one wide card */}
+          <div className="rounded-lg border border-l-4 border-l-primary p-4">
+            <p className="leading-relaxed">{rj.summary}</p>
             <p className="mt-2 text-sm text-muted-foreground">{rj.result_explanation}</p>
           </div>
 
-          {/* Key moments */}
+          {/* Key moments: a grid of cards, not a column */}
           {rj.key_moments?.length > 0 && (
             <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 Key Moments
               </h3>
-              <div className="space-y-2">
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rj.key_moments.map((km, i) => (
                   <KeyMomentCard key={i} moment={km} />
                 ))}
@@ -187,38 +189,40 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
             </div>
           )}
 
-          {/* Strengths */}
-          {rj.strengths?.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                What You Did Well
-              </h3>
-              <ul className="space-y-1 text-sm">
-                {rj.strengths.map((s, i) => (
-                  <li key={i} className="flex gap-2">
-                    <span className="text-green-600">✓</span>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {/* Habit to fix + practice suggestion */}
-          {rj.habit_to_fix && (
-            <div className="rounded-lg border border-blue-100 bg-blue-50 p-3 text-sm">
-              <p className="font-medium text-blue-800">Habit to fix</p>
-              <p className="mt-1 text-blue-700">{rj.habit_to_fix}</p>
-              {rj.practice_suggestion && (
-                <p className="mt-2 text-blue-600 italic">{rj.practice_suggestion}</p>
+          {/* Strengths and the habit to fix, side by side */}
+          {(rj.strengths?.length > 0 || rj.habit_to_fix) && (
+            <div className="grid gap-3 md:grid-cols-2">
+              {rj.strengths?.length > 0 && (
+                <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-sm dark:border-emerald-900 dark:bg-emerald-950/30">
+                  <h3 className="mb-2 font-medium text-emerald-800 dark:text-emerald-300">What You Did Well</h3>
+                  <ul className="space-y-1.5">
+                    {rj.strengths.map((s, i) => (
+                      <li key={i} className="flex gap-2">
+                        <span aria-hidden className="text-emerald-600">✓</span>
+                        <span>{s}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               )}
-              {/* Bridge: Review → practise the habit, on this game's own mistakes */}
-              <Link
-                to={`/sessions?game=${gameId}`}
-                className="mt-3 inline-block font-medium text-blue-800 underline-offset-2 hover:underline"
-              >
-                Practise it on this game&apos;s mistakes →
-              </Link>
+
+              {/* Habit to fix + practice suggestion */}
+              {rj.habit_to_fix && (
+                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm dark:border-blue-900 dark:bg-blue-950/30">
+                  <h3 className="font-medium text-blue-800 dark:text-blue-300">Habit to fix</h3>
+                  <p className="mt-1 text-blue-700 dark:text-blue-200">{rj.habit_to_fix}</p>
+                  {rj.practice_suggestion && (
+                    <p className="mt-2 italic text-blue-600 dark:text-blue-300">{rj.practice_suggestion}</p>
+                  )}
+                  {/* Bridge: Review → practise the habit, on this game's own mistakes */}
+                  <Link
+                    to={`/sessions?game=${gameId}`}
+                    className={cn(buttonVariants({ variant: "primary", size: "sm" }), "mt-3")}
+                  >
+                    Practise it on this game&apos;s mistakes →
+                  </Link>
+                </div>
+              )}
             </div>
           )}
         </>
