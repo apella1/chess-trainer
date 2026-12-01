@@ -26,4 +26,7 @@ class UserEntity(
     /** 'chesscom', or 'library' for the player that owns the bundled master games (ADR 0024). */
     @Column(nullable = false)
     val kind: String = "chesscom",
+    /** The linked Lichess account, lowercase (V21, ADR 0028); only an account's own player has one. */
+    @Column(name = "lichess_username")
+    var lichessUsername: String? = null,
 )

@@ -66,6 +66,7 @@ through `account_players` (ADR 0017). Usernames are stored lowercase.
 | display_name      | text        | NOT NULL |
 | rating_band       | integer     | Nullable. A cache, refreshed by the worker on start: median `user_rating` of the 50 latest rated rapid games, else of the 50 latest rated games. Fallback band for games without a rating (ADR 0018) |
 | created_at        | timestamptz | NOT NULL, default `now()` |
+| lichess_username  | text        | Nullable (V21). The linked Lichess account, lowercase; unique where set (`idx_users_lichess_username`). Only an account's own player has one (ADR 0028) |
 | kind              | text        | NOT NULL, default `chesscom` (V20). `library` for the one player that owns the bundled master games (`library:masters`, ADR 0024): every account can read its games; it is never followed, synced, or claimed |
 
 ### accounts (V15)
@@ -122,8 +123,8 @@ One row per imported game. Re-syncing never duplicates rows (unique constraint).
 |-----------------|-------------|-------|
 | id              | uuid PK     | |
 | user_id         | uuid        | NOT NULL → `users.id` (no cascade) |
-| source          | text        | NOT NULL, default `chesscom`; `pgn_upload` for uploads; `library` for the bundled master games (ADR 0024) |
-| external_id     | text        | NOT NULL. chess.com game id, or an id built from PGN headers for uploads |
+| source          | text        | NOT NULL, default `chesscom`; `lichess` for games of the player's linked Lichess account (ADR 0028); `pgn_upload` for uploads; `library` for the bundled master games (ADR 0024) |
+| external_id     | text        | NOT NULL. chess.com game id, Lichess `GameId`, or an id built from PGN headers for uploads |
 | url             | text        | |
 | pgn             | text        | NOT NULL. Full PGN including `[%clk]` comments |
 | played_at       | timestamptz | |
