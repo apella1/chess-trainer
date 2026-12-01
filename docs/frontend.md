@@ -45,7 +45,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
 | /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
-| /settings      | Settings      | 7. Account details, password change, and sign out since 8 |
+| /settings      | Settings      | 7. Account details, password change, and sign out since 8; "Your data" download (`/api/export`, 12e) |
 | /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
 | /register      | Register      | 8. Public. Email, password, and your own chess.com username |
 

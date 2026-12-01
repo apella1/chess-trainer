@@ -4,6 +4,7 @@ import { Link } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { changePassword } from "@/api/auth";
 import PageShell from "@/components/PageShell";
+import DataExportSection from "@/components/DataExportSection";
 import Switch from "@/components/Switch";
 import { symbolPieces } from "@/components/chess-pieces";
 import { useMe } from "@/hooks/usePlayer";
@@ -107,9 +108,13 @@ export default function SettingsPage() {
   const boardTheme = getBoardTheme(theme.boardThemeId);
 
   return (
-    <PageShell title="Settings" subtitle="Stored in this browser" maxWidth="md">
+    <PageShell title="Settings" subtitle="Your account, your data, and this browser's preferences" maxWidth="md">
       <Section title="Account">
         <AccountSection />
+      </Section>
+
+      <Section title="Your data">
+        <DataExportSection />
       </Section>
 
       <Section title="Board">
