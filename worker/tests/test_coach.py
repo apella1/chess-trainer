@@ -61,9 +61,9 @@ def test_material_balance_counts_pawns_from_one_side():
 
 def test_hanging_pieces_are_attacked_and_undefended_or_attacked_by_a_cheaper_piece():
     after = chess.Board(FEN_AFTER)
-    assert "bishop on f4" in coach.hanging_pieces(after, chess.WHITE)
+    assert "white bishop on f4" in coach.hanging_pieces(after, chess.WHITE)
     # Before the move the black queen on e2 is attacked by a knight (cheaper): hanging.
-    assert coach.hanging_pieces(chess.Board(FEN_BEFORE), chess.BLACK) == ["queen on e2"]
+    assert coach.hanging_pieces(chess.Board(FEN_BEFORE), chess.BLACK) == ["black queen on e2"]
 
 
 def test_game_move_facts_hold_the_move_the_engine_line_and_the_reply():
@@ -78,7 +78,8 @@ def test_game_move_facts_hold_the_move_the_engine_line_and_the_reply():
     assert facts["win_pct_lost"] == 37.5
     assert facts["threat_before_move"] is None  # White is in check: no threat search
     assert facts["material_for_mover"] == {"before_move": -9, "after_best_line": 0, "after_reply_line": -3}
-    assert "bishop on f4" in facts["hanging_after_move"]["mover"]
+    assert "white bishop on f4" in facts["hanging_after_move"]["mover"]
+    assert facts["mover_in_check_before_move"] is True
 
 
 def test_puzzle_facts_hold_the_solution_and_the_source_move():

@@ -66,7 +66,8 @@ def material_balance(board: chess.Board, color: chess.Color) -> int:
 def hanging_pieces(board: chess.Board, color: chess.Color) -> list[str]:
     """
     `color`'s pieces that the other side attacks and that are undefended, or attacked by a
-    cheaper piece. Described as "knight on e5". Kings are left out.
+    cheaper piece. Described with their colour, "black knight on e5", so the model cannot mix up
+    whose piece it is. Kings are left out.
     """
     found = []
     for square, piece in sorted(board.piece_map().items()):
@@ -77,7 +78,7 @@ def hanging_pieces(board: chess.Board, color: chess.Color) -> list[str]:
             continue
         cheapest = min(PIECE_VALUES[board.piece_type_at(a) or chess.PAWN] or 100 for a in attackers)
         if not board.attackers(color, square) or cheapest < PIECE_VALUES[piece.piece_type]:
-            found.append(f"{chess.piece_name(piece.piece_type)} on {chess.square_name(square)}")
+            found.append(f"{COLOR_NAMES[color]} {chess.piece_name(piece.piece_type)} on {chess.square_name(square)}")
     return found
 
 
@@ -147,6 +148,7 @@ def game_move_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any
         "reply_line": reply_line,
         "mistake_type": move.get("mistake_type"),
         "mistake_tags": list(move.get("mistake_tags") or []),
+        "mover_in_check_before_move": before.is_check(),
         "threat_before_move": opponent_threat(before, engine),
         "hanging_before_move": {
             "mover": hanging_pieces(before, mover),
