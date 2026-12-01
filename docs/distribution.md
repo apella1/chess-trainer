@@ -10,7 +10,7 @@ registry or handed to someone else (Phase 9b), because then GPL-3.0 applies to w
 | Image | Notable contents | Licences that carry obligations |
 |---|---|---|
 | `worker` | Python 3.12, Stockfish 17 (Debian package), python-chess, psycopg, the worker source | Stockfish and python-chess: GPL-3.0-or-later. psycopg: LGPL-3.0-only. The image as a whole is a GPL-3.0 work |
-| `api` | Eclipse Temurin 25 JRE, the Spring Boot jar (Spring, Hibernate, Flyway, Jackson, Kotlin, pgjdbc), bundled content (Lichess puzzles CC0, public-domain master games) | Temurin: GPL-2.0 with Classpath Exception. Apache-2.0 jars: keep their `NOTICE` files. The project code: GPL-3.0-or-later |
+| `api` | Eclipse Temurin 25 JRE, the Spring Boot jar (Spring, Hibernate, Flyway, Jackson, Kotlin, pgjdbc, and their libraries), bundled content (Lichess puzzles CC0, public-domain master games) | Temurin: GPL-2.0 with Classpath Exception. Apache-2.0 jars: keep their `NOTICE` files (66 of the 95 jars carry one). Dual-licensed jars are used under their GPL-compatible option (see the notices). The project code: GPL-3.0-or-later |
 | `web` | Node 22, the Vite dev server, `node_modules` | MIT/ISC/BSD/Apache-2.0: keep the notices (each package's `LICENSE` is in `node_modules`). The project code: GPL-3.0-or-later |
 
 Every image carries `LICENSE` and `THIRD_PARTY_NOTICES.md` in `/usr/share/doc/chess-trainer/` and
@@ -40,6 +40,9 @@ the label `org.opencontainers.image.licenses=GPL-3.0-or-later`.
    obligation, but keep the attribution in the notices.
 7. **Not in the images.** Ollama, the LLM weights, PostgreSQL, and optional Maia/lc0 are pulled or
    installed by whoever runs the app; their licences are listed in the notices.
-8. **Keep the notices true.** `make test` runs `scripts/check_notices.sh`, which fails when a
+8. **No GPL-incompatible library.** AspectJ weaver (EPL-2.0 only) is excluded from the build
+   (ADR 0029). Before adding a JVM dependency, check its licence and its transitive ones the same
+   way; the notices list the non-Apache ones.
+9. **Keep the notices true.** `make test` runs `scripts/check_notices.sh`, which fails when a
    declared dependency is missing from `THIRD_PARTY_NOTICES.md`. Update the version columns when
    upgrading.

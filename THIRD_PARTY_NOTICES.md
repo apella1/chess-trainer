@@ -55,6 +55,20 @@ Exact versions are pinned in `worker/uv.lock`.
 | PostgreSQL JDBC driver | 42.7.14 | BSD-2-Clause | https://github.com/pgjdbc/pgjdbc |
 | Eclipse Temurin JDK | 25 | GPL-2.0-only with Classpath Exception | https://adoptium.net/ |
 
+The jar's other libraries were checked one by one on 2026-12-01 (each jar's own licence files and
+manifest, else its Maven POM; ADR 0029). Besides the Apache-2.0 majority:
+
+| Library (in the API jar) | License used here | Note |
+|---|---|---|
+| Logback 1.5 | LGPL-2.1 (of EPL-2.0 OR LGPL-2.1) | The LGPL option is GPL-3.0 compatible |
+| Jakarta Annotation, Transaction APIs | GPL-2.0 with Classpath Exception (of EPL-2.0 OR GPL-2.0+CE) | |
+| Jakarta Persistence API | EDL-1.0 (BSD-3-Clause) (of EPL-2.0 OR EDL-1.0) | |
+| JAXB, Jakarta XML Binding and Activation, Angus Activation, istack, txw2 | EDL-1.0 (BSD-3-Clause) | |
+| ANTLR 4 runtime | BSD-3-Clause | |
+| SLF4J, jul-to-slf4j, Checker Qual | MIT | |
+| HdrHistogram | BSD-2-Clause or CC0-1.0 | |
+| ~~AspectJ weaver~~ | — | **Excluded from the build.** EPL-2.0 without a Secondary License, with Apache-1.1 parts: not GPL-3.0 compatible, and the app does not use it |
+
 ## Web app
 
 | Component | Version | License | Source |

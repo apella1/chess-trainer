@@ -40,6 +40,16 @@ The audit (2026-12-01) found:
    `make test`) fails when a dependency in `web/package.json`, `worker/pyproject.toml`, or
    `api/build.gradle.kts` is missing there.
 5. Privacy text names Lichess for linked accounts.
+6. **Transitive JVM libraries were audited jar by jar** (licence files and manifest in each jar,
+   else the Maven POM; 95 jars). All are Apache-2.0, MIT, BSD, EDL (BSD-3-Clause), or dual-licensed
+   with a GPL-compatible option (Logback LGPL-2.1; Jakarta Annotation/Transaction GPL-2.0 with
+   Classpath Exception; Jakarta Persistence EDL), except **AspectJ weaver 1.9.25**: EPL-2.0 with no
+   Secondary License in its `LICENSE-AspectJ.adoc`, plus Apache-1.1 BCEL code. The FSF lists both
+   as GPL-incompatible. It came in only through `spring-boot-starter-data-jpa` → `spring-aspects`,
+   and the app has no aspects (Spring's proxy-based AOP serves `@Transactional` and the
+   repositories), so `api/build.gradle.kts` excludes `aspectjweaver` and `spring-aspects`. All 121
+   API tests pass without them. The alternative, a GPL §7 additional permission for EPL libraries,
+   would change the project licence and is left to the owner should a future dependency need it.
 
 ## Rationale
 - Shipping the licence inside each image satisfies GPL §4 for whoever receives it, at no cost

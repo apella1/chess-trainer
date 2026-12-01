@@ -21,6 +21,14 @@ repositories {
     mavenCentral()
 }
 
+// AspectJ weaver is EPL-2.0 (no Secondary License) with Apache-1.1 parts, both GPL-incompatible,
+// and the app has no aspects: Spring's proxy-based AOP needs neither (ADR 0029). Data JPA pulls it
+// in through spring-aspects, so both stay out of the build.
+configurations.all {
+    exclude(group = "org.aspectj", module = "aspectjweaver")
+    exclude(group = "org.springframework", module = "spring-aspects")
+}
+
 dependencies {
     implementation("org.springframework.boot:spring-boot-starter-actuator")
     implementation("org.springframework.boot:spring-boot-starter-data-jpa")
