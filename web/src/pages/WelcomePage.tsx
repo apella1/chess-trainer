@@ -63,9 +63,7 @@ function Sample() {
         Sample data, not yours: this is what a review and a puzzle look like once your own games are in.
       </p>
       <Showcase />
-      <div className="max-w-md">
-        <DemoPuzzle signedIn />
-      </div>
+      <DemoPuzzle signedIn />
     </section>
   );
 }
