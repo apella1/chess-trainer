@@ -61,9 +61,11 @@ describe("AppShell", () => {
     renderShell("/train");
     const nav = within(sidebar());
     for (const item of NAV_ITEMS) {
-      expect(nav.getByRole("link", { name: new RegExp(`^${item.label}`) })).toHaveAttribute("href", item.to);
+      // The label, or the label with the due-review count ("Sessions, 3 reviews due").
+      expect(nav.getByRole("link", { name: new RegExp(`^${item.label}(,|$)`) })).toHaveAttribute("href", item.to);
     }
     expect(nav.getByRole("link", { name: "Train" })).toHaveAttribute("aria-current", "page");
+    expect(nav.getByRole("link", { name: "Training" })).not.toHaveAttribute("aria-current");
     expect(nav.getByRole("link", { name: "Games" })).not.toHaveAttribute("aria-current");
   });
 

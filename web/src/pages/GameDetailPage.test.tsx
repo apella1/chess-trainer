@@ -282,3 +282,30 @@ describe("GameDetailPage analysis and coach (Phase 10b)", () => {
     expect(screen.getByRole("region", { name: "How to read the analysis" })).toBeInTheDocument();
   });
 });
+
+describe("GameDetailPage for a master game (ADR 0024)", () => {
+  beforeEach(() => {
+    vi.resetAllMocks();
+    api.fetchGame.mockResolvedValue({
+      ...game,
+      userColor: null,
+      oppUsername: null,
+      result: null,
+      master: {
+        white: "Paul Morphy", black: "Duke of Brunswick and Count Isouard", event: "Opera Game", year: "1858",
+        result: "1-0", theme: "Fast development", sourceUrl: "https://en.wikipedia.org/wiki/Opera_Game",
+        license: "Public domain (game score of 1858)",
+      },
+    } as unknown as GameDetail);
+  });
+
+  it("names the players, links back to Training, and offers no review", async () => {
+    renderAt("/games/g1");
+    expect((await screen.findAllByText(/Paul Morphy – Duke of Brunswick/)).length).toBeGreaterThan(0);
+    expect(crumbs()).toHaveTextContent("Training›Master games›Paul Morphy – Duke of Brunswick and Count Isouard");
+    expect(screen.getByText(/Public domain \(game score of 1858\)/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "More master games →" })).toHaveAttribute("href", "/training?tab=master");
+    expect(screen.queryByText("AI Review")).not.toBeInTheDocument();
+    expect(screen.queryByText(/as White|as Black/)).not.toBeInTheDocument();
+  });
+});

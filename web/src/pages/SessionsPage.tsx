@@ -9,6 +9,7 @@ import {
 } from "@/api/sessions";
 import { fetchWeaknesses } from "@/api/stats";
 import SessionRunner from "@/components/SessionRunner";
+import TrainingTodayCard from "@/components/TrainingTodayCard";
 import PlayerContext from "@/components/PlayerContext";
 import { usePlayer } from "@/hooks/usePlayer";
 import { runFromParams, type Run } from "@/lib/sessionRuns";
@@ -120,6 +121,11 @@ export default function SessionsPage() {
                   ? "There are no puzzles for your top weaknesses yet. Try a normal session."
                   : "Sync and analyze more games to get new puzzles."}
             </p>
+            {!runQuery.isError && !run.gameId && (
+              <p className="mt-2 text-sm text-muted-foreground">
+                Meanwhile, study an opening or a theme in <Link to="/training" className="text-primary underline-offset-2 hover:underline">Training</Link>.
+              </p>
+            )}
             <div className="mt-4 flex justify-center gap-4 text-sm">
               <button onClick={() => setRun(null)} className={buttonVariants({ variant: "secondary", size: "sm" })}>
                 Back to Sessions
@@ -240,13 +246,17 @@ export default function SessionsPage() {
             </div>
           ) : (
             <p className="mt-3 text-sm text-muted-foreground">
-              All caught up! Come back tomorrow for new reviews, or{" "}
+              All caught up! Come back tomorrow for new reviews,{" "}
               <Link to="/games" className="text-primary underline-offset-2 hover:underline">sync new games</Link>{" "}
-              for new puzzles.
+              for new puzzles, or study in{" "}
+              <Link to="/training" className="text-primary underline-offset-2 hover:underline">Training</Link>.
             </p>
           )}
         </div>
       )}
+
+      {/* Beyond your own games: the training ground's suggestion (ADR 0024) */}
+      {username && <TrainingTodayCard className="mb-6" />}
 
       {/* Timed drills */}
       {queue && (

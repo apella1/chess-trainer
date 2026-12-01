@@ -213,19 +213,34 @@ export default function GameDetailPage() {
     }
   };
 
+  const master = game.master ?? null;
+  const moverName = master && currentMoveData ? (currentMoveData.color === "white" ? master.white : master.black) : undefined;
   const resultIcon = game.result === "win" ? "🏆" : game.result === "loss" ? "💀" : "🤝";
   const resultLabel = game.result === "win" ? "Won" : game.result === "loss" ? "Lost" : "Draw";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-6">
       <Breadcrumbs items={[
-        { label: "Games", to: "/games" },
-        { label: `vs ${game.oppUsername ?? "Unknown"}`, to: `/games/${game.id}` },
+        ...(master
+          ? [{ label: "Training", to: "/training" }, { label: "Master games", to: "/training?tab=master" },
+            { label: `${master.white} – ${master.black}`, to: `/games/${game.id}` }]
+          : [{ label: "Games", to: "/games" }, { label: `vs ${game.oppUsername ?? "Unknown"}`, to: `/games/${game.id}` }]),
         ...(currentMove > 0 ? [{ label: `Move ${Math.ceil(currentMove / 2)}${currentMove % 2 === 0 ? "…" : ""}` }] : []),
       ]} />
 
       {/* Game info header */}
       <div className="mb-4 flex flex-wrap items-center gap-x-6 gap-y-2">
+        {master ? (
+          <div>
+            <p className="text-lg font-semibold">{master.white} – {master.black} <span className="text-muted-foreground">{master.result}</span></p>
+            <p className="text-sm text-muted-foreground">
+              {[master.event, master.year].filter(Boolean).join(", ")}
+              {master.sourceUrl && <> · <a href={master.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">Source</a></>}
+              {master.license && <> · {master.license}</>}
+            </p>
+            {master.theme && <p className="mt-1 text-sm">{master.theme}</p>}
+          </div>
+        ) : (<>
         <div className="flex items-center gap-2">
           <span className="text-lg">{resultIcon}</span>
           <span className="font-semibold">{resultLabel}</span>
@@ -238,6 +253,7 @@ export default function GameDetailPage() {
           {game.playedAt ? new Date(game.playedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}
         </span>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{game.timeClass ?? "—"}</span>
+        </>)}
         {hasAnalysis && (
           <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Analyzed</span>
         )}
@@ -261,8 +277,22 @@ export default function GameDetailPage() {
 
       {showGuide && <AnalysisGuide onDismiss={dismissGuide} />}
 
+      {/* Bridge: a master game → more master games and the training ground */}
+      {master && (
+        <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          <span>
+            {hasAnalysis
+              ? "Step through the game: each move is shown next to the engine's choice, and the coach explains any move you select."
+              : "The engine is still analyzing this game. You can step through the moves meanwhile; the engine's view and the coach appear when it is done."}
+          </span>
+          <Link to="/training?tab=master" className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
+            More master games →
+          </Link>
+        </div>
+      )}
+
       {/* Bridge: Game → train this game's mistakes */}
-      {hasAnalysis && (
+      {hasAnalysis && !master && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
           {userMistakes > 0 ? (
             <>
@@ -362,6 +392,7 @@ export default function GameDetailPage() {
                 move={currentMoveData}
                 fenBefore={fenBefore}
                 isPlayers={isPlayersMove}
+                moverName={moverName}
                 showBest={showBest}
                 onToggleBest={() => setBestShownFor(showBest ? null : currentMove)}
                 onTryBetter={startTry}
@@ -374,7 +405,7 @@ export default function GameDetailPage() {
                 key={currentMove}
                 className="mt-4"
                 context={{ gameId: game.id, ply: currentMove }}
-                subject={`About ${moveLabel(currentMoveData.ply, currentMoveData.san)}${isPlayersMove ? " (your move)" : ""}`}
+                subject={`About ${moveLabel(currentMoveData.ply, currentMoveData.san)}${isPlayersMove ? " (your move)" : moverName ? ` (${moverName})` : ""}`}
                 suggestions={[...(isError ? COACH.MOVE_SUGGESTIONS : COACH.GOOD_MOVE_SUGGESTIONS)]}
               />
             )}
@@ -448,8 +479,8 @@ export default function GameDetailPage() {
             )}
           </div>
 
-          {/* AI Review Panel */}
-          {id && (
+          {/* AI Review Panel: reviews are about the player's own games (ADR 0024) */}
+          {id && !master && (
             <div className="mt-6">
               <h2 className="mb-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                 AI Review

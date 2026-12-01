@@ -22,6 +22,8 @@ interface Props {
   fenBefore: string;
   /** Whether the move is the player's own (the game's user colour). */
   isPlayers: boolean;
+  /** Who played the move, when it is nobody's of this account (a master game, ADR 0024). */
+  moverName?: string;
   showBest: boolean;
   onToggleBest: () => void;
   /** Offered whenever the engine's move was not played: replay the position and look for it. */
@@ -32,12 +34,12 @@ interface Props {
  * The selected move next to the engine's view (Phase 10b, improvement 2.3): what was played, how
  * the winning chances moved, and the engine's best move and line in SAN.
  */
-export default function MoveInsight({ move, fenBefore, isPlayers, showBest, onToggleBest, onTryBetter }: Props) {
+export default function MoveInsight({ move, fenBefore, isPlayers, moverName, showBest, onToggleBest, onTryBetter }: Props) {
   const line = lineToSan(fenBefore, move.pvUci ?? []);
   const best = line[0] ?? null;
   const playedBest = !!move.bestUci && line.length > 0 && best === move.san;
   const kind = move.classification ? CLASSIFICATION_TEXT[move.classification] : undefined;
-  const who = isPlayers ? "Your" : "Their";
+  const who = moverName ? `${moverName}'s` : isPlayers ? "Your" : "Their";
 
   return (
     <div className="mt-3 rounded-lg border p-3 text-sm" aria-live="polite">

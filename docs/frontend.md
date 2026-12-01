@@ -37,6 +37,9 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /games         | Games         | 1     |
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
+| /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Master games (`?tab=master`), with today's suggestion (ADR 0024) |
+| /training/courses/:courseId | Course | 10c. Steps with text, lines on a board (`LineViewer`), and practice positions; `?step=<id>`, else resumes at the first incomplete step |
+| /training/themes/:themeId | Theme practice | 10c. Supplementary Lichess puzzles (CC0), labelled with source and license; not counted in weaknesses |
 | /weaknesses    | Weaknesses    | 5     |
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
@@ -111,6 +114,10 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Welcome (no mistakes) | Browse your games | `/games` |
 | Game (start position) | Go to your first mistake; Previous / Next mistake | the mistake's ply |
 | Game move, puzzle (after the attempt) | Ask the coach (`CoachPanel`) | the conversation in place |
+| Sessions (today card, empty queue) | Continue the course / Practise the learn-next theme; Training | `/training/courses/<id>?step=<step>`, `/training/themes/<id>`, `/training` |
+| Course step (last position solved) | Next step; course complete → practise a theme | `?step=<next>`, `/training?tab=themes` |
+| Theme practice | Train your own (when the player has mistakes of the kind); Learn next when all solved | `/train?theme=<type>`, `/training/themes/<id>` |
+| Master game | More master games (breadcrumbs Training › Master games) | `/training?tab=master` |
 
 ## Client state (browser storage)
 
