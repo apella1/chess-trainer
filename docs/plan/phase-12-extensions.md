@@ -18,7 +18,7 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
 - **Acceptance:** supplementary puzzles are clearly labelled and never mixed into weakness
   statistics.
 
-## 12b. Rating-band opening explorer
+## 12b. Rating-band opening explorer — moved to [phase-12b-opening-explorer.md](phase-12b-opening-explorer.md) (2026-12-01)
 - **Goal:** common amateur mistakes by opening variation for 1000–1400 games.
 - **Acceptance:** statistics are aggregated only within the target rating band, and the data
   source is documented in an ADR.
