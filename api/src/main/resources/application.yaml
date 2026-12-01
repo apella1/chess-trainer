@@ -63,3 +63,7 @@ logging:
 
 chesscom:
   user-agent: ${CHESSCOM_USER_AGENT:ChessTrainer/1.0 contact@example.com}
+
+onboarding:
+  # A player's first sync analyzes this many of the most recent games first, quickly (ADR 0021).
+  first-pass-games: ${FIRST_PASS_GAMES:10}

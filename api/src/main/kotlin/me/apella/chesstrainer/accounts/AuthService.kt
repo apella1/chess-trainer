@@ -38,6 +38,8 @@ data class MeResponse(
     val email: String,
     val displayName: String,
     val players: List<PlayerDto>,
+    /** False until the first-login wizard is finished or skipped (ADR 0021). */
+    val onboarded: Boolean,
 )
 
 /** BCrypt reads at most 72 bytes; longer passwords would be silently truncated, so they are refused. */
@@ -127,7 +129,12 @@ class AuthService(
 
     fun me(accountId: UUID): MeResponse {
         val account = accountRepository.findById(accountId).orElseThrow { IllegalStateException("Account missing") }
-        return MeResponse(account.email, account.displayName, accountPlayerRepository.findLinked(accountId).map { it.toDto() })
+        return MeResponse(
+            account.email,
+            account.displayName,
+            accountPlayerRepository.findLinked(accountId).map { it.toDto() },
+            onboarded = account.onboardedAt != null,
+        )
     }
 
     /** Returns false when the current password is wrong. */

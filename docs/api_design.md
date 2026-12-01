@@ -99,7 +99,8 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | POST | `/api/auth/password` | `{ currentPassword, newPassword }` | `204`; the account's other sessions are deleted. `401` if `currentPassword` is wrong |
 | GET | `/api/auth/csrf` | | `204`; sets the `XSRF-TOKEN` cookie |
 
-`MeResponse` is `{ email, displayName, players: [PlayerDto] }`, own player first. Passwords and
+`MeResponse` is `{ email, displayName, players: [PlayerDto], onboarded }`, own player first.
+`onboarded` is false until the welcome wizard is finished or skipped (ADR 0021). Passwords and
 hashes are never returned or logged. The **first** account ever registered also claims the data
 from before accounts: every existing player becomes `following`, and unowned training rows
 become the account's (`data_model.md`, `account_players`).
@@ -126,6 +127,28 @@ become the account's (`data_model.md`, `account_players`).
   the sync is safe because it is idempotent.
 - Already-imported monthly archives are skipped, except the most recent one (`synced_archives`).
 - Each new game gets one `analyze_game` job.
+- A player's **first** sync (no archives synced yet) also gives its `FIRST_PASS_GAMES` (10) most
+  recent new games a first-pass job (`{"first_pass": true}`, priority 1), analyzed quickly before
+  the backlog (ADR 0021). Archives and the games in each are imported newest first.
+
+### Onboarding (ADR 0021)
+
+| Method | Path | Response |
+|---|---|---|
+| GET | `/api/onboarding` | `OnboardingResponse` for the account's own player |
+| POST | `/api/onboarding/complete` | `204`. The wizard was finished or skipped; idempotent (the first time is kept) |
+
+`OnboardingResponse` is `{ onboarded, stage, username, syncing, games, firstPass: { done, total,
+estimateSeconds }, game: { id, opponent, playedAt, ply, hasPuzzle } | null }`. Nothing is stored;
+it is derived on each read:
+- `stage`: `SYNCING` (a sync of the player is running and no games yet), `ANALYZING` (first-pass
+  jobs still pending or running, or no analyzed mistake yet while analysis runs), `READY` (`game`
+  is set), `NO_GAMES` (no games and no sync running), `NO_MISTAKES` (analyzed, no user mistake).
+- `firstPass.done` counts finished (done or failed) first-pass jobs. `estimateSeconds` is null when
+  none is left; otherwise remaining jobs × the median of the last 20 finished first-pass jobs (3 s
+  with no history), counting what is left of a running one.
+- `game` is the analyzed game whose worst user mistake in its current run has the largest
+  `severity`, preferring games that have a puzzle; `ply` is that mistake's.
 
 ### Games
 
@@ -284,7 +307,8 @@ games/     game and move entities, service, controller, DTOs
 jobs/      job entity, enqueue service, summary endpoint
 puzzles/   puzzles and attempts
 practice/  Leitner schedule and practice sessions
-reviews/   review read and regenerate
+reviews/   review read and regenerate, review requests (ADR 0020)
+onboarding/ welcome wizard progress and completion (ADR 0021)
 stats/     weakness and trend queries (JdbcTemplate)
 ```
 

@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import java.util.UUID
 
+/** analysis_jobs.priority of a first-pass job (ADR 0021); every other job is 0. */
+const val FIRST_PASS_PRIORITY: Short = 1
+
 @Service
 class JobService(
     private val jobRepository: JobRepository,
@@ -107,6 +110,26 @@ class JobService(
         val job = JobEntity(userId = userId, gameId = gameId, kind = "analyze_game")
         jobRepository.save(job)
         log.info("Enqueued analyze_game job for game {}", gameId)
+    }
+
+    /**
+     * Enqueue a first-pass analyze_game job (ADR 0021): priority 1, analyzed by the worker at
+     * FIRST_PASS_DEPTH ahead of the backlog. The game's full-depth job is queued separately.
+     */
+    @Transactional
+    fun enqueueFirstPass(
+        userId: UUID,
+        gameId: UUID,
+    ) {
+        jobRepository.save(
+            JobEntity(
+                userId = userId,
+                gameId = gameId,
+                kind = "analyze_game",
+                payload = mapOf("first_pass" to true),
+                priority = FIRST_PASS_PRIORITY,
+            ),
+        )
     }
 
     /**

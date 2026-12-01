@@ -7,6 +7,7 @@ import me.apella.chesstrainer.jobs.JobService
 import me.apella.chesstrainer.users.UserEntity
 import me.apella.chesstrainer.users.UserService
 import org.slf4j.LoggerFactory
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import java.time.Instant
 import java.util.UUID
@@ -19,6 +20,7 @@ class SyncService(
     private val userService: UserService,
     private val syncedArchiveRepository: SyncedArchiveRepository,
     private val jobService: JobService,
+    @param:Value("\${onboarding.first-pass-games:10}") private val firstPassGames: Int,
 ) {
     private val log = LoggerFactory.getLogger(SyncService::class.java)
     private val syncProgressMap = ConcurrentHashMap<UUID, SyncProgress>()
@@ -42,6 +44,10 @@ class SyncService(
     }
 
     fun getProgress(syncId: UUID): SyncProgress? = syncProgressMap[syncId]
+
+    /** True while a sync of [username] is running in this API instance. */
+    fun isSyncing(username: String): Boolean =
+        syncProgressMap.values.any { it.status == "running" && it.username.equals(username, ignoreCase = true) }
 
     private fun runSync(
         progress: SyncProgress,
@@ -87,19 +93,28 @@ class SyncService(
                 return
             }
 
-            // Process most recent first for better UX
+            // A player's first sync gives its most recent games a fast first pass (ADR 0021).
+            var firstPassLeft = if (alreadySynced.isEmpty()) firstPassGames else 0
+
+            // Most recent first, archives and the games in each, so the newest games are
+            // imported and analyzed first.
             for (archiveUrl in archivesToFetch.reversed()) {
                 try {
                     val games = chesscomClient.fetchArchiveGames(archiveUrl)
                     progress.gamesFound += games.size
 
-                    for (game in games) {
+                    for (game in games.sortedByDescending { it.endTime ?: 0L }) {
                         try {
                             val saved = importGame(user, game)
                             if (saved != null) {
                                 progress.newGames++
-                                // Enqueue analysis job for the new game
-                                saved.id?.let { jobService.enqueueAnalysis(user.id!!, it) }
+                                saved.id?.let { gameId ->
+                                    jobService.enqueueAnalysis(user.id!!, gameId)
+                                    if (firstPassLeft > 0) {
+                                        jobService.enqueueFirstPass(user.id!!, gameId)
+                                        firstPassLeft--
+                                    }
+                                }
                             }
                         } catch (e: Exception) {
                             log.warn("Error importing game: {}", e.message)

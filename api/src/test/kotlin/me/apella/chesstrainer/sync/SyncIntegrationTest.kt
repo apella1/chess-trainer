@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.`when`
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.TestPropertySource
 import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
@@ -25,8 +27,13 @@ import java.time.Duration
  * - Sync imports games from fixture data
  * - Re-sync is idempotent (no duplicates)
  * - Malformed/empty archives are handled gracefully
+ * - A first sync gives the newest games a first pass (ADR 0021; one game here, to see which)
  */
+@TestPropertySource(properties = ["onboarding.first-pass-games=1"])
 class SyncIntegrationTest : IntegrationTestBase() {
+
+    @Autowired
+    private lateinit var jdbc: JdbcTemplate
 
     @Autowired
     private lateinit var mockMvc: MockMvc
@@ -131,6 +138,53 @@ class SyncIntegrationTest : IntegrationTestBase() {
             .andReturn().response.contentAsString
         val content = objectMapper.readTree(gamesResponse)["content"]
         assertTrue(content.isEmpty, "Expected 0 games for baduser")
+    }
+
+    private fun syncAndWait(username: String) {
+        val response = mockMvc.perform(
+            post("/api/sync").contentType(MediaType.APPLICATION_JSON)
+                .content("""{"username": "$username"}""").with(signedIn("sync-owner"))
+        ).andExpect(status().isAccepted()).andReturn().response
+        val syncId = objectMapper.readTree(response.contentAsString)["syncId"].asText()
+        Awaitility.await().atMost(Duration.ofSeconds(30)).until {
+            val body = mockMvc.perform(get("/api/sync/$syncId").with(signedIn("sync-owner"))).andReturn().response.contentAsString
+            objectMapper.readTree(body)["status"].asText() == "done"
+        }
+    }
+
+    /** external_id → (full-depth jobs, first-pass jobs) for the player's games. */
+    private fun analysisJobs(username: String): Map<String, Pair<Int, Int>> =
+        jdbc.query(
+            """SELECT g.external_id,
+                      count(*) FILTER (WHERE j.priority = 0 AND j.payload->>'first_pass' IS NULL) AS full_depth,
+                      count(*) FILTER (WHERE j.priority = 1 AND j.payload->>'first_pass' = 'true') AS first_pass
+               FROM games g JOIN users u ON u.id = g.user_id
+               JOIN analysis_jobs j ON j.game_id = g.id AND j.kind = 'analyze_game'
+               WHERE u.chesscom_username = ? GROUP BY g.external_id""",
+            { rs, _ -> rs.getString(1) to (rs.getInt(2) to rs.getInt(3)) },
+            username,
+        ).toMap()
+
+    @Test
+    fun `a first sync gives the newest games a first pass and a later sync does not`() {
+        val january = "https://api.chess.com/pub/player/fpuser/games/2024/01"
+        val february = "https://api.chess.com/pub/player/fpuser/games/2024/02"
+        `when`(chesscomClient.fetchArchives("fpuser")).thenReturn(listOf(january))
+        `when`(chesscomClient.fetchArchiveGames(january)).thenReturn(loadFixtureGames())
+
+        syncAndWait("fpuser")
+
+        // Both games get the full-depth job; only the newest (game-uuid-2, later end_time) also
+        // gets the first pass, since FIRST_PASS_GAMES is 1 here.
+        assertEquals(mapOf("game-uuid-1" to (1 to 0), "game-uuid-2" to (1 to 1)), analysisJobs("fpuser"))
+
+        val newer = loadFixtureGames()[1].copy(uuid = "game-uuid-3", endTime = 1707000000)
+        `when`(chesscomClient.fetchArchives("fpuser")).thenReturn(listOf(january, february))
+        `when`(chesscomClient.fetchArchiveGames(february)).thenReturn(listOf(newer))
+
+        syncAndWait("fpuser")
+
+        assertEquals((1 to 0), analysisJobs("fpuser")["game-uuid-3"], "a later sync queues no first pass")
     }
 
     private fun loadFixtureGames(): List<ChesscomGame> {
