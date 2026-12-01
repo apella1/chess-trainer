@@ -40,7 +40,7 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
   backups.
 - **Acceptance:** exports are valid PGN and JSON, and backups build on `make backup`.
 
-## 12f. GPL-3.0 distribution audit
+## 12f. GPL-3.0 distribution audit — moved to [phase-12f-gpl-distribution-audit.md](phase-12f-gpl-distribution-audit.md) (2026-12-01)
 - **Goal:** document what distributing images would require for Stockfish and python-chess.
 - **Acceptance:** licensing documentation complies with GPL-3.0, and the attribution matches
   Phase 9's footer.
