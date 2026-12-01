@@ -94,7 +94,8 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
     Returns None (rather than raising) if the analysis_jobs table does not exist
     yet — this happens during early phases before the jobs migration has run.
 
-    Kind priority comes from CLAIM_KIND_ORDER. Within a kind, players take turns (ADR 0017): the
+    Kind priority comes from CLAIM_KIND_ORDER. Within a kind, a higher `priority` goes first (a new
+    player's first-pass analysis, ADR 0021); then players take turns (ADR 0017): the
     player served least recently goes next, and each player's jobs run oldest first.
     Only review jobs requested on demand (payload "on_demand": true, ADR 0014) are claimed;
     review jobs queued automatically before ADR 0014 are ignored.
@@ -112,7 +113,7 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                        started_at = now()
                 WHERE  id = (
                     WITH pending AS (
-                        SELECT id, user_id, created_at,
+                        SELECT id, user_id, created_at, priority,
                                CASE kind WHEN %s THEN 1 WHEN %s THEN 2 WHEN %s THEN 3 ELSE 4 END AS prio
                         FROM   analysis_jobs
                         WHERE  status = 'pending'
@@ -137,7 +138,8 @@ def claim_job(instance_id: str) -> dict[str, Any] | None:
                     JOIN   analysis_jobs j ON j.id = h.id
                     LEFT JOIN served s ON s.user_id = h.user_id AND s.prio = h.prio
                     WHERE  j.status = 'pending'  -- rechecked after the row lock
-                    ORDER BY h.prio, s.last_served NULLS FIRST, h.created_at
+                    -- Within a kind, first-pass jobs (priority 1, ADR 0021) go first.
+                    ORDER BY h.prio, h.priority DESC, s.last_served NULLS FIRST, h.created_at
                     FOR UPDATE OF j SKIP LOCKED
                     LIMIT 1
                 )
@@ -348,14 +350,16 @@ def complete_analysis_run(run_id: str, game_id: str) -> None:
         )
 
 
-def fail_analysis_run(run_id: str, game_id: str) -> None:
+def fail_analysis_run(run_id: str, game_id: str, mark_game_failed: bool = True) -> None:
     """
-    Mark a run failed and the game's analysis failed (F20). The previous current run, if any,
-    stays current, so readers keep showing the last good analysis.
+    Mark a run failed (F20) and, for a game's first analysis, the game's analysis failed. The
+    previous current run, if any, stays current, so readers keep showing the last good analysis;
+    a re-analysis passes mark_game_failed=False so the game stays 'done' (ADR 0021).
     """
     with get_conn() as conn:
         conn.execute("UPDATE analysis_runs SET status = 'failed' WHERE id = %s", (run_id,))
-        conn.execute("UPDATE games SET analysis_status = 'failed' WHERE id = %s", (game_id,))
+        if mark_game_failed:
+            conn.execute("UPDATE games SET analysis_status = 'failed' WHERE id = %s", (game_id,))
 
 
 def insert_move(
@@ -573,6 +577,26 @@ def enqueue_job(user_id: str, game_id: str, kind: str) -> None:
 # ---------------------------------------------------------------------------
 # Game metadata and move listing (used by facts.py)
 # ---------------------------------------------------------------------------
+
+def requeue_puzzles(user_id: str, game_id: str) -> None:
+    """
+    Queue generate_puzzles again after a full-depth run replaced a first-pass run (ADR 0021),
+    unless one is already pending or running. Puzzles are deduplicated by FEN, so this only adds
+    puzzles for mistakes the first pass did not find.
+    """
+    with get_conn() as conn:
+        conn.execute(
+            """
+            INSERT INTO analysis_jobs (user_id, game_id, kind, status)
+            SELECT %s, %s, 'generate_puzzles', 'pending'
+            WHERE NOT EXISTS (
+                SELECT 1 FROM analysis_jobs
+                WHERE game_id = %s AND kind = 'generate_puzzles' AND status IN ('pending', 'running')
+            )
+            """,
+            (user_id, game_id, game_id),
+        )
+
 
 def get_game_metadata(game_id: str) -> dict[str, Any] | None:
     """Fetch game metadata for the facts package."""

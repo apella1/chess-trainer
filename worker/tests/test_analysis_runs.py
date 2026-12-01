@@ -3,6 +3,8 @@ F9/F20: analysis history is versioned and kept.
 - Every analysis adds a run tagged with CLASSIFIER_VERSION; nothing is deleted.
 - A failed analysis marks the run and the game failed.
 - A game whose current run already has the same settings is skipped.
+ADR 0021: first-pass jobs run at FIRST_PASS_DEPTH, never replace a finished analysis, and a
+re-analysis keeps the game 'done'.
 
 Pure tests: db functions are monkeypatched; no database, no engine, no network.
 """
@@ -34,7 +36,7 @@ class _Engine:
 
 @pytest.fixture
 def calls(monkeypatch):
-    log: dict[str, list] = {k: [] for k in ("create", "complete", "fail", "enqueue", "status")}
+    log: dict[str, list] = {k: [] for k in ("create", "complete", "fail", "enqueue", "status", "requeue")}
     current: dict = {"run": None}
     monkeypatch.setattr(db, "get_game_user_id", lambda gid: "user-1")
     monkeypatch.setattr(db, "get_game_pgn", lambda gid: PGN)
@@ -48,7 +50,11 @@ def calls(monkeypatch):
     monkeypatch.setattr(db, "get_move_eval_id", lambda run_id, move_id: f"eval-{move_id}")
     monkeypatch.setattr(db, "insert_mistake", lambda **kw: None)
     monkeypatch.setattr(db, "complete_analysis_run", lambda run_id, gid: log["complete"].append((run_id, gid)))
-    monkeypatch.setattr(db, "fail_analysis_run", lambda run_id, gid: log["fail"].append((run_id, gid)))
+    monkeypatch.setattr(
+        db, "fail_analysis_run",
+        lambda run_id, gid, mark_game_failed=True: log["fail"].append((run_id, gid, mark_game_failed)),
+    )
+    monkeypatch.setattr(db, "requeue_puzzles", lambda uid, gid: log["requeue"].append(gid))
     monkeypatch.setattr(db, "enqueue_job", lambda uid, gid, kind: log["enqueue"].append(kind))
     monkeypatch.setattr(reclassify, "reclassify_game", lambda gid, run_id: None)
     log["current"] = current  # type: ignore[assignment]
@@ -81,7 +87,8 @@ def test_failed_analysis_marks_run_and_game_failed(calls):
     with pytest.raises(chess.engine.EngineTerminatedError):
         analysis.analyze_game({"game_id": "g-1"}, _Engine(fail_on_call=3))
 
-    assert calls["fail"] == [("run-new", "g-1")]
+    assert calls["fail"] == [("run-new", "g-1", True)]
+    assert calls["status"] == ["running"]
     assert calls["complete"] == []
     assert calls["enqueue"] == []
 
@@ -135,3 +142,61 @@ def test_run_records_the_games_rating_band(calls, monkeypatch, meta, band):
     analysis.analyze_game({"game_id": "g1"}, _Engine())
     assert calls["create"][0]["rating_band"] == band
     assert calls["create"][0]["classifier_version"] == CLASSIFIER_VERSION
+
+
+# --- ADR 0021: first pass -------------------------------------------------------------------
+
+FIRST_PASS = {"game_id": "g-1", "payload": {"first_pass": True}}
+
+
+def test_first_pass_analyzes_at_the_first_pass_depth(calls):
+    analysis.analyze_game(FIRST_PASS, _Engine())
+
+    assert calls["create"][0]["depth"] == settings.first_pass_depth
+    assert calls["create"][0]["multipv"] == settings.analysis_multipv  # puzzles need multi-PV
+    assert calls["complete"] == [("run-new", "g-1")]
+    assert calls["requeue"] == []
+
+
+def test_a_normal_job_analyzes_at_full_depth(calls):
+    analysis.analyze_game({"game_id": "g-1", "payload": {}}, _Engine())
+
+    assert calls["create"][0]["depth"] == settings.analysis_depth
+
+
+@pytest.mark.parametrize("depth", [settings.analysis_depth, settings.first_pass_depth])
+def test_first_pass_never_replaces_a_finished_analysis(calls, depth):
+    calls["current"]["run"] = _matching_run(depth=depth)
+
+    analysis.analyze_game(FIRST_PASS, _Engine())
+
+    assert calls["create"] == []
+    assert calls["enqueue"] == ["generate_puzzles"]
+
+
+def test_full_depth_run_supersedes_the_first_pass_and_requeues_puzzles(calls):
+    calls["current"]["run"] = _matching_run(depth=settings.first_pass_depth)
+
+    analysis.analyze_game({"game_id": "g-1"}, _Engine())
+
+    assert calls["create"][0]["depth"] == settings.analysis_depth
+    assert calls["complete"] == [("run-new", "g-1")]  # a new current run; the old one is kept
+    assert calls["requeue"] == ["g-1"]
+
+
+def test_other_reanalysis_does_not_requeue_puzzles(calls):
+    calls["current"]["run"] = _matching_run(classifier_version="1")
+
+    analysis.analyze_game({"game_id": "g-1"}, _Engine())
+
+    assert calls["requeue"] == []
+
+
+def test_reanalysis_keeps_the_game_done_while_running_and_after_a_failure(calls):
+    calls["current"]["run"] = _matching_run(depth=settings.first_pass_depth)
+
+    with pytest.raises(chess.engine.EngineTerminatedError):
+        analysis.analyze_game({"game_id": "g-1"}, _Engine(fail_on_call=3))
+
+    assert calls["status"] == []  # never flipped to 'running'
+    assert calls["fail"] == [("run-new", "g-1", False)]  # the run fails; the game stays 'done'

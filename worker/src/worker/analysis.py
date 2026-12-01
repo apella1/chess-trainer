@@ -32,8 +32,10 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     """
     Analyze a single game. Called by the main loop when an analyze_game job is claimed.
 
-    The job payload contains:
+    The job contains:
     - game_id: UUID of the game to analyze
+    - payload {"first_pass": true}: a new player's fast first pass at settings.first_pass_depth
+      (ADR 0021). Otherwise the game is analyzed at settings.analysis_depth.
 
     Raises an exception on failure; the main loop handles retry logic.
     """
@@ -53,10 +55,20 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     if game is None:
         raise ValueError(f"Failed to parse PGN for game {game_id}")
 
+    first_pass = (job.get("payload") or {}).get("first_pass") is True
+    depth = settings.first_pass_depth if first_pass else settings.analysis_depth
+    current = db.get_current_run(game_id)
+
+    # A first pass never replaces a finished analysis with a shallower one (ADR 0021).
+    if first_pass and current is not None:
+        log.info("Game %s already has an analysis; skipping the first pass", game_id)
+        _enqueue_follow_ups(user_id, game_id)
+        return
+
     # Idempotency: a current run with the same engine and classifier settings is the same work.
     # Skip it, but make sure the follow-up jobs exist (a previous attempt may have crashed after
     # completing the run and before enqueueing them).
-    if _current_run_matches(db.get_current_run(game_id), engine):
+    if _current_run_matches(current, engine, depth):
         log.info("Game %s already analyzed with these settings; skipping", game_id)
         _enqueue_follow_ups(user_id, game_id)
         return
@@ -79,33 +91,45 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
         game_id=game_id,
         engine_name=engine.name,
         engine_version=engine.version or "",
-        depth=settings.analysis_depth,
+        depth=depth,
         multipv=settings.analysis_multipv,
         classifier_version=CLASSIFIER_VERSION,
         rating_band=band,
     )
 
-    db.update_game_analysis_status(game_id, "running")
+    # A game that already has an analysis keeps showing it while it is re-analyzed, and after a
+    # failed re-analysis: its status stays 'done' (ADR 0021).
+    reanalysis = current is not None
+    if not reanalysis:
+        db.update_game_analysis_status(game_id, "running")
     try:
         _analyze_into_run(game, game_id, user_id, user_color, run_id, engine, winprob.thresholds_for_band(band))
     except Exception:
-        # F20: the run and the game are marked failed; the main loop decides whether to retry.
-        db.fail_analysis_run(run_id, game_id)
+        # F20: the run (and a first analysis's game) is marked failed; the main loop retries.
+        db.fail_analysis_run(run_id, game_id, mark_game_failed=not reanalysis)
         raise
 
     db.complete_analysis_run(run_id, game_id)
-    log.info("Analysis complete for game %s", game_id)
+    log.info("Analysis complete for game %s (depth %d)", game_id, depth)
     _enqueue_follow_ups(user_id, game_id)
+    # The full-depth run replaced a first pass: look for puzzles the first pass missed (ADR 0021).
+    if not first_pass and _was_first_pass(current):
+        db.requeue_puzzles(user_id, game_id)
 
 
-def _current_run_matches(current: dict[str, Any] | None, engine: EngineWrapper) -> bool:
+def _was_first_pass(run: dict[str, Any] | None) -> bool:
+    """True if the run was a first pass: shallower than a full analysis (ADR 0021)."""
+    return run is not None and run.get("depth") == settings.first_pass_depth < settings.analysis_depth
+
+
+def _current_run_matches(current: dict[str, Any] | None, engine: EngineWrapper, depth: int) -> bool:
     """True if the current run used the same engine, depth, multi-PV, and classifier version."""
     if current is None:
         return False
     return (
         current.get("engine_name") == engine.name
         and (current.get("engine_version") or "") == (engine.version or "")
-        and current.get("depth") == settings.analysis_depth
+        and current.get("depth") == depth
         and current.get("multipv") == settings.analysis_multipv
         and current.get("classifier_version") == CLASSIFIER_VERSION
     )

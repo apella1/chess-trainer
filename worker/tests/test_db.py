@@ -181,6 +181,34 @@ class TestClaim:
 
         assert str(db.claim_job("w")["id"]) == puzzles
 
+    def test_first_pass_jobs_go_ahead_of_the_backlog(self, conn):
+        """ADR 0021: a new player's first pass runs before an older player's analysis backlog."""
+        veteran = _user(conn)
+        newcomer = _user(conn)
+        backlog = [_job(conn, veteran, created=f"now() - interval '{10 - i} minutes'") for i in range(2)]
+        first = _job(conn, newcomer, created="now() - interval '1 minute'", priority=1)
+
+        order = [str(db.claim_job("w")["id"]) for _ in range(3)]
+
+        assert order == [first, *backlog]
+
+    def test_first_pass_does_not_beat_a_requested_review(self, conn):
+        uid = _user(conn)
+        _job(conn, uid, "analyze_game", priority=1)
+        review = _job(conn, uid, "review_game", created="now() - interval '1 minute'")
+
+        assert str(db.claim_job("w")["id"]) == review
+
+    def test_players_take_turns_among_first_pass_jobs(self, conn):
+        a = _user(conn)
+        b = _user(conn)
+        a_jobs = [_job(conn, a, created=f"now() - interval '{10 - i} minutes'", priority=1) for i in range(2)]
+        b_job = _job(conn, b, created="now() - interval '1 minute'", priority=1)
+
+        order = [str(db.claim_job("w")["id"]) for _ in range(3)]
+
+        assert order == [a_jobs[0], b_job, a_jobs[1]]
+
     def test_requested_reviews_run_oldest_first(self, conn):
         uid = _user(conn)
         oldest = _job(conn, uid, "review_game", created="now() - interval '5 minutes'")
@@ -287,6 +315,32 @@ class TestAnalysisRuns:
         assert (str(game["current_run_id"]), game["analysis_status"]) == (good, "failed")
         statuses = {str(r["id"]): r["status"] for r in conn.execute("SELECT id, status FROM analysis_runs").fetchall()}
         assert statuses == {good: "done", bad: "failed"}
+
+    def test_failed_reanalysis_can_keep_the_game_done(self, conn):
+        """ADR 0021: a re-analysis that fails leaves the game showing its current run."""
+        gid = _game(conn, _user(conn))
+        good = self._run(gid)
+        db.complete_analysis_run(good, gid)
+        bad = self._run(gid)
+
+        db.fail_analysis_run(bad, gid, mark_game_failed=False)
+
+        game = conn.execute("SELECT current_run_id, analysis_status FROM games WHERE id = %s", (gid,)).fetchone()
+        assert (str(game["current_run_id"]), game["analysis_status"]) == (good, "done")
+        assert conn.execute("SELECT status FROM analysis_runs WHERE id = %s", (bad,)).fetchone()["status"] == "failed"
+
+    def test_requeue_puzzles_adds_one_job_after_the_first_finished(self, conn):
+        uid = _user(conn)
+        gid = _game(conn, uid)
+        _job(conn, uid, "generate_puzzles", game_id=gid, status="done")
+
+        db.requeue_puzzles(uid, gid)
+        db.requeue_puzzles(uid, gid)  # one is pending now: no second
+
+        kinds = conn.execute(
+            "SELECT status FROM analysis_jobs WHERE game_id = %s AND kind = 'generate_puzzles' ORDER BY status", (gid,)
+        ).fetchall()
+        assert [r["status"] for r in kinds] == ["done", "pending"]
 
     def test_unfinished_runs_are_marked_failed_not_deleted(self, conn):
         gid = _game(conn, _user(conn))

@@ -34,6 +34,7 @@ services:
       SPRING_FLYWAY_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD is required}
       SERVER_PORT: 8084
       CHESSCOM_USER_AGENT: ${CHESSCOM_USER_AGENT:-ChessTrainer/1.0 contact@example.com}
+      FIRST_PASS_GAMES: ${FIRST_PASS_GAMES:-10}
     depends_on:
       postgres:
         condition: service_healthy
@@ -59,6 +60,7 @@ services:
       STOCKFISH_PATH: ${STOCKFISH_PATH:-/usr/games/stockfish}
       ANALYSIS_DEPTH: ${ANALYSIS_DEPTH:-14}
       ANALYSIS_MULTIPV: ${ANALYSIS_MULTIPV:-3}
+      FIRST_PASS_DEPTH: ${FIRST_PASS_DEPTH:-10}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-5}

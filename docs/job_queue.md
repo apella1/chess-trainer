@@ -34,7 +34,7 @@ SET    status = 'running', locked_by = :instance_id, locked_at = now(),
        attempts = attempts + 1, started_at = now()
 WHERE  id = (
     WITH pending AS (   -- claimable jobs with their kind priority
-        SELECT id, user_id, created_at, <prio(kind)> AS prio FROM analysis_jobs
+        SELECT id, user_id, created_at, priority, <prio(kind)> AS prio FROM analysis_jobs
         WHERE  status = 'pending' AND attempts < max_attempts AND created_at <= now()
           AND  (kind <> 'review_game' OR payload->>'on_demand' = 'true')
     ),
@@ -45,7 +45,7 @@ WHERE  id = (
     SELECT j.id FROM pending h JOIN analysis_jobs j ON j.id = h.id
     LEFT JOIN served s ON s.user_id = h.user_id AND s.prio = h.prio
     WHERE  j.status = 'pending'
-    ORDER  BY h.prio, s.last_served NULLS FIRST, h.created_at
+    ORDER  BY h.prio, h.priority DESC, s.last_served NULLS FIRST, h.created_at
     FOR UPDATE OF j SKIP LOCKED
     LIMIT 1
 )
@@ -62,7 +62,10 @@ RETURNING *;
   Regenerate) and is waiting on the page, so it goes first.
 - Puzzles go next because they are cheap (no engine, no LLM). Each game's puzzles appear right
   after its analysis instead of after the whole backlog.
-- Within a kind, players take turns (ADR 0017): the player served least recently goes next
+- Within a kind, a higher `priority` goes first. Only first-pass analysis uses 1 (ADR 0021): a
+  new player's most recent games are analyzed quickly, ahead of every player's backlog, but never
+  ahead of a requested review or puzzles.
+- Then players take turns (ADR 0017): the player served least recently goes next
   (`FAIR_SHARE_WINDOW_SECONDS`, 24 h, bounds the look-back), and each player's jobs run oldest
   first. One player's bulk sync cannot starve another player's single game. Order is a preference, never a filter: if no job of the
   first kind is pending, the next kind runs.
@@ -106,7 +109,7 @@ missing handler (`NotImplementedError`) fails immediately and is not retried.
 
 | Kind              | Enqueued by             | Does                                          |
 |-------------------|-------------------------|-----------------------------------------------|
-| analyze_game      | sync / PGN upload       | Runs Stockfish, writes moves, move_evals, mistakes |
+| analyze_game      | sync / PGN upload; a first sync adds a first-pass job (`{"first_pass": true}`, priority 1) for the newest games (ADR 0021) | Runs Stockfish (first pass at `FIRST_PASS_DEPTH`), writes a new run with moves, move_evals, mistakes. A first pass skips a game that already has an analysis; a full-depth run that replaces a first pass queues `generate_puzzles` again. A re-analysis keeps the game `done` |
 | generate_puzzles  | analyze_game completion | Creates puzzles from qualifying mistakes      |
 | review_game       | `POST /api/games/{id}/review` or `/review/regenerate`, payload `{"on_demand": true}` (ADR 0014) | Builds facts package, calls Ollama, writes the review as the next revision with its `job_id`; a retry whose review is already stored does nothing (ADR 0020) |
 

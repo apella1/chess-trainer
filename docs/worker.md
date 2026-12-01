@@ -85,6 +85,7 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | STOCKFISH_PATH        | `/usr/games/stockfish`              | |
 | ANALYSIS_DEPTH        | `14`                                | |
 | ANALYSIS_MULTIPV      | `3`                                 | |
+| FIRST_PASS_DEPTH      | `10`                                | Depth of first-pass jobs (`{"first_pass": true}`): a new player's most recent games, analyzed quickly before the full-depth job (ADR 0021) |
 | OLLAMA_URL            | `http://host.docker.internal:11434` | |
 | OLLAMA_MODEL          | `qwen3:8b`                          | |
 | WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
@@ -120,6 +121,10 @@ The engine name and version are read from the UCI `id name` line on startup and 
 `db.py` when creating `analysis_runs` rows.
 
 ## Resource Constraint
+
+A player's first sync gives its most recent games a fast first pass at `FIRST_PASS_DEPTH`
+(depth 10, about 2 s per game against 13–16 s at depth 14), claimed ahead of the backlog; the
+full-depth analysis follows as a new run, and the first-pass run is kept (ADR 0021).
 
 Stockfish analysis and Ollama inference should not run at the same time on a 24 GB machine. With
 one worker instance, jobs run one at a time, so they never do. Reviews are generated only on

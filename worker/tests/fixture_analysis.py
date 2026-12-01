@@ -68,7 +68,7 @@ def _in_memory_db(pgn_text: str, user_color: str):
         "get_move_eval_id": lambda run_id, move_id: f"eval-{move_id}",
         "insert_mistake": lambda **kw: rec["mistakes"].append(kw),
         "complete_analysis_run": lambda run_id, gid: None,
-        "fail_analysis_run": lambda run_id, gid: None,
+        "fail_analysis_run": lambda run_id, gid, **kw: None,
         "enqueue_job": lambda uid, gid, kind: None,
     }
     with (

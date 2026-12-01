@@ -18,6 +18,8 @@ class Settings(BaseSettings):
     # Engine analysis
     analysis_depth: int = 14
     analysis_multipv: int = 3
+    # Depth of a new player's first-pass analysis of their most recent games (ADR 0021).
+    first_pass_depth: int = 10
 
     # Ollama
     ollama_url: str = "http://host.docker.internal:11434"
