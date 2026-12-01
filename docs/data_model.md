@@ -44,7 +44,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V17 | `V17__review_requests_and_revisions.sql` | `review_requests`; `game_reviews.revision`, `game_reviews.job_id`; the unique key on `game_reviews` becomes `(game_id, model, prompt_version, revision)` (ADR 0020) |
 
-Next migration: **V18**. Name it `V{n}__snake_case_description.sql`.
+| V18 | `V18__first_pass_priority_and_onboarding.sql` | `analysis_jobs.priority`; `accounts.onboarded_at`, set to `created_at` for existing accounts (ADR 0021) |
+
+Next migration: **V19**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -73,6 +75,7 @@ the API or logged.
 | display_name        | text        | NOT NULL |
 | created_at          | timestamptz | NOT NULL, default `now()` |
 | password_changed_at | timestamptz | NOT NULL, default `now()` |
+| onboarded_at        | timestamptz | V18. Set when the welcome wizard is finished or skipped; null shows it on the next visit home. Accounts that existed before V18 were set to `created_at` (ADR 0021) |
 
 ### account_players (V15)
 Which players an account sees: its own (`self`) and the players it studies (`following`).
@@ -162,7 +165,8 @@ The job queue (ADR 0002). See `job_queue.md` for the claim, reaper, and backoff 
 | locked_by    | text        | Worker instance id |
 | locked_at    | timestamptz | |
 | last_error   | text        | |
-| payload      | jsonb       | NOT NULL, default `{}`. `review_game` may carry `{"regenerate": true}` |
+| payload      | jsonb       | NOT NULL, default `{}`. `review_game` may carry `{"regenerate": true}`; a first-pass `analyze_game` carries `{"first_pass": true}` (ADR 0021) |
+| priority     | smallint    | NOT NULL, default 0 (V18). 1 for a first-pass job; claimed ahead of 0 within a kind (ADR 0021) |
 | created_at   | timestamptz | NOT NULL, default `now()`. Pushed into the future to delay retries |
 | started_at   | timestamptz | |
 | finished_at  | timestamptz | |

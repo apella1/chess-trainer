@@ -28,6 +28,9 @@ class AccountEntity(
     val createdAt: Instant = Instant.now(),
     @Column(name = "password_changed_at", nullable = false)
     var passwordChangedAt: Instant = Instant.now(),
+    /** Set when the first-login wizard is finished or skipped (ADR 0021). */
+    @Column(name = "onboarded_at")
+    var onboardedAt: Instant? = null,
 ) {
     // Never print the hash.
     override fun toString() = "AccountEntity(id=$id)"

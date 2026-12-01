@@ -38,6 +38,9 @@ class JobEntity(
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")
     var payload: Map<String, Any> = emptyMap(),
+    /** 1 for a new player's first-pass analysis (ADR 0021); claimed ahead of 0 within a kind. */
+    @Column(nullable = false)
+    val priority: Short = 0,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
     @Column(name = "started_at")
