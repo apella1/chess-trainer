@@ -38,13 +38,13 @@ which mean little to a player now that reviews are the visible background work.
 - Browser or OS notifications, email, and push.
 - AI conversations (Phase 10b).
 
-## Contract changes (ADR required before building, AGENTS rule 9)
-- New ADR amending ADR 0014: explicit requests, requester, estimates, notification storage, and
-  hidden-tab polling.
-- Likely a `notifications` table (additive migration, `data_model.md`) or a derived view over
-  requested jobs; decided in the ADR.
-- Endpoints: `GET /api/notifications`, `POST /api/notifications/{id}/read`; the review request and
-  status responses gain `estimateSeconds` and `queuePosition` (`api_design.md`, `web/src/types`).
+## Contract changes (ADR 0020, amending ADR 0014)
+- V17: a `review_requests` table whose status is derived from the job and review, not stored
+  (no separate notifications table); `game_reviews` gains `revision` and `job_id`
+  (`data_model.md`).
+- Endpoints: `GET /api/review-requests` and `POST /api/review-requests/{id}/seen`. The two review
+  POSTs return the recorded request with `queuePosition` and `estimateSeconds`
+  (`api_design.md`, `web/src/types/reviews.ts`).
 
 ## Tests
 - API: the estimate from job history and its fallback; notifications are scoped to the requesting

@@ -31,7 +31,8 @@ against AGENTS rule 11 (finding A10).
 - When a review job is already pending or running for that game (another account asked, or a
   retry), the request links to that job instead of queuing a second one.
 - **Status is derived when read, never stored:** `queued` (job pending), `writing` (job running),
-  `ready` or `flagged` (job done; the review's `validation_status`), `failed` (job failed). The
+  `ready` or `flagged` (job done; the review's `validation_status`), `failed` (job failed, or
+  done without a stored review, for example after an Ollama outage). The
   worker does not touch this table, so a status can never drift from the job it describes, and
   the claim loop and handlers are unchanged.
 - Rows are kept (they are the request history); nothing deletes them.
