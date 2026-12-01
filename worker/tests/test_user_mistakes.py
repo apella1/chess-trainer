@@ -70,6 +70,7 @@ def game_as_black(monkeypatch):
         "time_class": "rapid", "time_control": "600",
     }
     monkeypatch.setattr(puzzles.db, "get_game_user_id", lambda gid: "user-1")
+    monkeypatch.setattr(puzzles.db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(puzzles.db, "get_game_metadata", lambda gid: meta)
     monkeypatch.setattr(puzzles.db, "fetch_mistakes_with_evals", lambda gid: rows)
     monkeypatch.setattr(puzzles.db, "fetch_moves_with_evals", lambda gid: [{"ply": 1}] * 30)

@@ -263,6 +263,10 @@ class ClassifierUpgrade:
                 created_now += created
                 self._created += created
                 if fetched < REDERIVE_BATCH_SIZE:
+                    # Every game is on the current version: retire puzzles whose move is no
+                    # longer an error (ADR 0025).
+                    retired = db.retire_stale_puzzles(CLASSIFIER_VERSION)
+                    log.info("Retired %d puzzle(s) that are no longer errors under classifier %s", retired, CLASSIFIER_VERSION)
                     self.done = True
                     log.info(
                         "Classifier upgrade to version %s finished: %d game(s) re-derived, %d skipped after errors",

@@ -744,3 +744,62 @@ class TestCoach:
         gid, _ = self._analyzed(conn, uid)
         with pytest.raises(psycopg.errors.CheckViolation):
             conn.execute("INSERT INTO coach_threads (account_id, game_id) VALUES (%s, %s)", (self._account(conn), gid))
+
+
+class TestRetireStalePuzzles:
+    """ADR 0025: a puzzle whose move is no longer a mistake in its game's current run is retired."""
+
+    def _run(self, c, gid: str, uid: str, mistake: bool, move_id: str) -> str:
+        run = db.create_analysis_run(game_id=gid, engine_name="SF", engine_version="17", depth=14, multipv=3, classifier_version="7")
+        eid = str(uuid.uuid4())
+        c.execute(
+            "INSERT INTO move_evals (id, run_id, move_id, classification) VALUES (%s,%s,%s,%s)",
+            (eid, run, move_id, "mistake" if mistake else "good"),
+        )
+        if mistake:
+            c.execute(
+                "INSERT INTO mistakes (game_id, user_id, move_eval_id, kind, type) VALUES (%s,%s,%s,'mistake','hanging_piece')",
+                (gid, uid, eid),
+            )
+        db.complete_analysis_run(run, gid)
+        return eid
+
+    def _puzzle_from_first_run(self, c, uid: str, still_a_mistake: bool) -> tuple[str, str]:
+        """A game whose first run made a puzzle; its second (current) run may or may not agree."""
+        gid = _game(c, uid)
+        move_id = str(uuid.uuid4())
+        c.execute(
+            "INSERT INTO moves (id, game_id, ply, color, san, uci, fen_before, fen_after) VALUES (%s,%s,1,'white','e4','e2e4','b','a')",
+            (move_id, gid),
+        )
+        first = self._run(c, gid, uid, True, move_id)
+        mistake_id = c.execute("SELECT id FROM mistakes WHERE move_eval_id = %s", (first,)).fetchone()["id"]
+        pid = c.execute(
+            "INSERT INTO puzzles (user_id, source_mistake_id, fen, side_to_move) VALUES (%s,%s,%s,'white') RETURNING id",
+            (uid, mistake_id, gid),
+        ).fetchone()["id"]
+        self._run(c, gid, uid, still_a_mistake, move_id)
+        return gid, str(pid)
+
+    def test_only_puzzles_whose_move_is_no_longer_a_mistake_are_retired(self, conn):
+        uid = _user(conn)
+        _, stale = self._puzzle_from_first_run(conn, uid, still_a_mistake=False)
+        _, kept = self._puzzle_from_first_run(conn, uid, still_a_mistake=True)
+
+        assert db.retire_stale_puzzles("7") == 1
+
+        rows = {str(r["id"]): r for r in conn.execute("SELECT * FROM puzzles WHERE id IN (%s, %s)", (stale, kept))}
+        assert rows[stale]["active"] is False
+        assert rows[stale]["retired_classifier_version"] == "7" and rows[stale]["retired_at"] is not None
+        assert rows[kept]["active"] is True and rows[kept]["retired_at"] is None
+        assert db.retire_stale_puzzles("7") == 0  # idempotent; the row is kept
+
+    def test_retiring_for_one_game_leaves_other_games_alone(self, conn):
+        uid = _user(conn)
+        g1, p1 = self._puzzle_from_first_run(conn, uid, still_a_mistake=False)
+        _, p2 = self._puzzle_from_first_run(conn, uid, still_a_mistake=False)
+
+        assert db.retire_stale_puzzles("7", g1) == 1
+
+        active = {str(r["id"]): r["active"] for r in conn.execute("SELECT id, active FROM puzzles WHERE id IN (%s, %s)", (p1, p2))}
+        assert active == {p1: False, p2: True}

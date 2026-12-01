@@ -58,6 +58,7 @@ def run(monkeypatch):
         store["fens"].add(kw["fen"])
 
     monkeypatch.setattr(puzzles.db, "get_game_user_id", lambda gid: "user-1")
+    monkeypatch.setattr(puzzles.db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(puzzles.db, "get_game_metadata", lambda gid: {"user_color": "white"})
     monkeypatch.setattr(puzzles.db, "puzzle_exists_by_fen", lambda uid, fen: fen in store["fens"])
     monkeypatch.setattr(puzzles.db, "insert_puzzle", insert_puzzle)

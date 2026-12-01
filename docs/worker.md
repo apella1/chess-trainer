@@ -59,6 +59,9 @@ startup:
     games whose current run has another CLASSIFIER_VERSION from their stored evals, in batches of
     REDERIVE_BATCH_SIZE (25), beside the claim loop, until none are left. A failing game is skipped until the next
     restart; any other failure is retried every BACKFILL_RETRY_SECONDS
+    When none are left it retires puzzles whose move is no longer a mistake in the game's current
+    run (db.retire_stale_puzzles, ADR 0025: active = false, retired_at, retired_classifier_version;
+    the row stays). generate_puzzles does the same for its game before adding puzzles
   start heartbeat thread (writes service_heartbeats every N seconds)
   check Ollama reachability, include result in heartbeat
 

@@ -16,7 +16,7 @@ from typing import Any
 import chess
 
 from worker import db, winprob
-from worker.classify import users_own_mistakes
+from worker.classify import CLASSIFIER_VERSION, users_own_mistakes
 
 log = logging.getLogger(__name__)
 
@@ -72,6 +72,12 @@ def generate_puzzles(job: dict[str, Any]) -> None:
     user_id = db.get_game_user_id(game_id)
     if user_id is None:
         raise ValueError(f"Game {game_id} not found")
+
+    # A new analysis may have changed the game's current run: retire puzzles whose move is no
+    # longer an error before adding new ones (ADR 0025).
+    retired = db.retire_stale_puzzles(CLASSIFIER_VERSION, game_id)
+    if retired:
+        log.info("Retired %d puzzle(s) of game %s that are no longer errors", retired, game_id)
 
     # Fetch the user's own mistakes (never the opponent's; F14) with evals and move data
     game = db.get_game_metadata(game_id) or {}

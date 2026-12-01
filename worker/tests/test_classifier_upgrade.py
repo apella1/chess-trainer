@@ -25,6 +25,8 @@ def test_bands_refresh_once_then_batches_run_until_done(monkeypatch):
         return next(batches)
 
     monkeypatch.setattr(db, "refresh_rating_bands", lambda: refreshes.__setitem__("n", refreshes["n"] + 1) or 2)
+
+    monkeypatch.setattr(db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(derive, "rederive_batch", batch)
     u = main.ClassifierUpgrade(clock=clock)
 
@@ -44,6 +46,8 @@ def test_a_failure_is_retried_after_the_delay_and_never_raises(monkeypatch):
         return 0
 
     monkeypatch.setattr(db, "refresh_rating_bands", refresh)
+
+    monkeypatch.setattr(db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
     clock = FakeClock()
     u = main.ClassifierUpgrade(clock=clock)
@@ -70,6 +74,8 @@ def test_the_thread_body_waits_out_a_failure_then_finishes(monkeypatch):
         return 0
 
     monkeypatch.setattr(db, "refresh_rating_bands", refresh)
+
+    monkeypatch.setattr(db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
     clock = FakeClock()
     stop = threading.Event()
@@ -92,9 +98,28 @@ def test_the_thread_body_stops_when_asked(monkeypatch):
     import threading
 
     monkeypatch.setattr(db, "refresh_rating_bands", lambda: 0)
+
+    monkeypatch.setattr(db, "retire_stale_puzzles", lambda version, game_id=None: 0)
     monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: (0, 0))
     stop = threading.Event()
     stop.set()
     u = main.ClassifierUpgrade(clock=FakeClock())
     u.run_until_done(stop)
     assert not u.done
+
+
+def test_stale_puzzles_are_retired_once_every_game_is_upgraded(monkeypatch):
+    """ADR 0025: retirement waits for the last batch, then runs once with the current version."""
+    from worker.classify import CLASSIFIER_VERSION
+
+    retired: list[tuple] = []
+    batches = iter([(derive.REDERIVE_BATCH_SIZE, 1), (0, 0)])
+    monkeypatch.setattr(db, "refresh_rating_bands", lambda: 0)
+    monkeypatch.setattr(db, "retire_stale_puzzles", lambda version, game_id=None: retired.append((version, game_id)) or 1)
+    monkeypatch.setattr(derive, "rederive_batch", lambda limit, skip: next(batches))
+    clock = FakeClock()
+    u = main.ClassifierUpgrade(clock=clock)
+
+    u.run_if_due()
+
+    assert u.done and retired == [(CLASSIFIER_VERSION, None)]

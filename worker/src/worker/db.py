@@ -542,12 +542,43 @@ def set_difficulty_priors(updates: list[tuple[str, float]], version: str) -> Non
         )
 
 
+def retire_stale_puzzles(classifier_version: str, game_id: str | None = None) -> int:
+    """
+    ADR 0025: retire active puzzles from games whose source move has no mistake in the game's
+    current run (the classifier no longer calls it an error). The row stays; it is marked
+    inactive with the time and the classifier version. Limited to one game when `game_id` is
+    given. Games with no current run are left alone. Returns the number retired.
+    """
+    with get_conn() as conn:
+        cur = conn.execute(
+            """
+            UPDATE puzzles p
+            SET    active = false, retired_at = now(), retired_classifier_version = %s
+            FROM   mistakes m
+            JOIN   move_evals me ON me.id = m.move_eval_id
+            JOIN   games g ON g.id = m.game_id
+            WHERE  p.source_mistake_id = m.id
+              AND  p.active
+              AND  p.source = 'own_game'
+              AND  g.current_run_id IS NOT NULL
+              AND  (%s::uuid IS NULL OR g.id = %s::uuid)
+              AND  NOT EXISTS (
+                       SELECT 1 FROM move_evals ce JOIN mistakes cm ON cm.move_eval_id = ce.id
+                       WHERE ce.run_id = g.current_run_id AND ce.move_id = me.move_id
+                   )
+            """,
+            (classifier_version, game_id, game_id),
+        )
+        return cur.rowcount
+
+
 def puzzle_exists_by_fen(user_id: str, fen: str) -> bool:
     """Check if a puzzle already exists for this user with the same FEN."""
     try:
         with get_conn() as conn:
             row = conn.execute(
-                "SELECT 1 FROM puzzles WHERE (user_id = %s OR user_id IS NULL) AND fen = %s LIMIT 1",
+                # Bundled puzzles (course, lichess; ADR 0024) never stand in for one from a game.
+                "SELECT 1 FROM puzzles WHERE (user_id = %s OR (user_id IS NULL AND source = 'own_game')) AND fen = %s LIMIT 1",
                 (user_id, fen),
             ).fetchone()
         return row is not None
