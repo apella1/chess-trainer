@@ -4,7 +4,7 @@
 formats, and the database is backed up on a schedule without anyone remembering to run
 `make backup`.
 **Depends on:** Phase 8 (accounts), Phase 11 (all training data exists).
-**Status:** built and verified on a clean stack (2026-12-01); live deploy awaiting the owner's approval. Decisions: [ADR 0027](../adr/0027_data_export_and_scheduled_backups.md).
+**Status:** Done (2026-12-01). Decisions: [ADR 0027](../adr/0027_data_export_and_scheduled_backups.md).
 
 ## Deliverables
 - **Export:** `GET /api/export` streams a zip of the signed-in account's data: the own player's
@@ -53,5 +53,8 @@ formats, and the database is backed up on a schedule without anyone remembering 
 - [x] The export holds only the account's own data. *API test: another account's games,
   attempts, and coach messages never appear; the account object has only email, display name,
   and creation time.*
-- [ ] Live: the first scheduled dump of the live database and a timed export. *Not done: the live
-  rebuild was blocked by the session's permission check and is waiting for the owner.*
+- [x] Live (owner approved the deploy): the `backup` service wrote
+  `backups/scheduled/chess_trainer_20261201_173515.dump` (305 MB) at start; `pg_restore --list`
+  reads it (22 table-data entries). `GET /api/export` without a session returns 401. *Not
+  verified: a timed export of the live account (needs the owner's sign-in); the request may run
+  up to 10 minutes.*

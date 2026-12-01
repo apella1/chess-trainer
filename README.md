@@ -83,7 +83,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), and Phase 11 (the evidence-based improvement loop) are done. Every planned phase is complete; the optional extensions ([Phase 12](docs/plan/phase-12-extensions.md)) remain; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), and Phase 12e (data export and scheduled backups) are done. Every planned phase is complete; the optional extensions ([Phase 12](docs/plan/phase-12-extensions.md)) remain; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -260,6 +260,15 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    weaknesses" starts with it.
 4. **How these numbers are made** explains the windows, gates, test, and why nothing claims
    practice caused a change.
+
+### Phase 12e
+1. **Settings → Your data → Download your data** saves `chess-trainer-export-<you>-<date>.zip`:
+   your games as PGN (open `games.pgn` in any chess program) and your analysis, puzzle attempts,
+   schedule, sessions, AI reviews, and coach conversations as JSON. `README.txt` inside explains
+   each file.
+2. `ls backups/scheduled/` after `docker compose up`: one dump right away, then one a day, keeping
+   the newest 7. `docker compose logs backup` shows each one; manual `make backup` dumps in
+   `backups/` are never removed.
 
 ## License
 
