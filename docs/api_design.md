@@ -310,6 +310,22 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   each game's current analysis run (`games.current_run_id`). A game counts as analyzed when it has
   a current run.
 
+### Export (ADR 0027)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/export` | none | `application/zip`, `Content-Disposition: attachment; filename="chess-trainer-export-<username>-<date>.zip"` |
+
+- Streams the signed-in account's data, read in one repeatable-read snapshot: `games.pgn` (the
+  own player's games as stored), `analysis.json` (per analyzed game: `gameId, externalId, url,
+  playedAt, userColor, run { engineName, engineVersion, depth, multipv, classifierVersion,
+  ratingBand }, moves[], mistakes[]`), `attempts.json`, `schedule.json`, `sessions.json`,
+  `reviews.json`, `coach.json`, `account.json` (`exportedAt, account { email, displayName,
+  createdAt }, players[]`), and `README.txt`. JSON keys are camelCase column names; `json`/`jsonb`
+  columns stay JSON; times are ISO 8601 UTC.
+- Followed players' games and the library master games are not exported; the password hash never is.
+- `401` without a session. The request may run up to 10 minutes (`spring.mvc.async.request-timeout`).
+
 ### Progress (ADR 0026)
 
 | Method | Path | Params | Response |
@@ -403,6 +419,7 @@ puzzles/   puzzles and attempts
 practice/  Leitner schedule and practice sessions
 reviews/   review read and regenerate, review requests (ADR 0020)
 onboarding/ welcome wizard progress and completion (ADR 0021)
+export/    the account's data export as a streamed zip (ADR 0027)
 progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)

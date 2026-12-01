@@ -25,6 +25,11 @@ spring:
     locations: classpath:db/migration
     baseline-on-migrate: false
 
+  mvc:
+    async:
+      # The data export streams after the controller returns (ADR 0027); allow a large history.
+      request-timeout: 10m
+
   session:
     # Login sessions in Postgres (ADR 0017). Flyway V15 creates the tables (AGENTS rule 3).
     jdbc:
