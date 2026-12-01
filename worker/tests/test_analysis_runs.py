@@ -26,9 +26,11 @@ class _Engine:
     def __init__(self, fail_on_call: int | None = None):
         self.calls = 0
         self.fail_on_call = fail_on_call
+        self.depths: set[int] = set()
 
     def analyse(self, board, depth, multipv, game=None):
         self.calls += 1
+        self.depths.add(depth)
         if self.fail_on_call is not None and self.calls == self.fail_on_call:
             raise chess.engine.EngineTerminatedError("engine died")
         return [{"score": chess.engine.PovScore(chess.engine.Cp(20), board.turn), "pv": []}]
@@ -150,8 +152,10 @@ FIRST_PASS = {"game_id": "g-1", "payload": {"first_pass": True}}
 
 
 def test_first_pass_analyzes_at_the_first_pass_depth(calls):
-    analysis.analyze_game(FIRST_PASS, _Engine())
+    engine = _Engine()
+    analysis.analyze_game(FIRST_PASS, engine)
 
+    assert engine.depths == {settings.first_pass_depth}  # the search itself, not only the label
     assert calls["create"][0]["depth"] == settings.first_pass_depth
     assert calls["create"][0]["multipv"] == settings.analysis_multipv  # puzzles need multi-PV
     assert calls["complete"] == [("run-new", "g-1")]
@@ -159,8 +163,10 @@ def test_first_pass_analyzes_at_the_first_pass_depth(calls):
 
 
 def test_a_normal_job_analyzes_at_full_depth(calls):
-    analysis.analyze_game({"game_id": "g-1", "payload": {}}, _Engine())
+    engine = _Engine()
+    analysis.analyze_game({"game_id": "g-1", "payload": {}}, engine)
 
+    assert engine.depths == {settings.analysis_depth}
     assert calls["create"][0]["depth"] == settings.analysis_depth
 
 

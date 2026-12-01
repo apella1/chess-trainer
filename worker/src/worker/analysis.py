@@ -103,7 +103,9 @@ def analyze_game(job: dict[str, Any], engine: EngineWrapper) -> None:
     if not reanalysis:
         db.update_game_analysis_status(game_id, "running")
     try:
-        _analyze_into_run(game, game_id, user_id, user_color, run_id, engine, winprob.thresholds_for_band(band))
+        _analyze_into_run(
+            game, game_id, user_id, user_color, run_id, engine, winprob.thresholds_for_band(band), depth=depth
+        )
     except Exception:
         # F20: the run (and a first analysis's game) is marked failed; the main loop retries.
         db.fail_analysis_run(run_id, game_id, mark_game_failed=not reanalysis)
@@ -151,8 +153,13 @@ def _analyze_into_run(
     run_id: str,
     engine: EngineWrapper,
     thresholds: winprob.Thresholds = winprob.STANDARD_THRESHOLDS,
+    depth: int | None = None,
 ) -> None:
-    """Evaluate every ply into the given run and write moves, evals, and mistakes."""
+    """
+    Evaluate every ply into the given run and write moves, evals, and mistakes. `depth` is the
+    run's recorded depth (a first pass is shallower, ADR 0021); default settings.analysis_depth.
+    """
+    depth = settings.analysis_depth if depth is None else depth
 
     # A new token per analysis: python-chess sends ucinewgame whenever the token differs from the
     # previous call, so the engine starts clean for every analysis, including a retry of the same
@@ -166,7 +173,7 @@ def _analyze_into_run(
 
     log.info(
         "Analyzing game %s with %s depth=%d multipv=%d",
-        game_id, engine.name, settings.analysis_depth, settings.analysis_multipv,
+        game_id, engine.name, depth, settings.analysis_multipv,
     )
 
     # Iterate through mainline nodes to get moves AND clock data
@@ -184,7 +191,7 @@ def _analyze_into_run(
 
         # --- Evaluate position BEFORE the move (mover's perspective) ---
         before_infos = engine.analyse(
-            board, depth=settings.analysis_depth, multipv=settings.analysis_multipv, game=engine_game
+            board, depth=depth, multipv=settings.analysis_multipv, game=engine_game
         )
         before_score = before_infos[0]["score"].relative
 
@@ -215,7 +222,7 @@ def _analyze_into_run(
         fen_after = board.fen()
 
         # --- Evaluate position AFTER the move (new mover's perspective) ---
-        after_infos = engine.analyse(board, depth=settings.analysis_depth, multipv=1, game=engine_game)
+        after_infos = engine.analyse(board, depth=depth, multipv=1, game=engine_game)
         after_score = after_infos[0]["score"].relative
 
         # Convert to original mover's perspective by negating
