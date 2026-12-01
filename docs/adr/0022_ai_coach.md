@@ -51,8 +51,9 @@ the model, in one job, so there is one queue wait, not two.
   (move played and win percentage lost) when there is one.
 - **Computed in the job, for both**: the opponent's threat (Stockfish on the position with the
   move passed to the other side, depth `COACH_THREAT_DEPTH` = 12, about a second), pieces left
-  hanging (attacked and undefended, or attacked by a cheaper piece) for both sides before and
-  after the move, and material balance before the move and at the end of each line.
+  hanging (attacked and undefended, or attacked by a cheaper piece; each named with its colour,
+  "black queen on e2") for both sides before and after the move, whether the mover was in
+  check, and material balance before the move and at the end of each line.
 - The facts are stored on the answer (`facts_json`) with `COACH_FACTS_VERSION`.
 
 ### 4. Grounding and validation
@@ -74,8 +75,8 @@ shown with a notice; if Ollama never answers, nothing is stored and the job is r
 
 ### 5. Latency: request and wait in place, never streamed
 - Asking stores the question and queues `coach_answer`. The answer is shown when the job is done;
-  the panel polls the conversation while a question is open (also in a hidden tab, at the 9c
-  slower rate) and shows an estimate from recent `coach_answer` durations (ADR 0020's formula).
+  the panel polls the conversation while a question is open (every 2 s, and every 15 s in a
+  hidden tab, `POLLING.COACH` and `COACH_HIDDEN`) and shows an estimate from recent `coach_answer` durations (ADR 0020's formula).
 - **No streaming.** Validation needs the whole answer before anyone sees it (AGENTS rule 5);
   streaming would show unvalidated text, and would need a push channel from the worker.
 - **Claim order** (amends ADR 0014): `coach_answer`, `review_game`, `generate_puzzles`,
