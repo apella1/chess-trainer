@@ -89,9 +89,19 @@ export const SAMPLE_REVIEW = {
 } as const;
 
 /** Privacy disclosure for the footer and the licenses page. Must stay true for the local app. */
+/**
+ * The one attribution text (ADR 0029): the landing footer, Settings → About, and /licenses all use
+ * it, so they cannot drift from each other or from THIRD_PARTY_NOTICES.md.
+ */
+export const ATTRIBUTION = {
+  license: "GNU GPL v3.0 or later",
+  engines: "Stockfish and python-chess",
+  data: "Opening names and supplementary puzzles come from Lichess (CC0); the master games are in the public domain.",
+} as const;
+
 export const PRIVACY = [
   "Your data stays on the computer that runs Chess Trainer: games, analysis, puzzles, and progress are stored in its local PostgreSQL database.",
-  "Games are imported from chess.com's public API for the usernames you enter. Nothing is sent to chess.com except those requests.",
+  "Games are imported from chess.com's public API for the usernames you enter, and from Lichess's public API for a Lichess account you link. Nothing is sent to either site except those requests.",
   "AI reviews are written by Ollama on the same computer. No game data goes to a cloud AI service.",
   "Passwords are stored only as BCrypt hashes. There are no analytics, ads, or third-party trackers.",
 ] as const;

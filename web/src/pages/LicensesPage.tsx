@@ -1,6 +1,6 @@
 import { useEffect } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { APP, LINKS, PRIVACY } from "@/lib/brand";
+import { APP, ATTRIBUTION, LINKS, PRIVACY } from "@/lib/brand";
 
 /**
  * Public licenses and privacy page (ADR 0019). Static: no API calls (AGENTS rule 15). The full,
@@ -95,8 +95,9 @@ export default function LicensesPage() {
 
       <section className="space-y-2 text-sm text-muted-foreground">
         <p>
-          Stockfish and python-chess are licensed under the GNU GPL v3.0. Their source code is available at the links
-          above; Stockfish is also available as the Debian source package <code>stockfish</code>.
+          {ATTRIBUTION.engines} are licensed under the {ATTRIBUTION.license}. Their source code is available at the
+          links above; Stockfish is also available as the Debian source package <code>stockfish</code>.{" "}
+          {ATTRIBUTION.data}
         </p>
       </section>
 

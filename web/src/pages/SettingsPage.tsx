@@ -11,7 +11,7 @@ import { symbolPieces } from "@/components/chess-pieces";
 import { useMe } from "@/hooks/usePlayer";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
-import { APP } from "@/lib/brand";
+import { APP, ATTRIBUTION } from "@/lib/brand";
 import { saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
 import { BOARD_THEMES, PIECE_STYLES, getBoardTheme } from "@/lib/theme";
@@ -202,8 +202,8 @@ export default function SettingsPage() {
       </p>
       <Section title="About">
         <p className="text-sm text-muted-foreground">
-          {APP.name} is free software under the GNU GPL v3.0 or later. It uses Stockfish and python-chess (GNU GPL
-          v3.0) and the Lichess opening dataset (CC0). Your data stays on this computer.
+          {APP.name} is free software under the {ATTRIBUTION.license}. It uses {ATTRIBUTION.engines}, both under
+          the {ATTRIBUTION.license}. {ATTRIBUTION.data} Your data stays on this computer.
         </p>
         <p className="mt-2 text-sm">
           <Link to="/licenses" className="text-primary underline-offset-2 hover:underline">

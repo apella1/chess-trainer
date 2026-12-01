@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { APP, LINKS } from "@/lib/brand";
+import { APP, LINKS, ATTRIBUTION } from "@/lib/brand";
 import { useSignedInHint } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 
@@ -59,7 +59,7 @@ function PublicFooter() {
           <p className="text-muted-foreground">
             Free software under the{" "}
             <a href={LINKS.license} className="underline underline-offset-2 hover:text-foreground">
-              GNU GPL v3.0 or later
+              {ATTRIBUTION.license}
             </a>
             .
           </p>
@@ -97,7 +97,7 @@ function PublicFooter() {
             <a href="https://github.com/niklasf/python-chess" className="underline underline-offset-2 hover:text-foreground">
               python-chess
             </a>
-            , both licensed under the GNU GPL v3.0. Opening names from the Lichess chess-openings dataset (CC0).{" "}
+            , both licensed under the {ATTRIBUTION.license}. {ATTRIBUTION.data}{" "}
             <Link to="/licenses" className="underline underline-offset-2 hover:text-foreground">
               All notices
             </Link>
