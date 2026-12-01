@@ -16,6 +16,8 @@ Docker images are built on your machine from the sources in this repository.
 | Stockfish NNUE networks (inside the package) | 17 | CC0-1.0 | https://tests.stockfishchess.org/nns |
 | python-chess (`chess`) | 1.11.2 | GPL-3.0-or-later | https://github.com/niklasf/python-chess |
 | Lichess chess-openings (`worker/src/worker/data/openings.json`) | commit `48a8c0e7` | CC0-1.0 | https://github.com/lichess-org/chess-openings |
+| Lichess puzzle database, 680-puzzle subset (`api/src/main/resources/content/lichess_puzzles.json`) | file of 2026-11-11 | CC0-1.0 | https://database.lichess.org/#puzzles |
+| Master game scores, 1851–1907 (`api/src/main/resources/content/master_games.pgn`) | 5 games | Public domain | The Wikipedia article named in each game's `Source` header (moves only) |
 
 Stockfish is GPL-3.0: its source is available from the official repository above and from the
 Debian archive (`apt-get source stockfish`). If you redistribute a built worker image, you must

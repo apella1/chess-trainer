@@ -15,6 +15,8 @@ const GROUPS: { title: string; rows: [string, string, string][] }[] = [
       ["Stockfish NNUE networks", "CC0-1.0", "https://tests.stockfishchess.org/nns"],
       ["python-chess", "GPL-3.0-or-later", "https://github.com/niklasf/python-chess"],
       ["Lichess chess-openings", "CC0-1.0", "https://github.com/lichess-org/chess-openings"],
+      ["Lichess puzzle database (supplementary puzzles)", "CC0-1.0", "https://database.lichess.org/#puzzles"],
+      ["Master game scores, 1851–1907", "Public domain", LINKS.notices],
       ["chess.js", "BSD-2-Clause", "https://github.com/jhlywa/chess.js"],
       ["react-chessboard", "MIT", "https://github.com/Clariity/react-chessboard"],
     ],

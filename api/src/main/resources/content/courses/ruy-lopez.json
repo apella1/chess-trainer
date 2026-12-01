@@ -1,0 +1,390 @@
+{
+  "id": "ruy-lopez",
+  "title": "The Ruy Lopez",
+  "level": "club",
+  "summary": "The Spanish Opening, 1.e4 e5 2.Nf3 Nc6 3.Bb5: its idea, the main line with the reason for each move, the popular variations, the traps, and the plans that follow.",
+  "license": "GPL-3.0-or-later (written for this project)",
+  "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",
+  "steps": [
+    {
+      "id": "idea",
+      "kind": "ideas",
+      "title": "The idea behind 3.Bb5",
+      "paragraphs": [
+        "After 1.e4 e5 2.Nf3 Nc6, White's third move 3.Bb5 is the Ruy Lopez, named after a sixteenth-century Spanish priest who wrote about it. The bishop attacks the knight on c6, the piece that defends the pawn on e5.",
+        "There is no threat yet: taking the knight and then the pawn does not win anything at once, as the traps step shows. The pressure builds slowly. Once White has castled and defended e4, the threat to e5 becomes real, and Black has to spend time on it.",
+        "3.Bb5 also develops a piece, clears the way for White to castle, and keeps the option of building a centre with c3 and d4 later."
+      ],
+      "lines": [
+        {
+          "id": "idea",
+          "name": "The Ruy Lopez",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "idea",
+          "after": 2,
+          "prompt": "White to play: develop the knight with an attack on e5.",
+          "fen": "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "sideToMove": "white",
+          "solutionUci": [
+            "g1f3"
+          ],
+          "solutionSan": "Nf3"
+        },
+        {
+          "id": "p2",
+          "line": "idea",
+          "after": 4,
+          "prompt": "White to play the move that makes it a Ruy Lopez.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1b5"
+          ],
+          "solutionSan": "Bb5"
+        }
+      ]
+    },
+    {
+      "id": "main-line",
+      "kind": "main_line",
+      "title": "The main line: the Closed Ruy Lopez",
+      "paragraphs": [
+        "3...a6, the Morphy Defence, is Black's most popular answer: it asks the bishop where it is going. 4.Ba4 keeps the pressure on c6; giving up the bishop at once is the Exchange Variation (next step).",
+        "4...Nf6 develops and attacks e4. White does not defend the pawn but castles with 5.O-O: taking on e4 opens lines while Black's king is still in the centre, and White wins the pawn back (the Open Variation, next step).",
+        "5...Be7 prepares to castle. Now 6.Re1 defends e4 with the rook, so White really threatens to take on c6 and then win the e5 pawn.",
+        "6...b5 7.Bb3 ends that threat, and the bishop now aims at f7. 7...d6 defends e5 a second time and opens the way for the bishop on c8.",
+        "8.c3 prepares d4 and gives the bishop a retreat square on c2. After 8...O-O, 9.h3 stops Black's bishop from coming to g4, where it would pin the knight on f3 and weaken White's hold on d4. This is the Closed Ruy Lopez: both sides have castled, and the game turns on plans (the last step)."
+      ],
+      "lines": [
+        {
+          "id": "closed",
+          "name": "Closed Ruy Lopez",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "closed",
+          "after": 6,
+          "prompt": "White to play: keep the bishop and keep the pressure on c6.",
+          "fen": "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b5a4"
+          ],
+          "solutionSan": "Ba4"
+        },
+        {
+          "id": "p2",
+          "line": "closed",
+          "after": 7,
+          "prompt": "Black to play: develop a piece and attack e4.",
+          "fen": "r1bqkbnr/1ppp1ppp/p1n5/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 1 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "g8f6"
+          ],
+          "solutionSan": "Nf6"
+        },
+        {
+          "id": "p3",
+          "line": "closed",
+          "after": 8,
+          "prompt": "White to play: leave e4 and get the king safe.",
+          "fen": "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 2 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "e1g1"
+          ],
+          "solutionSan": "O-O"
+        },
+        {
+          "id": "p4",
+          "line": "closed",
+          "after": 10,
+          "prompt": "White to play: defend e4 with a rook.",
+          "fen": "r1bqk2r/1pppbppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 4 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1e1"
+          ],
+          "solutionSan": "Re1"
+        },
+        {
+          "id": "p5",
+          "line": "closed",
+          "after": 12,
+          "prompt": "White to play: the bishop is attacked; keep it on the a2-g8 diagonal.",
+          "fen": "r1bqk2r/2ppbppp/p1n2n2/1p2p3/B3P3/5N2/PPPP1PPP/RNBQR1K1 w kq - 0 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "a4b3"
+          ],
+          "solutionSan": "Bb3"
+        },
+        {
+          "id": "p6",
+          "line": "closed",
+          "after": 14,
+          "prompt": "White to play: prepare d4 and give the bishop a way back.",
+          "fen": "r1bqk2r/2p1bppp/p1np1n2/1p2p3/4P3/1B3N2/PPPP1PPP/RNBQR1K1 w kq - 0 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c2c3"
+          ],
+          "solutionSan": "c3"
+        },
+        {
+          "id": "p7",
+          "line": "closed",
+          "after": 16,
+          "prompt": "White to play: keep Black's bishop off g4.",
+          "fen": "r1bq1rk1/2p1bppp/p1np1n2/1p2p3/4P3/1BP2N2/PP1P1PPP/RNBQR1K1 w - - 1 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "h2h3"
+          ],
+          "solutionSan": "h3"
+        }
+      ]
+    },
+    {
+      "id": "variations",
+      "kind": "variations",
+      "title": "Popular variations",
+      "paragraphs": [
+        "The Berlin Defence, 3...Nf6, attacks e4 at once. After 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8 the queens are gone: Black has the two bishops but cannot castle, and White has an extra pawn on the kingside for the endgame. It is solid and hard to beat, which is why strong players choose it.",
+        "The Exchange Variation, 4.Bxc6 dxc6, gives up the bishop for the knight. White gets the healthier pawns for an endgame; Black gets the two bishops. After 5.O-O Black often defends e5 with 5...f6, and White opens the centre with 6.d4.",
+        "The Open Variation, 5...Nxe4, takes the pawn. White does not take it back at once: 6.d4 b5 7.Bb3 d5 8.dxe5 Be6, and Black has active pieces in exchange for a loose centre."
+      ],
+      "lines": [
+        {
+          "id": "berlin",
+          "name": "Berlin Defence",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.d4 Nd6 6.Bxc6 dxc6 7.dxe5 Nf5 8.Qxd8+ Kxd8"
+        },
+        {
+          "id": "exchange",
+          "name": "Exchange Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.O-O f6 6.d4"
+        },
+        {
+          "id": "open",
+          "name": "Open Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Nxe4 6.d4 b5 7.Bb3 d5 8.dxe5 Be6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "berlin",
+          "after": 6,
+          "prompt": "White to play the usual answer to the Berlin Defence.",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "e1g1"
+          ],
+          "solutionSan": "O-O"
+        },
+        {
+          "id": "p2",
+          "line": "exchange",
+          "after": 6,
+          "prompt": "White to play the Exchange Variation.",
+          "fen": "r1bqkbnr/1ppp1ppp/p1n5/1B2p3/4P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b5c6"
+          ],
+          "solutionSan": "Bxc6"
+        },
+        {
+          "id": "p3",
+          "line": "open",
+          "after": 9,
+          "prompt": "Black to play the Open Variation.",
+          "fen": "r1bqkb1r/1ppp1ppp/p1n2n2/4p3/B3P3/5N2/PPPP1PPP/RNBQ1RK1 b kq - 3 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f6e4"
+          ],
+          "solutionSan": "Nxe4"
+        },
+        {
+          "id": "p4",
+          "line": "open",
+          "after": 10,
+          "prompt": "White to play: strike in the centre instead of taking the pawn back.",
+          "fen": "r1bqkb1r/1ppp1ppp/p1n5/4p3/B3n3/5N2/PPPP1PPP/RNBQ1RK1 w kq - 0 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d4"
+          ],
+          "solutionSan": "d4"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "kind": "traps",
+      "title": "Common mistakes and traps",
+      "paragraphs": [
+        "Noah's Ark Trap. After 4...d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4, taking back with 8.Qxd4? is a mistake: 8...c5 and the bishop on b3 is shut in by Black's pawns. 9.Qd5 Be6 10.Qc6+ Bd7 11.Qd5 c4, and the bishop is lost. Before you win a pawn back with the queen, check whether a pawn can trap one of your pieces.",
+        "The pawn grab in the Exchange Variation. After 4.Bxc6 dxc6 the pawn on e5 looks free, but 5.Nxe5?! Qd4 attacks the knight and the pawn on e4 at once. After 6.Nf3 Qxe4+ 7.Qe2 Black has the pawn back and the better game.",
+        "The Mortimer Trap. Against 3...Nf6 4.d3, the move 4...Ne7 looks like a waste of time, but it sets a trap: 5.Nxe5? c6 attacks the bishop, and after 6.Ba4 Qa5+ the queen checks the king and attacks the knight on e5, winning it."
+      ],
+      "lines": [
+        {
+          "id": "noah",
+          "name": "Noah's Ark Trap",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 d6 5.d4 b5 6.Bb3 Nxd4 7.Nxd4 exd4 8.Qxd4? c5 9.Qd5 Be6 10.Qc6+ Bd7 11.Qd5 c4"
+        },
+        {
+          "id": "grab",
+          "name": "Exchange Variation pawn grab",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Bxc6 dxc6 5.Nxe5?! Qd4 6.Nf3 Qxe4+ 7.Qe2"
+        },
+        {
+          "id": "mortimer",
+          "name": "Mortimer Trap",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.d3 Ne7 5.Nxe5? c6 6.Ba4 Qa5+"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "noah",
+          "after": 15,
+          "prompt": "Black to play and trap the bishop.",
+          "fen": "r1bqkbnr/2p2ppp/p2p4/1p6/3QP3/1B6/PPP2PPP/RNB1K2R b KQkq - 0 8",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c7c5"
+          ],
+          "solutionSan": "c5"
+        },
+        {
+          "id": "p2",
+          "line": "grab",
+          "after": 9,
+          "prompt": "Black to play: win the pawn back with a double attack.",
+          "fen": "r1bqkbnr/1pp2ppp/p1p5/4N3/4P3/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8d4"
+          ],
+          "solutionSan": "Qd4"
+        },
+        {
+          "id": "p3",
+          "line": "mortimer",
+          "after": 9,
+          "prompt": "Black to play: spring the trap by attacking the bishop.",
+          "fen": "r1bqkb1r/ppppnppp/5n2/1B2N3/4P3/3P4/PPP2PPP/RNBQK2R b KQkq - 0 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c7c6"
+          ],
+          "solutionSan": "c6"
+        },
+        {
+          "id": "p4",
+          "line": "mortimer",
+          "after": 11,
+          "prompt": "Black to play and win the knight.",
+          "fen": "r1bqkb1r/pp1pnppp/2p2n2/4N3/B3P3/3P4/PPP2PPP/RNBQK2R b KQkq - 1 6",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8a5"
+          ],
+          "solutionSan": "Qa5+"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "kind": "plans",
+      "title": "Plans in the Closed Ruy Lopez",
+      "paragraphs": [
+        "After 9.h3 both sides have developed, and the game is about plans. White wants to play d4, then bring the knight from b1 to d2, f1, and g3, towards Black's king. Black picks one of three plans.",
+        "The Chigorin: 9...Na5 chases the bishop. 10.Bc2 keeps it on the diagonal that points at Black's king, and after 10...c5 11.d4 Qc7 12.Nbd2 Black has space on the queenside and White in the centre.",
+        "The Zaitsev: 9...Bb7 puts the bishop on the long diagonal against e4. After 10.d4 Re8 11.Nbd2 Bf8 Black keeps up the pressure on e4.",
+        "The Breyer: 9...Nb8 looks like a step back, but after 10.d4 Nbd7 the knight defends e5 and frees the c-pawn to advance."
+      ],
+      "lines": [
+        {
+          "id": "chigorin",
+          "name": "Chigorin Defence",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Na5 10.Bc2 c5 11.d4 Qc7 12.Nbd2"
+        },
+        {
+          "id": "zaitsev",
+          "name": "Zaitsev Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Bb7 10.d4 Re8 11.Nbd2 Bf8"
+        },
+        {
+          "id": "breyer",
+          "name": "Breyer Defence",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bb5 a6 4.Ba4 Nf6 5.O-O Be7 6.Re1 b5 7.Bb3 d6 8.c3 O-O 9.h3 Nb8 10.d4 Nbd7"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "chigorin",
+          "after": 18,
+          "prompt": "White to play: keep the bishop on a diagonal towards Black's king.",
+          "fen": "r1bq1rk1/2p1bppp/p2p1n2/np2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 w - - 1 10",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b3c2"
+          ],
+          "solutionSan": "Bc2"
+        },
+        {
+          "id": "p2",
+          "line": "chigorin",
+          "after": 20,
+          "prompt": "White to play: claim the centre.",
+          "fen": "r1bq1rk1/4bppp/p2p1n2/npp1p3/4P3/2P2N1P/PPBP1PP1/RNBQR1K1 w - - 0 11",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d4"
+          ],
+          "solutionSan": "d4"
+        },
+        {
+          "id": "p3",
+          "line": "zaitsev",
+          "after": 18,
+          "prompt": "White to play: build the centre.",
+          "fen": "r2q1rk1/1bp1bppp/p1np1n2/1p2p3/4P3/1BP2N1P/PP1P1PP1/RNBQR1K1 w - - 1 10",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d4"
+          ],
+          "solutionSan": "d4"
+        },
+        {
+          "id": "p4",
+          "line": "breyer",
+          "after": 19,
+          "prompt": "Black to play: bring the knight back into the game.",
+          "fen": "rnbq1rk1/2p1bppp/p2p1n2/1p2p3/3PP3/1BP2N1P/PP3PP1/RNBQR1K1 b - - 0 10",
+          "sideToMove": "black",
+          "solutionUci": [
+            "b8d7"
+          ],
+          "solutionSan": "Nbd7"
+        }
+      ]
+    }
+  ]
+}

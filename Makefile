@@ -59,7 +59,9 @@ test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 
 test-worker: ## Worker tests (pytest) on Python 3.12 with Stockfish
 	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
-	docker run --rm -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures $(WORKER_TEST_IMAGE) pytest -q
+	docker run --rm -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures \
+		-v "$(CURDIR)/api/src/main/resources/content:/content:ro" -e CONTENT_DIR=/content \
+		$(WORKER_TEST_IMAGE) pytest -q
 
 TEST_DB_NET = chess-trainer-test-db
 TEST_DB_CONTAINER = chess-trainer-test-db-postgres
