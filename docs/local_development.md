@@ -54,7 +54,7 @@ Open http://localhost:5176. The Status page should show all services green withi
 | `make logs`         | `docker compose logs -f`                                              |
 | `make ps`           | `docker compose ps`                                                   |
 | `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web`, `test-scripts` |
-| `make test-scripts` | Shell script tests (`scripts/test_backup_loop.sh`) in the `postgres:16` image |
+| `make test-scripts` | Shell script tests in the `postgres:16` image: scheduled backups (`scripts/test_backup_loop.sh`) and that every declared dependency is in `THIRD_PARTY_NOTICES.md` (`scripts/test_check_notices.sh`, ADR 0029) |
 | `make test-worker-db` | Worker DB tests against a throwaway Postgres on tmpfs (never the live database) |
 | `make lint`         | All linters in containers: `lint-api`, `lint-worker`, `lint-web`      |
 | `make test-local`   | All tests with host toolchains (needs JDK 25, uv, pnpm)               |

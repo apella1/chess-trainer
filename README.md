@@ -281,4 +281,6 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 Chess Trainer is free software under the GNU General Public License v3.0 or later
 ([`LICENSE`](LICENSE)). It uses Stockfish and python-chess (both GPL-3.0) and the Lichess opening
 dataset (CC0). Every bundled component and its license is listed in
-[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); the app shows the same at `/licenses`.
+[`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md); the app shows the same at `/licenses`. Every
+image carries both files in `/usr/share/doc/chess-trainer/`. Before distributing an image, follow
+[docs/distribution.md](docs/distribution.md).

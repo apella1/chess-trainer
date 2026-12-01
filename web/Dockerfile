@@ -5,6 +5,12 @@
 # We use it rather than creating a new one to keep the image minimal.
 FROM node:22-slim
 
+# The project's licence and third-party notices travel with the image (ADR 0029). `repo` is the
+# repository root, a named build context (Compose additional_contexts, Makefile --build-context).
+COPY --from=repo LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/chess-trainer/
+LABEL org.opencontainers.image.title="chess-trainer-web" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
 # Install pnpm as root before switching users
 RUN npm install -g pnpm@10.28.2
 

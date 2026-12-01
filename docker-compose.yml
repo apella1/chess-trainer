@@ -20,7 +20,10 @@ services:
     restart: unless-stopped
 
   api:
-    build: ./api
+    build:
+      context: ./api
+      additional_contexts:
+        repo: .   # LICENSE and notices into the image (ADR 0029)
     networks:
       - chess_trainer_net
     ports:
@@ -49,6 +52,8 @@ services:
     build:
       context: ./worker
       target: runtime
+      additional_contexts:
+        repo: .
     networks:
       - chess_trainer_net
     # Maps host.docker.internal to the host's gateway IP so the worker
@@ -98,7 +103,10 @@ services:
     restart: unless-stopped
 
   web:
-    build: ./web
+    build:
+      context: ./web
+      additional_contexts:
+        repo: .
     networks:
       - chess_trainer_net
     ports:

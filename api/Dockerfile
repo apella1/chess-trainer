@@ -17,6 +17,12 @@ RUN ./gradlew bootJar --no-daemon -x test
 # Runtime stage
 FROM eclipse-temurin:25-jre
 
+# The project's licence and third-party notices travel with the image (ADR 0029). `repo` is the
+# repository root, a named build context (Compose additional_contexts, Makefile --build-context).
+COPY --from=repo LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/chess-trainer/
+LABEL org.opencontainers.image.title="chess-trainer-api" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
 # Create a dedicated non-root user and group.
 # Using a fixed UID/GID (1001) makes the identity stable across rebuilds
 # and avoids accidental overlap with host UIDs in bind-mount scenarios.

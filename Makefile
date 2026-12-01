@@ -58,7 +58,7 @@ test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 	$(GRADLE_RUN) test --rerun
 
 test-worker: ## Worker tests (pytest) on Python 3.12 with Stockfish
-	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	docker build -q --build-context repo=. --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
 	docker run --rm -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures \
 		-v "$(CURDIR)/api/src/main/resources/content:/content:ro" -e CONTENT_DIR=/content \
 		$(WORKER_TEST_IMAGE) pytest -q
@@ -67,7 +67,7 @@ TEST_DB_NET = chess-trainer-test-db
 TEST_DB_CONTAINER = chess-trainer-test-db-postgres
 
 test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres on tmpfs
-	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	docker build -q --build-context repo=. --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
 	@docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1 || true
 	@docker network rm $(TEST_DB_NET) >/dev/null 2>&1 || true
 	docker network create $(TEST_DB_NET) >/dev/null
@@ -81,11 +81,12 @@ test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres o
 		docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1; docker network rm $(TEST_DB_NET) >/dev/null 2>&1; \
 		exit $$status
 
-test-scripts: ## Shell script tests (scheduled backups, ADR 0027) in the postgres:16 image
+test-scripts: ## Shell script tests (scheduled backups ADR 0027, notices ADR 0029) in the postgres:16 image
 	docker run --rm -v "$(CURDIR)/scripts:/scripts:ro" postgres:16 sh /scripts/test_backup_loop.sh
+	docker run --rm -v "$(CURDIR):/repo:ro" postgres:16 sh /repo/scripts/test_check_notices.sh /repo
 
 test-web: ## Web tests (Vitest)
-	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null
+	docker build -q --build-context repo=. -t $(WEB_CHECK_IMAGE) web >/dev/null
 	docker run --rm $(WEB_CHECK_IMAGE) pnpm test
 
 lint: lint-api lint-worker lint-web ## Run all linters in containers (ktlint, ruff, eslint + tsc)
@@ -94,11 +95,11 @@ lint-api: ## ktlint
 	$(GRADLE_RUN) ktlintCheck
 
 lint-worker: ## ruff
-	docker build -q --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
+	docker build -q --build-context repo=. --target test -t $(WORKER_TEST_IMAGE) worker >/dev/null
 	docker run --rm $(WORKER_TEST_IMAGE) ruff check src tests
 
 lint-web: ## eslint + TypeScript type check
-	docker build -q -t $(WEB_CHECK_IMAGE) web >/dev/null
+	docker build -q --build-context repo=. -t $(WEB_CHECK_IMAGE) web >/dev/null
 	docker run --rm $(WEB_CHECK_IMAGE) sh -c "pnpm lint && pnpm typecheck"
 
 # ---------------------------------------------------------------------------

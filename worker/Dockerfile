@@ -45,6 +45,12 @@ CMD ["pytest", "-q"]
 
 FROM base AS runtime
 
+# The project's licence and third-party notices travel with the image (ADR 0029). `repo` is the
+# repository root, a named build context (Compose additional_contexts, Makefile --build-context).
+COPY --from=repo LICENSE THIRD_PARTY_NOTICES.md /usr/share/doc/chess-trainer/
+LABEL org.opencontainers.image.title="chess-trainer-worker" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
 # Dedicated non-root user; fixed UID/GID 1001 for consistency across rebuilds.
 RUN groupadd --gid 1001 workergroup && \
     useradd --uid 1001 --gid workergroup --shell /bin/false --no-create-home worker

@@ -6,7 +6,9 @@ were checked on 2026-11-30 from each package's own metadata and license files; t
 ADR 0019. Full license texts ship with each package and are available at the linked sources.
 
 The app runs locally: no component below is distributed as a hosted service by this project.
-Docker images are built on your machine from the sources in this repository.
+Docker images are built on your machine from the sources in this repository; each one carries this
+file and `LICENSE` in `/usr/share/doc/chess-trainer/`. Before pushing or handing over an image,
+follow [docs/distribution.md](docs/distribution.md) (ADR 0029).
 
 ## Chess engine and chess logic (worker image)
 
@@ -82,3 +84,31 @@ These are not bundled in this repository's images; Docker or your system provide
 | Ollama (on the host) | MIT | https://github.com/ollama/ollama |
 | LLM weights you pull into Ollama (default `qwen3:8b`) | the model's own license (Qwen3: Apache-2.0) | https://ollama.com/library |
 | Optional Maia weights and lc0 (ADR 0012, off by default) | GPL-3.0 | https://github.com/CSSLab/maia-chess, https://github.com/LeelaChessZero/lc0 |
+
+## Declared dependencies
+
+Each package declared in a manifest, by its package name, and the row above that covers it.
+`make test` (`scripts/check_notices.sh`, ADR 0029) fails when a declared package is missing here.
+
+| Manifest | Package | Covered by |
+|---|---|---|
+| `web/package.json` | `react`, `react-dom` | React, React DOM |
+| `web/package.json` | `react-router-dom` | React Router |
+| `web/package.json` | `@tanstack/react-query` | TanStack Query |
+| `web/package.json` | `@reduxjs/toolkit`, `react-redux` | Redux Toolkit, React Redux |
+| `web/package.json` | `chess.js` | chess.js |
+| `web/package.json` | `react-chessboard` | react-chessboard |
+| `web/package.json` | `recharts` | Recharts |
+| `web/package.json` | `tailwindcss`, `@tailwindcss/vite` | Tailwind CSS |
+| `web/package.json` | `lucide-react` | Lucide icons |
+| `web/package.json` | `clsx`, `tailwind-merge` | clsx, tailwind-merge |
+| `web/package.json` | `class-variance-authority` | class-variance-authority |
+| `worker/pyproject.toml` | `chess` | python-chess |
+| `worker/pyproject.toml` | `psycopg` | psycopg |
+| `worker/pyproject.toml` | `pydantic`, `pydantic-settings` | pydantic |
+| `worker/pyproject.toml` | `httpx` | httpx |
+| `api/build.gradle.kts` | `org.springframework.boot:spring-boot-starter-actuator`, `org.springframework.boot:spring-boot-starter-data-jpa`, `org.springframework.boot:spring-boot-starter-flyway`, `org.springframework.boot:spring-boot-starter-security`, `org.springframework.boot:spring-boot-starter-session-jdbc`, `org.springframework.boot:spring-boot-starter-validation`, `org.springframework.boot:spring-boot-starter-webmvc` | Spring Boot, Spring Framework, Spring Security, Spring Session JDBC, Hibernate ORM, Flyway |
+| `api/build.gradle.kts` | `org.flywaydb:flyway-database-postgresql` | Flyway |
+| `api/build.gradle.kts` | `org.jetbrains.kotlin:kotlin-reflect` | Kotlin standard library and reflect |
+| `api/build.gradle.kts` | `tools.jackson.module:jackson-module-kotlin` | Jackson |
+| `api/build.gradle.kts` | `org.postgresql:postgresql` | PostgreSQL JDBC driver |
