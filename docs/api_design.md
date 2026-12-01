@@ -318,6 +318,19 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   each game's current analysis run (`games.current_run_id`). A game counts as analyzed when it has
   a current run.
 
+### Opening explorer (ADR 0030)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/explorer` | none | `{ bandMin, bandMax, classifierVersion, gameSides, otherSourceGames, minGames, minRepeats, openingPlies, families: [{ name, gameSides, moves, mistakes, mistakesPer100, variations: [{ name, gameSides, moves, mistakes, mistakesPer100 }], commonMistakes: [{ fen, ply, san, uci, bestUci, times, reached, avgWinPctLoss, exampleGameId }] }] }` |
+
+- Counts only opening moves (plies ≤ `openingPlies`) whose mover was rated `bandMin` to
+  `bandMax - 1` at the time, in the analyzed chess.com games of the account's own and followed
+  players, current runs of the newest numeric classifier version. A game shared by two linked
+  players counts once. A mistake is an engine `mistake` or `blunder`.
+- Families (opening name before `:`) and variations need `minGames` game-sides; a common mistake
+  needs `minRepeats`. `bandMax` is exclusive. `401` without a session.
+
 ### Export (ADR 0027)
 
 | Method | Path | Params | Response |
@@ -427,6 +440,7 @@ puzzles/   puzzles and attempts
 practice/  Leitner schedule and practice sessions
 reviews/   review read and regenerate, review requests (ADR 0020)
 onboarding/ welcome wizard progress and completion (ADR 0021)
+explorer/  the rating-band opening explorer (ADR 0030)
 export/    the account's data export as a streamed zip (ADR 0027)
 progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
 stats/     weakness and trend queries (JdbcTemplate)
