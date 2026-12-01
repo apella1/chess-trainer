@@ -44,10 +44,10 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | 2.2 | AI conversations about puzzles, practice positions, and reviews, persisted per puzzle and per game | Feature | Medium | XL | 9c | 10b | Done |
 | 2.3 | Analysis integrated into the game view; explanations of why (threats, ideas, why alternatives fail) | Feature | Medium | XL | 10b's grounding | 10b | Done |
 | 2.4 | Remove the header's "Analyzing" and "failed" indicators; show review-request status instead | Improvement | Low | S | 2.1 | 9c | Done (9c) |
-| 3.1 | Training ground beyond your own games: master games, openings, themes, structured lessons | Feature | Medium | XL | 10b | 10c | Pending |
-| 3.2 | Progressive, resumable opening courses (for example the Ruy Lopez) | Feature | Medium | L | 3.1 | 10c | Pending |
+| 3.1 | Training ground beyond your own games: master games, openings, themes, structured lessons | Feature | Medium | XL | 10b | 10c | Done |
+| 3.2 | Progressive, resumable opening courses (for example the Ruy Lopez) | Feature | Medium | L | 3.1 | 10c | Done |
 | 3.3 | Recommendations from your games, recurring mistakes, and followed players' games | Feature | Medium | L | 3.1, Phase 11 baselines | 11 | Pending |
-| 3.4 | More training themes, ordered by mastery level, with a progression path | Feature | Medium | L | 3.1 | 10c | Pending |
+| 3.4 | More training themes, ordered by mastery level, with a progression path | Feature | Medium | L | 3.1 | 10c | Done |
 | 4 | Consistency across views (AI patterns, navigation, CTAs, loading states, modals, persisted history) | Cross-cutting | Medium | — | — | All units | Ongoing |
 
 ### Additional findings (found while triaging, 2026-11-30)
@@ -58,7 +58,7 @@ defect or missing capability; **low** = polish. Complexity: **S** (hours), **M**
 | A2 | 1.1's cause: the app's logo links to `/`, the public landing page, which looks signed out (before Phase 9 it offered only "Create an account" and "Sign in"). The session itself is intact. `/login` and `/register` also show their forms to a signed-in browser. | High | S7 | Done (S7) |
 | A3 | No shared button or dialog components: 8 different primary-button class strings in 14 files. Radix is in the BOM but not installed (`frontend.md`). | Medium | S7 | Done (S7) |
 | A4 | The eval chart legend ("White winning ←, → Black winning") points the wrong way (Phase 9 follow-up). | Low | S7 | Done (S7) |
-| A5 | Puzzles whose source move is no longer an error under classifier `6`/`7` are still served (Phase 8b follow-up). Retiring them must be versioned (AGENTS rule 11). | Medium | 10c | Pending |
+| A5 | Puzzles whose source move is no longer an error under classifier `6`/`7` are still served (Phase 8b follow-up). Retiring them must be versioned (AGENTS rule 11). | Medium | 10c | Done (ADR 0025) |
 | A6 | Review polling stops while the tab is hidden (ADR 0014). That conflicts with "keep running in the background and notify" (2.1). | Medium | 9c | Done (9c) |
 | A7 | ↑/↓ scroll the page by default. 1.2 must not steal them while the user is typing or scrolling a list; the handler must be scoped. | Low | S7 | Done (S7) |
 | A8 | The landing page's sample replay has no keyboard navigation (same pattern as 1.2). | Low | S7 | Done (S7) |
@@ -78,14 +78,29 @@ inventory rows above and add a history entry below for every change in status.
 | 9c | Done (2026-12-01) | — |
 | 10 | Done (2026-12-01) | — |
 | 10b | Done (2026-12-01) | — |
-| 10c | Pending (next) | Owner decisions on content sources |
-| 11 | Pending | 10c |
+| 10c | Done (2026-12-01) | — |
+| 11 | Pending (next) | — |
 
 ## 4. Implementation history
 
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-01 — Phase 10c done** (`65b686a` ADRs, `0c6c36b` V20, `823c82b` stale puzzles,
+  `1e4ca69` content, `0f6d4e5` coach facts, `9c62652` API, `3f10238` web; ADR 0024 and ADR 0025
+  decided under the owner's delegation).
+  - 3.1, 3.2: Training section (`/training`) with Openings, Themes, and Master games and today's
+    suggestion (also on Sessions). The Ruy Lopez course has 5 steps and 21 practice positions;
+    every line and position is checked with python-chess and Stockfish (main-line moves are not
+    errors at the club threshold; moves marked `?` are). Five public-domain master games
+    (1851–1907) open in the game view with player names, source, and license, and the coach.
+  - 3.4: 17 themes over three levels with mastery (8 of the last 10) and learn next, practised on
+    680 Lichess puzzles (CC0, 40 per theme, file of 2026-11-11, checksum recorded), labelled
+    supplementary and kept out of own training, statistics, and the schedule.
+  - A5: stale own puzzles are retired (`active = false`, time, classifier version), never deleted;
+    1 live puzzle qualifies.
+  - Positional themes (outposts, weak squares, pawn structures) are not included: no Lichess tag
+    covers them (follow-up).
 - **2026-12-01 — Phase 10b done** (`0a6d6f5` ADRs, `601c376` V19, `61a045d` worker, `657ac61`
   API and puzzle board, `5d22fc0` and `11fe4b2` web, `172aa20` facts fix, `66f773e` test fix;
   ADR 0022 and ADR 0023 decided under the owner's delegation).
@@ -157,6 +172,7 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| 10c | Worker: 8 content tests (course lines and positions legal and matching their FEN, text moves in the step's lines, engine check of main lines and marked mistakes, Lichess subset legality and solutions), 2 retire DB tests, classifier-upgrade retire test, coach `players_move` test. API: 5 training integration tests (import with source/license and idempotent, course resume per account, themes level/mastery/learn next, bundled puzzles excluded from own training and schedule, master games readable and not reviewable) and a claim test (library player not followed). Web: `parseLine`, TrainingPage 4, CoursePage 4, ThemePracticePage 2, master-game view 1, nav. `make test` (API, worker 267 + 50 DB, web 135) and `make lint` pass. Cold clean-clone stack: V20, import counts, course step completed and resumed, themes, Lichess labels, `/api/puzzles/next` 204, master game 404 review, 0 schedule rows; SPA routes served. Live: backup, V20, import, counts intact. | Pages were not checked in a browser (component tests and API flow only). The live stale puzzle is retired on its game's next puzzle generation, not yet observed. Live master games analyze behind a 38,942-job backlog (1 of 5 done after about 3 minutes). |
 | 10b | Worker: 23 coach tests (lines, material, hanging pieces, facts for a move and a puzzle, 10 validation cases, retry then flag, outage stores nothing, one answer per job, skip when answered; threat search against Stockfish) and 6 DB tests (move and puzzle context, one answer per question, history window, one context per thread, coach answers claimed first). API: 8 coach integration tests (empty thread, one job per question and 409 while open, answered and flagged, failed then ask again, 409/400 refusals, isolation 404, puzzle only after an attempt, `pvUci`) and 2 puzzle tests (server judging ignores the client; hint square and gated solution). Web: 5 CoachPanel, 5 new PuzzleBoard (server verdict, promotion UCI, practice replay, coach after the attempt, move taken back on error), 7 game view. `make test` (API 94, worker 257 + 48 DB, web 122) and `make lint` pass. Live model probe (`qwen3:8b`): 4 of 4 answers valid, 2–12 s. Browser, cold clean-clone stack with the local model: guide, SAN best move and line, show best move, coach answer (ok), persistence, session panel, isolation 404, no console errors in one run; hint square, no early solution, server verdict with solution, Train coach answer in another run of the same commit (the fixture games yield one puzzle, which the first run's session used). | Flagged answers were not produced live (covered by unit tests). Answer reasoning is not checked beyond moves and numbers. Hidden-tab polling of the coach is not exercised in the browser. |
 | 10 | API: 6 onboarding integration tests (onboarded flag and idempotent completion, NO_GAMES, ANALYZING with progress and estimate, READY preferring a game with a puzzle, current-run and owner filters, isolation) and a sync test (newest game gets the first pass; a later sync none). Worker: first-pass depth reaches the engine, full depth otherwise, first pass never replaces an analysis, supersede requeues puzzles, re-analysis keeps the game done (unit); claim priority, fair share among first passes, reviews still first, failed re-analysis keeps `done`, requeue once (DB). Web: 12 wizard and gate tests, plus registration when chess.com is unreachable. `make test` (API, worker 234 + 42 DB, web 105) and `make lint` pass. Browser, cold clean-clone stack with the local model: 14 checks. | The chess.com fetch on a real first sync was not exercised in the browser (pre-seeded games; covered by the API test with a mocked client). The estimate under a busy queue (another player's review or puzzles ahead) is not modelled. |
 | 9c | API: 8 new integration tests (recorded request and estimate, same open request, derived status for ready/flagged/failed/writing, done-without-review is failed, estimate from history, seen and tenant isolation, shared job across accounts, regenerate replaces the open request). Worker: revisions, retried job writes once (DB), retry skips the LLM (unit), fixture puzzle (engine). Web: panel states, bell, pill, bridge request. `make test` (API, worker 227 + 37 DB, web 92) and `make lint` pass. Browser, cold clean-clone stack with the local model: 17 checks (no request on load, estimate, one request, header follows it, bell after 21 s, opening clears it, review shown, regenerate keeps the review and announces the new one, fixture puzzle on Train, no console errors). | Hidden-tab polling is not exercised by a test (the interval choice is; the browser check left the page rather than hiding the tab). Flagged reviews were not produced live, so FLAGGED is covered by API and unit tests only. |

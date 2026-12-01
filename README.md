@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach) are done. Next is Phase 10c (the training ground); see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), and Phase 10c (the training ground) are done. Next is Phase 11 (the evidence-based improvement loop); see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -225,6 +225,22 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    **Practice it again**, which is not recorded.
 5. The answers are kept with what they were checked against:
    `SELECT role, validation_status, prompt_version, facts_json->>'best_move' FROM coach_messages ORDER BY created_at;`
+
+### Phase 10c
+1. Open **Training** (sidebar, or `g` then `l`). **Openings → The Ruy Lopez → Start the course.** Read the
+   step, step through its lines on the board (a `?` marks a mistake), and solve its practice
+   positions. When the last one is solved, **Next step** opens step 2.
+2. Leave and come back (or open **Sessions**): **Today in Training** offers **Continue where you
+   left off** at step 2.
+3. **Themes** lists themes by level with their mastery; one is marked **Learn next**. Practise it:
+   each puzzle is labelled as supplementary, from the Lichess puzzle database (CC0), with its
+   rating and source. Your Train page, daily queue, and weaknesses do not change.
+4. **Master games → Replay with the coach**: the Opera Game (Morphy, 1858) opens in the game view
+   with the engine's view of each move and the coach; it has no review, and its source and license
+   are shown. (Master games are analyzed in the background after the first start.)
+5. Sources and retirements are recorded:
+   `SELECT source, license, count(*) FROM puzzles GROUP BY 1, 2;` and
+   `SELECT count(*) FROM puzzles WHERE retired_at IS NOT NULL;`
 
 ## License
 

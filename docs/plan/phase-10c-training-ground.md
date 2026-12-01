@@ -3,7 +3,7 @@
 **Goal:** a player can study beyond their own games: progressive opening courses, tactical and
 positional themes by level, and master games, with progress that is kept and resumed daily.
 **Depends on:** Phase 10b (the coach explains lessons).
-**Status:** planned. Inventory items 3.1, 3.2, 3.4, and A5 in [`improvement_plan.md`](../improvement_plan.md).
+**Status:** Done (2026-12-01). Decisions: [ADR 0024](../adr/0024_training_ground_content_and_progress.md), [ADR 0025](../adr/0025_retiring_stale_puzzles.md). Inventory items 3.1, 3.2, 3.4, and A5 in [`improvement_plan.md`](../improvement_plan.md).
 Absorbs Phase 12a (Lichess puzzle supplement).
 
 ## Deliverables
@@ -36,8 +36,21 @@ Absorbs Phase 12a (Lichess puzzle supplement).
 - Mastery model: what completion means for a step and a theme.
 
 ## Contract changes
-- Tables for courses, steps, themes, and per-user progress (additive migrations, `data_model.md`).
-- Endpoints for the catalogue and progress (`api_design.md`); import scripts in `scripts/`.
+- As built (ADR 0024): no content or progress tables. Content is files in
+  `api/src/main/resources/content/`; progress is derived from `puzzle_attempts`. V20 adds
+  `users.kind`, `games.license`, and `puzzles.external_id`, `source_url`, `license`, `rating`,
+  `retired_at`, `retired_classifier_version` (`data_model.md`).
+- Endpoints `GET /api/training/today`, `/courses`, `/courses/{id}`, `/themes`,
+  `/themes/{id}/puzzles`, `/master-games`; `PuzzleDto` gains `rating`, `sourceUrl`, `license`;
+  `GameDetailDto` gains `master` (`api_design.md`). Scripts `scripts/compile_courses.sh` and
+  `scripts/import_lichess_puzzles.sh`.
+
+## Deviations from the plan
+- **Positional themes** (outposts, weak squares, pawn structures) are not in the catalogue: the
+  Lichess puzzle tags have no such themes, and tactics puzzles cannot test them. The catalogue has
+  17 themes over three levels, including rook and pawn endgames. Follow-up for a later phase.
+- **The coach in course steps** answers on the practice positions (after the attempt, like every
+  puzzle); the line viewer itself has no coach panel.
 
 ## Tests
 - Import: the puzzle subset and master games load idempotently with their recorded source.
@@ -50,8 +63,23 @@ Absorbs Phase 12a (Lichess puzzle supplement).
 3. Open Themes, pick a theme at your level, and practise supplementary puzzles.
 
 ## Acceptance checks
-- [ ] A course step can be completed and is resumed later at the next step.
-- [ ] Themes show a level and a "learn next" order.
-- [ ] Every imported item records its source and license.
-- [ ] Supplementary puzzles are labelled and excluded from weakness statistics.
-- [ ] Retired puzzles keep their rows and record the classifier version that retired them.
+- [x] A course step can be completed and is resumed later at the next step. *API test
+  `a completed course step is resumed at the next step, per account`; web `CoursePage.test`;
+  clean-clone stack: two solved positions → step 1 complete, `currentStepId` and today's
+  suggestion move to `main-line` (step 2 of 5); a second account starts at step 1.*
+- [x] Themes show a level and a "learn next" order. *API test `themes have a level and a
+  learn-next order…` (9 of 10 solved → mastered, learn next moves on); web `TrainingPage.test`;
+  clean-clone stack: levels beginner, club, intermediate; learn next `hanging-piece`.*
+- [x] Every imported item records its source and license. *API test `every bundled item is
+  imported once…` (idempotent on restart); clean-clone and live startup log: 21 practice
+  positions, 680 puzzles, 5 master games; Lichess puzzles carry CC0-1.0, URL, and rating; master
+  games "Public domain (game score of 1858)" and their source URL.*
+- [x] Supplementary puzzles are labelled and excluded from weakness statistics. *API test
+  `bundled puzzles never enter the player's own training…` (`/api/puzzles/next` 204, empty daily
+  queue and theme filter, no `review_schedule` row); web `ThemePracticePage.test` (source,
+  license, "not counted in your weaknesses"); clean-clone stack: 4 attempts, 0 schedule rows.*
+- [x] Retired puzzles keep their rows and record the classifier version that retired them.
+  *Worker DB tests `TestRetireStalePuzzles` (row kept, `active = false`, `retired_at`,
+  `retired_classifier_version`; current mistakes untouched) and the classifier-upgrade test. Live:
+  1 of 4,645 own puzzles is stale; it is retired when its game's puzzles are next generated or the
+  next classifier upgrade completes.*
