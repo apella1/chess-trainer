@@ -247,7 +247,7 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 11 | [Evidence-based improvement loop and recommendations](plan/phase-11-improvement-loop.md) | Done (2026-12-01) |
 | 12e | [Data export and scheduled backups](plan/phase-12e-data-export-backups.md) | Done |
 | 12c | [Lichess account sync](plan/phase-12c-lichess-sync.md) | Done |
-| 12f | [GPL-3.0 distribution audit](plan/phase-12f-gpl-distribution-audit.md) | In progress |
+| 12f | [GPL-3.0 distribution audit](plan/phase-12f-gpl-distribution-audit.md) | Done |
 | 12b | [Optional extensions](plan/phase-12-extensions.md) (index; 12a and 12d moved to 10c and 10b) | Planned |
 
 ## 9. Testing strategy (summary)

@@ -83,7 +83,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), and Phase 12c (Lichess sync) are done. Every planned phase is complete; the optional extensions ([Phase 12](docs/plan/phase-12-extensions.md)) remain; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), Phase 12c (Lichess sync), and Phase 12f (the GPL distribution audit) are done. Every planned phase is complete; the optional extensions ([Phase 12](docs/plan/phase-12-extensions.md)) remain; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -275,6 +275,13 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 2. **Games → Sync new games**: the progress counts new Lichess games; they appear with a Lichess
    mark, are analyzed like chess.com games, and feed your weaknesses and puzzles.
 3. Sync again: nothing is duplicated. **Unlink** keeps the games already imported.
+
+### Phase 12f
+1. `docker compose exec api ls /usr/share/doc/chess-trainer` (or `worker`, `web`): `LICENSE` and
+   `THIRD_PARTY_NOTICES.md` are in every image.
+2. [docs/distribution.md](docs/distribution.md) is the checklist for ever pushing an image.
+3. Add a package to `web/package.json` without a notice and run `make test-scripts`: it names the
+   package.
 
 ## License
 
