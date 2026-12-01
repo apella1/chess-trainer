@@ -16,7 +16,22 @@ object ExplorerRules {
     const val TOP_MISTAKES = 5
     val MISTAKE_CLASSIFICATIONS = setOf("mistake", "blunder")
 
-    fun family(openingName: String): String = openingName.substringBefore(":").trim()
+    /** Words that end an opening's family name in chess.com's names, which have no colon. */
+    private val FAMILY_END = Regex("\\b(Opening|Defense|Defence|Gambit|Game|Attack|System)\\b")
+    private val NOT_AN_OPENING = setOf("", "?", "undefined")
+
+    /**
+     * The opening family: the part before `:` (Lichess-style names), else the name up to its first
+     * family word ("Caro Kann Defense Advance Variation" → "Caro Kann Defense"), else the whole
+     * name. Null for names that say nothing ("Undefined").
+     */
+    fun family(openingName: String): String? {
+        val name = openingName.trim()
+        if (name.lowercase() in NOT_AN_OPENING) return null
+        if (':' in name) return name.substringBefore(':').trim()
+        val end = FAMILY_END.find(name) ?: return name
+        return name.substring(0, end.range.last + 1)
+    }
 
     /** Placement, side to move, castling, en passant: the move counters do not change the position. */
     fun positionKey(fen: String): String = fen.split(" ").take(4).joinToString(" ")
@@ -80,7 +95,7 @@ class ExplorerService(
         val families =
             moves
                 .groupBy { ExplorerRules.family(it.openingName) }
-                .mapNotNull { (name, familyMoves) -> family(name, familyMoves) }
+                .mapNotNull { (name, familyMoves) -> name?.let { family(it, familyMoves) } }
                 .sortedWith(compareByDescending<FamilyDto> { it.gameSides }.thenBy { it.name })
 
         return ExplorerResponse(

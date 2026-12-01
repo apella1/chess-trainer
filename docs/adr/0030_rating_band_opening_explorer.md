@@ -32,7 +32,7 @@ Candidate sources, checked on 2026-12-01:
 - **Window:** the opening, plies 1–24 (`OPENING_PLY_LIMIT`, the classifier's opening window).
 - **Mistake:** a move classified `mistake` or `blunder` by the engine pipeline; `book` moves are
   never mistakes. Every number shown is a count of these, never LLM output.
-- **Grouping:** opening **family** (the PGN opening name before `:`) and **variation** (the full
+- **Grouping:** opening **family** (the PGN opening name before `:`; chess.com names have no colon, so else the name up to its first family word: Opening, Defense/Defence, Gambit, Game, Attack, System; "Undefined" is not an opening) and **variation** (the full
   name). A game played between two linked players is counted once (by source and game id).
 - **Evidence gate:** a family or variation is shown only with at least 10 band game-sides
   (`MIN_GAMES`); a "common mistake" is a position and move that at least 2 band game-sides played
