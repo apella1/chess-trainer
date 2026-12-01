@@ -45,6 +45,19 @@ class PuzzleEntity(
     var active: Boolean = true,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
+    /** Bundled puzzles (ADR 0024): `course:…` or `lichess:<id>`. Null for puzzles from games. */
+    @Column(name = "external_id")
+    val externalId: String? = null,
+    @Column(name = "source_url")
+    val sourceUrl: String? = null,
+    val license: String? = null,
+    /** The Lichess puzzle rating of a supplementary puzzle. */
+    val rating: Int? = null,
+    /** Set when the source move stopped being an error (ADR 0025). */
+    @Column(name = "retired_at")
+    val retiredAt: Instant? = null,
+    @Column(name = "retired_classifier_version")
+    val retiredClassifierVersion: String? = null,
 )
 
 @Entity

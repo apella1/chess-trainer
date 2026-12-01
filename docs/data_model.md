@@ -48,7 +48,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V19 | `V19__coach_conversations.sql` | `coach_threads`, `coach_messages` (ADR 0022) |
 
-Next migration: **V19**. Name it `V{n}__snake_case_description.sql`.
+| V20 | `V20__training_ground.sql` | `users.kind`; `games.license`; `puzzles.external_id`, `source_url`, `license`, `rating`, `retired_at`, `retired_classifier_version` (ADR 0024, ADR 0025) |
+
+Next migration: **V21**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -64,6 +66,7 @@ through `account_players` (ADR 0017). Usernames are stored lowercase.
 | display_name      | text        | NOT NULL |
 | rating_band       | integer     | Nullable. A cache, refreshed by the worker on start: median `user_rating` of the 50 latest rated rapid games, else of the 50 latest rated games. Fallback band for games without a rating (ADR 0018) |
 | created_at        | timestamptz | NOT NULL, default `now()` |
+| kind              | text        | NOT NULL, default `chesscom` (V20). `library` for the one player that owns the bundled master games (`library:masters`, ADR 0024): every account can read its games; it is never followed, synced, or claimed |
 
 ### accounts (V15)
 A person who signs in (ADR 0017). Passwords are BCrypt (strength 12) hashes; never returned by
@@ -119,7 +122,7 @@ One row per imported game. Re-syncing never duplicates rows (unique constraint).
 |-----------------|-------------|-------|
 | id              | uuid PK     | |
 | user_id         | uuid        | NOT NULL → `users.id` (no cascade) |
-| source          | text        | NOT NULL, default `chesscom`; `pgn_upload` for uploads |
+| source          | text        | NOT NULL, default `chesscom`; `pgn_upload` for uploads; `library` for the bundled master games (ADR 0024) |
 | external_id     | text        | NOT NULL. chess.com game id, or an id built from PGN headers for uploads |
 | url             | text        | |
 | pgn             | text        | NOT NULL. Full PGN including `[%clk]` comments |
@@ -137,6 +140,7 @@ One row per imported game. Re-syncing never duplicates rows (unique constraint).
 | analysis_status | text        | NOT NULL, default `none`. Written values: `none` → `running` → `done`, or `failed` when the latest attempt failed (it returns to `running` on retry). `queued` is never set |
 | current_run_id  | uuid        | → `analysis_runs.id`, on delete set null (V12). The run every reader uses: the latest completed one. Set by the worker when a run completes; a failed re-analysis leaves it on the previous run |
 | created_at      | timestamptz | NOT NULL, default `now()` |
+| license         | text        | Nullable (V20). License of a bundled master game (`Public domain (game score of 1858)`); null for a player's games. A master game's `external_id` and `url` are its source page |
 
 Unique: `(user_id, source, external_id)`.
 Indexes: `(user_id, played_at DESC)`, `(user_id, result)`, `(user_id, user_color)`,
@@ -265,25 +269,35 @@ Indexes: `(user_id, type)`, `(game_id)`, `(user_id, type, phase)`.
 > `missed_opportunity` (see `chess_analysis.md`).
 
 ### puzzles (V6, V7, V8)
-Generated from mistakes by the `generate_puzzles` job. Deduplicated by FEN per user.
+Generated from mistakes by the `generate_puzzles` job (`source = own_game`), deduplicated by FEN per
+user. The API also imports bundled puzzles at startup (ADR 0024): course practice positions
+(`course`) and the Lichess subset (`lichess`), shared (`user_id` null). Train, sessions, Leitner
+boxes, calibration, and statistics use only `own_game` puzzles.
 
 | Column            | Type             | Notes |
 |-------------------|------------------|-------|
 | id                | uuid PK          | |
-| user_id           | uuid             | Nullable → `users.id`, cascade. Null = global puzzle (reserved for Lichess, Phase 12a) |
-| source            | text             | NOT NULL, default `own_game`. `lichess` is reserved |
+| user_id           | uuid             | Nullable → `users.id`, cascade. Null = shared puzzle (`course`, `lichess`) |
+| source            | text             | NOT NULL, default `own_game`; `course` or `lichess` for bundled puzzles (ADR 0024) |
 | source_mistake_id | uuid             | Nullable → `mistakes.id`, `ON DELETE SET NULL` |
 | fen               | text             | NOT NULL. Position before the mistake |
 | side_to_move      | text             | NOT NULL. `white` or `black` |
 | solution_uci      | jsonb            | NOT NULL, default `[]`. Ordered UCI moves |
-| themes            | jsonb            | NOT NULL, default `[]`. Mistake types/tags |
+| themes            | jsonb            | NOT NULL, default `[]`. Mistake types/tags; for bundled puzzles the course id or the theme id |
 | difficulty_est    | double precision | 0–1. `min(win_pct_loss / 15, 1)`. Caps at 1.0 for nearly every puzzle, so it is not used for selection (ADR 0015) |
 | difficulty_prior  | double precision | Nullable, 0–1 (V13). Engine prior from mistake type and forcing move (ADR 0015, `chess_analysis.md`) |
 | difficulty_version | text            | Nullable (V13). `puzzles.DIFFICULTY_VERSION` that produced `difficulty_prior`. The worker backfills rows that are not current at startup |
-| active            | boolean          | NOT NULL, default true |
+| active            | boolean          | NOT NULL, default true. False once retired (ADR 0025) |
 | created_at        | timestamptz      | NOT NULL, default `now()` |
+| external_id       | text             | Nullable (V20), unique when set. `course:<course>:<step>:<position>` or `lichess:<PuzzleId>`; the key of the idempotent import |
+| source_url        | text             | Nullable (V20). The Lichess puzzle page |
+| license           | text             | Nullable (V20). `CC0-1.0` (Lichess) or `GPL-3.0-or-later` (course) |
+| rating            | integer          | Nullable (V20). The Lichess puzzle rating |
+| retired_at        | timestamptz      | Nullable (V20). When the source move stopped being an error (ADR 0025) |
+| retired_classifier_version | text    | Nullable (V20). The classifier version that retired the puzzle |
 
-Indexes: `(user_id, active)`, `(difficulty_version)`.
+Indexes: `(user_id, active)`, `(difficulty_version)`, unique `(external_id)` where set,
+`(source, active)` where `user_id` is null.
 
 ### puzzle_attempts (V6, V15)
 

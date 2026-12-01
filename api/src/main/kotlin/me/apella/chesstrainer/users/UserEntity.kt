@@ -23,4 +23,7 @@ class UserEntity(
     var ratingBand: Int? = null,
     @Column(name = "created_at", nullable = false)
     val createdAt: Instant = Instant.now(),
+    /** 'chesscom', or 'library' for the player that owns the bundled master games (ADR 0024). */
+    @Column(nullable = false)
+    val kind: String = "chesscom",
 )

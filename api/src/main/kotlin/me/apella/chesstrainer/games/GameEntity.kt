@@ -43,6 +43,8 @@ class GameEntity(
     val eco: String? = null,
     @Column(name = "opening_name")
     val openingName: String? = null,
+    /** License of a bundled master game (ADR 0024); null for a player's own games. */
+    val license: String? = null,
     @Column(name = "analysis_status", nullable = false)
     var analysisStatus: String = "none",
     /** The analysis run readers use: the latest completed one (V12). Written by the worker. */
