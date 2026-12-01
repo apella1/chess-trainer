@@ -37,6 +37,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /games         | Games         | 1     |
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
+| /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player |
 | /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Master games (`?tab=master`), with today's suggestion (ADR 0024) |
 | /training/courses/:courseId | Course | 10c. Steps with text, lines on a board (`LineViewer`), and practice positions; `?step=<id>`, else resumes at the first incomplete step |
 | /training/themes/:themeId | Theme practice | 10c. Supplementary Lichess puzzles (CC0), labelled with source and license; not counted in weaknesses |
@@ -117,6 +118,9 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Sessions (today card, empty queue) | Continue the course / Practise the learn-next theme; Training | `/training/courses/<id>?step=<step>`, `/training/themes/<id>`, `/training` |
 | Course step (last position solved) | Next step; course complete → practise a theme | `?step=<next>`, `/training?tab=themes` |
 | Theme practice | Train your own (when the player has mistakes of the kind); Learn next when all solved | `/train?theme=<type>`, `/training/themes/<id>` |
+| Progress (recommendation) | Start a focused session, Practise the theme, Open the course, Replay with the coach, Open the first one; each evidence game | `/sessions?focus=<type>`, `/training/themes/<id>`, `/training/courses/<id>`, `/games/<id>`, `/games/<id>?ply=<ply>` |
+| Progress (empty) | Go to your games; Start today's session | `/games`, `/sessions` |
+| Weaknesses, Sessions (priority note) | See your progress | `/progress` |
 | Master game | More master games (breadcrumbs Training › Master games) | `/training?tab=master` |
 
 ## Client state (browser storage)

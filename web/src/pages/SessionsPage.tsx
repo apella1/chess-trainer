@@ -18,15 +18,8 @@ import { trendDirections, trendRows, trendTypes } from "@/lib/trends";
 import type { PracticeSessionDto } from "@/types/sessions";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { cn } from "@/lib/utils";
-
-const TYPE_LABELS: Record<string, string> = {
-  hanging_piece: "Hanging Piece",
-  missed_fork: "Missed Fork",
-  missed_capture: "Missed Capture",
-  conversion: "Conversion",
-  opening_error: "Opening Error",
-  other: "Other",
-};
+import { typeLabel } from "@/lib/mistakeTypes";
+import { useProgress } from "@/hooks/useProgress";
 
 // Colors for the trend chart lines
 const TYPE_COLORS: Record<string, string> = {
@@ -44,9 +37,7 @@ const FOCUS_TOP_N = 3;
 /** Leitner intervals per box, matching the API's schedule (`docs/data_model.md`). */
 const BOX_INTERVALS = ["today", "1 day", "3 days", "8 days", "16 days"];
 
-function label(type: string) {
-  return TYPE_LABELS[type] ?? type.replace(/_/g, " ");
-}
+const label = typeLabel;
 
 export default function SessionsPage() {
   const username = usePlayer();
@@ -78,6 +69,9 @@ export default function SessionsPage() {
     queryFn: () => fetchWeaknesses(username),
     enabled: username.length > 0,
   });
+
+  // Progress is about the account's own player (ADR 0026): its focus order applies only there.
+  const progressQuery = useProgress();
 
   const sessionsQuery = useQuery({
     queryKey: ["recent-sessions"],
@@ -158,7 +152,10 @@ export default function SessionsPage() {
   const weaknessTypes = (weaknessesQuery.data?.weaknesses ?? [])
     .map((w) => w.type)
     .filter((t) => t !== "other");
-  const focusTypes = weaknessTypes.slice(0, FOCUS_TOP_N);
+  const ownProgress = progressQuery.data?.username === username ? progressQuery.data : undefined;
+  // Priority types first (they persist after practice, or are hard in puzzles), then by recent rate.
+  const focusTypes = (ownProgress?.focusOrder.length ? ownProgress.focusOrder : weaknessTypes).slice(0, FOCUS_TOP_N);
+  const priorityTypes = queue?.priorityTypes ?? [];
   const calibration = queue?.calibration;
 
   // One row per analyzed month; a type missing from a month is a 0 rate there (lib/trends).
@@ -244,7 +241,15 @@ export default function SessionsPage() {
                 </button>
               )}
             </div>
-          ) : (
+          ) : null}
+          {queue.puzzleIds.length > 0 && priorityTypes.length > 0 ? (
+            <p className="mt-3 text-xs text-muted-foreground">
+              Includes extra new puzzles for <span className="font-medium text-foreground">{priorityTypes.map(label).join(", ")}</span>:
+              {" "}it persists in your games after practice, or its recent puzzles were hard.{" "}
+              <Link to="/progress" className="text-primary underline-offset-2 hover:underline">See your progress</Link>
+            </p>
+          ) : null}
+          {queue.puzzleIds.length > 0 ? null : (
             <p className="mt-3 text-sm text-muted-foreground">
               All caught up! Come back tomorrow for new reviews,{" "}
               <Link to="/games" className="text-primary underline-offset-2 hover:underline">sync new games</Link>{" "}

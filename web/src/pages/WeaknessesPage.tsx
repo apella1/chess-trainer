@@ -1,40 +1,11 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { fetchWeaknesses } from "@/api/stats";
 import PlayerContext from "@/components/PlayerContext";
 import { useCurrentPlayer } from "@/hooks/usePlayer";
 import type { WeaknessEntry } from "@/types/stats";
-
-const TYPE_LABELS: Record<string, string> = {
-  hanging_piece: "Hanging Piece",
-  missed_mate: "Missed Mate",
-  missed_check: "Missed Check",
-  missed_capture: "Missed Capture",
-  missed_fork: "Missed Fork",
-  missed_pin: "Missed Pin",
-  missed_skewer: "Missed Skewer",
-  ignored_threat: "Ignored Threat",
-  back_rank: "Back Rank",
-  conversion: "Failed Conversion",
-  opening_error: "Opening Error",
-  other: "Other",
-};
-
-const TYPE_DESCRIPTIONS: Record<string, string> = {
-  hanging_piece: "You left a piece undefended or underdefended after your move",
-  missed_mate: "The best move delivered checkmate",
-  missed_check: "The best move gave a decisive check",
-  missed_capture: "The best move won material; you played a non-capture",
-  missed_fork: "The best move attacked two valuable pieces at once",
-  missed_pin: "The best move pinned an opponent piece",
-  missed_skewer: "The best move skewered a more valuable piece",
-  ignored_threat: "Opponent's last move created a threat you didn't address",
-  back_rank: "Back rank mating pattern was available",
-  conversion: "You had a winning position (>75%) but let it slip",
-  opening_error: "Out-of-theory move with significant loss in the opening",
-  other: "Tactical mistake without a specific pattern",
-};
+import { TYPE_DESCRIPTIONS, TYPE_LABELS } from "@/lib/mistakeTypes";
 
 const PHASES = [
   { id: "all", label: "All Phases" },
@@ -149,12 +120,17 @@ export default function WeaknessesPage() {
         <h1 className="text-2xl font-bold">
           {player?.relation === "following" ? `${player.displayName}'s weaknesses` : "Weaknesses"}
         </h1>
-        <button
-          onClick={() => navigate("/train")}
-          className="text-xs font-medium text-primary hover:underline"
-        >
-          Go to Practice →
-        </button>
+        <div className="flex items-center gap-4">
+          {player?.relation !== "following" && (
+            <Link to="/progress" className="text-xs font-medium text-primary hover:underline">See your progress →</Link>
+          )}
+          <button
+            onClick={() => navigate("/train")}
+            className="text-xs font-medium text-primary hover:underline"
+          >
+            Go to Practice →
+          </button>
+        </div>
       </div>
 
       <PlayerContext />
