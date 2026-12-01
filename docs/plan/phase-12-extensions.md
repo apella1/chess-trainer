@@ -23,7 +23,7 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
 - **Acceptance:** statistics are aggregated only within the target rating band, and the data
   source is documented in an ADR.
 
-## 12c. Lichess account sync
+## 12c. Lichess account sync — moved to [phase-12c-lichess-sync.md](phase-12c-lichess-sync.md) (2026-12-01)
 - **Goal:** import Lichess games alongside chess.com games.
 - **Deliverables:** a Lichess client (`source = 'lichess'`) that reuses the analysis pipeline.
 - **Acceptance:** it respects the Lichess API terms and rate limits, imports are idempotent, and
