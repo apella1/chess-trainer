@@ -4,20 +4,20 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import AppShell from "@/components/AppShell";
 import * as sessionsApi from "@/api/sessions";
-import * as jobsApi from "@/api/jobs";
+import * as reviewsApi from "@/api/reviews";
 import * as authApi from "@/api/auth";
 import { NAV_ITEMS } from "@/lib/navigation";
 import type { DailyQueueResponse } from "@/types/sessions";
 
 vi.mock("@/api/sessions", () => ({ fetchTodayQueue: vi.fn() }));
-vi.mock("@/api/jobs", () => ({ fetchJobSummary: vi.fn() }));
+vi.mock("@/api/reviews", () => ({ fetchReviewRequests: vi.fn(), markReviewRequestSeen: vi.fn() }));
 vi.mock("@/api/sync", () => ({ fetchSyncProgress: vi.fn() }));
 vi.mock("@/api/auth", () => ({ fetchMe: vi.fn(), logout: vi.fn() }));
 
 const auth = vi.mocked(authApi);
 
 const sessions = vi.mocked(sessionsApi);
-const jobs = vi.mocked(jobsApi);
+const reviews = vi.mocked(reviewsApi);
 
 function Where() {
   return <p data-testid="where">{useLocation().pathname}</p>;
@@ -52,7 +52,7 @@ describe("AppShell", () => {
         { username: "bob", displayName: "Bob", relation: "following", gameCount: 4 },
       ],
     });
-    jobs.fetchJobSummary.mockResolvedValue({ total: { pending: 0, running: 0, done: 0, failed: 0, byKind: {} } });
+    reviews.fetchReviewRequests.mockResolvedValue([]);
     sessions.fetchTodayQueue.mockResolvedValue({ dueReviews: 3 } as DailyQueueResponse);
   });
 
