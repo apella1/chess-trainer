@@ -168,6 +168,23 @@ describe("PuzzleBoard judging (ADR 0023)", () => {
     expect(api.submitAttempt.mock.calls[0][1].movesTried).toEqual(["e7e8q"]);
   });
 
+  it("without retries (sessions), a failed puzzle can be practised again without recording", async () => {
+    api.submitAttempt.mockResolvedValueOnce({ id: "a1", puzzleId: "p1", attemptedAt: "", solved: false, solutionUci: ["e2e4"] });
+    const { onResult } = renderBoard({ allowRetry: false });
+
+    fireEvent.click(screen.getByText("play e2e4"));
+    expect(await screen.findByText("✗ Not quite")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "↺ Try Again" })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "↺ Practice it again" }));
+    fireEvent.click(screen.getByText("play e2e4"));
+
+    expect(await screen.findByText("✓ Correct!")).toBeInTheDocument();
+    expect(screen.getByText("Practice: not recorded.")).toBeInTheDocument();
+    expect(api.submitAttempt).toHaveBeenCalledTimes(1);
+    expect(onResult).toHaveBeenCalledTimes(1);
+  });
+
   it("offers the coach once the attempt is recorded", async () => {
     renderBoard();
     expect(screen.queryByRole("region", { name: "Ask the coach" })).not.toBeInTheDocument();

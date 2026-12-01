@@ -13,8 +13,6 @@ const CLASSIFICATION_TEXT: Record<string, { label: string; className: string }> 
   book: { label: "Book", className: "bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300" },
 };
 
-const ERRORS = new Set(["inaccuracy", "mistake", "blunder"]);
-
 /** How many moves of the engine's line are shown. */
 const LINE_SHOWN = 5;
 
@@ -26,7 +24,7 @@ interface Props {
   isPlayers: boolean;
   showBest: boolean;
   onToggleBest: () => void;
-  /** Offered on the player's own errors: replay the position and look for a better move. */
+  /** Offered whenever the engine's move was not played: replay the position and look for it. */
   onTryBetter?: () => void;
 }
 
@@ -39,7 +37,6 @@ export default function MoveInsight({ move, fenBefore, isPlayers, showBest, onTo
   const best = line[0] ?? null;
   const playedBest = !!move.bestUci && line.length > 0 && best === move.san;
   const kind = move.classification ? CLASSIFICATION_TEXT[move.classification] : undefined;
-  const isError = !!move.classification && ERRORS.has(move.classification);
   const who = isPlayers ? "Your" : "Their";
 
   return (
@@ -77,7 +74,7 @@ export default function MoveInsight({ move, fenBefore, isPlayers, showBest, onTo
                 {showBest ? "Hide best move" : "Show best move"}
               </Button>
             )}
-            {isError && isPlayers && onTryBetter && (
+            {!playedBest && onTryBetter && (
               <Button variant="secondary" size="sm" onClick={onTryBetter}>Find a better move</Button>
             )}
           </div>

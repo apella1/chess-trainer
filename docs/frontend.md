@@ -140,8 +140,8 @@ The game board and move list are implemented inside `GameDetailPage`. The select
 next to the engine's view (`MoveInsight`): the classification, the mover's winning chances before
 and after, and the engine's best move and line in SAN (`pvUci` converted with chess.js,
 `lib/lines.ts`). **Show best move** puts the position before the move on the board with the best
-move as an arrow; **Find a better move** (the player's own errors) lets the player drag a move on
-that position and says whether it is the engine's choice. Stepping to another move ends both.
+move as an arrow; **Find a better move** (any move where the engine's move was not played) lets
+the player drag a move on that position and says whether it is the engine's choice. Stepping to another move ends both.
 **Previous / Next mistake** jump between the player's mistakes. The `CoachPanel` follows the
 selected move. `AnalysisGuide` explains the view on the first visit to an analyzed game; the `?`
 in the game header shows it again (Phase 10b).
@@ -169,7 +169,7 @@ The puzzle board is the `PuzzleBoard` component, shared by `/train` and practice
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
 | `CoachPanel`   | The AI coach for one move or puzzle (ADR 0022): the conversation, suggested questions, a box to ask (Enter sends, 500 characters), the question's status and estimate while it is answered, Ask again after a failure, and a notice on a flagged answer. One open question at a time. Used by the game view and `PuzzleBoard` (tested in `CoachPanel.test.tsx`) |
 | `MoveInsight`, `AnalysisGuide` | The game view's engine comparison and first-visit guide (tested in `GameDetailPage.test.tsx`) |
-| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. The server judges each attempt and returns the solution (shown in SAN); the hint asks `/hint` for the square only, so the answer never reaches the browser first (ADR 0023). After the attempt, the `CoachPanel` opens for the puzzle. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
+| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. The server judges each attempt and returns the solution (shown in SAN); the hint asks `/hint` for the square only, so the answer never reaches the browser first (ADR 0023). After the attempt, the `CoachPanel` opens for the puzzle. Records each attempt. Without retries (sessions, so the schedule sees one attempt), a failed puzzle offers **Practice it again**: judged on the board against the solution it already has, and not recorded. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
 | `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`). Also runs timed drills (`timeLimitMs`, `label`); the drill constants live in `src/lib/drills.ts` |
 | `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
 

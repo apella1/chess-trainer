@@ -90,6 +90,11 @@ export default function PuzzleBoard({
   const [error, setError] = useState<string | null>(null);
   /** Set once an attempt has been recorded: the coach may now discuss the puzzle. */
   const [attempted, setAttempted] = useState(false);
+  /**
+   * Practice replay after a recorded attempt, where retries are not recorded (sessions): the
+   * solution is already known, so the move is judged here and nothing is sent.
+   */
+  const [practice, setPractice] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
 
   const { settings } = useTheme();
@@ -132,8 +137,15 @@ export default function PuzzleBoard({
     setValidMoves([]);
     setHintSquares({});
     setError(null);
-    setChecking(true);
     playSound("move");
+
+    if (practice && solution) {
+      const correct = uci === solution[0];
+      playSound(correct ? "correct" : "wrong");
+      setStatus(correct ? "solved" : "failed");
+      return true;
+    }
+    setChecking(true);
 
     // The server judges the move and sends the solution back (ADR 0023).
     submitResult({ moves: newMoves, hints: hintsUsed, timeMs })
@@ -154,11 +166,11 @@ export default function PuzzleBoard({
       })
       .finally(() => setChecking(false));
     return true;
-  }, [status, movesTried, hintsUsed, submitResult, onResult]);
+  }, [status, movesTried, hintsUsed, submitResult, onResult, practice, solution]);
 
   // Timed drill countdown. Running out is a failed attempt with timeMs = the limit.
   useEffect(() => {
-    if (!timeLimitMs || status !== "playing") return;
+    if (!timeLimitMs || status !== "playing" || practice) return;
     const timer = setInterval(() => {
       if (judgedRef.current) return;
       const left = timeLimitMs - (Date.now() - startTimeRef.current);
@@ -183,7 +195,7 @@ export default function PuzzleBoard({
         .catch((e: Error) => setError(`Your attempt could not be recorded. ${e.message}`));
     }, COUNTDOWN_TICK_MS);
     return () => clearInterval(timer);
-  }, [timeLimitMs, status, hintsUsed, submitResult, onResult]);
+  }, [timeLimitMs, status, hintsUsed, submitResult, onResult, practice]);
 
   /** Handle drag-and-drop */
   const handlePieceDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
@@ -233,7 +245,8 @@ export default function PuzzleBoard({
   }, [status, selectedSquare, validMoves, applyMove]);
 
   /** Restart the current puzzle (reset board to initial FEN) */
-  const handleRestart = useCallback(() => {
+  const handleRestart = useCallback((asPractice = false) => {
+    setPractice(asPractice);
     chessRef.current = new Chess(initialFen);
     setBoardFen(initialFen);
     setSelectedSquare(null);
@@ -243,7 +256,7 @@ export default function PuzzleBoard({
     setStatus("playing");
     setTimedOut(false);
     setError(null);
-    setRemainingMs(timeLimitMs ?? null);
+    setRemainingMs(asPractice ? null : timeLimitMs ?? null);
     judgedRef.current = false;
     startTimeRef.current = Date.now();
   }, [initialFen, timeLimitMs]);
@@ -332,6 +345,7 @@ export default function PuzzleBoard({
         {status === "solved" && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4">
             <p className="font-semibold text-green-700">✓ Correct!</p>
+            {practice && <p className="text-xs text-green-700">Practice: not recorded.</p>}
             {solutionText && <p className="mt-2 font-mono text-sm text-green-600">{solutionText}</p>}
           </div>
         )}
@@ -339,6 +353,7 @@ export default function PuzzleBoard({
         {status === "failed" && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="font-semibold text-red-700">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
+            {practice && <p className="text-xs text-red-700">Practice: not recorded.</p>}
             {solutionText && (
               <p className="mt-2 text-sm text-red-600">
                 Best: <span className="font-mono">{solutionText}</span>
@@ -360,9 +375,15 @@ export default function PuzzleBoard({
           )}
 
           {status === "failed" && allowRetry && (
-            <button onClick={handleRestart}
+            <button onClick={() => handleRestart()}
               className={buttonVariants({ variant: "secondary", size: "md" })}>
               ↺ Try Again
+            </button>
+          )}
+          {status === "failed" && !allowRetry && solution && (
+            <button onClick={() => handleRestart(true)}
+              className={buttonVariants({ variant: "secondary", size: "md" })}>
+              ↺ Practice it again
             </button>
           )}
 
