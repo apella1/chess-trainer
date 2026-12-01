@@ -72,9 +72,13 @@ function SyncProgressDisplay({ progress }: { progress: SyncProgress }) {
         <span>Archives {progress.archivesProcessed}/{progress.archivesTotal}</span>
         <span>Games found: {progress.gamesFound}</span>
         <span className="font-semibold">New: {progress.newGames}</span>
+        {progress.lichessNewGames > 0 && <span>from Lichess: {progress.lichessNewGames}</span>}
       </div>
       {progress.status === "failed" && progress.error && (
         <p className="mt-1 text-xs text-red-600">{progress.error}</p>
+      )}
+      {progress.lichessError && (
+        <p role="alert" className="mt-1 text-xs text-red-600">{progress.lichessError} Your chess.com games were synced.</p>
       )}
     </div>
   );
@@ -152,6 +156,9 @@ export default function GamesPage() {
         <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border px-4 py-3 text-sm">
           <span className="flex-1 text-muted-foreground">
             Games of <span className="font-medium text-foreground">{player.displayName}</span> from chess.com/{player.username}
+            {player.lichessUsername ? <> and lichess.org/@/{player.lichessUsername}</> : player.relation === "self" && (
+              <> · <Link to="/settings" className="underline-offset-2 hover:underline">Play on Lichess too? Link it</Link></>
+            )}
           </span>
           <button
             onClick={handleSync}
@@ -226,7 +233,7 @@ export default function GamesPage() {
       )}
       {games && games.content.length === 0 && (
         <div className="py-12 text-center text-sm text-muted-foreground">
-          No games yet. Use <span className="font-medium">Sync new games</span> above to import them from chess.com.
+          No games yet. Use <span className="font-medium">Sync new games</span> above to import them from chess.com (and Lichess, if you linked it in Settings).
         </div>
       )}
 
@@ -253,7 +260,14 @@ export default function GamesPage() {
                   }`}
                 >
                   <td className="px-4 py-2.5 whitespace-nowrap">{formatDate(game.playedAt)}</td>
-                  <td className="px-4 py-2.5 font-medium">{game.oppUsername ?? "—"}</td>
+                  <td className="px-4 py-2.5 font-medium">
+                    {game.oppUsername ?? "—"}
+                    {game.source === "lichess" && (
+                      <span title="Lichess game" className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-secondary-foreground">
+                        Lichess
+                      </span>
+                    )}
+                  </td>
                   <td className="px-4 py-2.5"><ColorDot color={game.userColor} /></td>
                   <td className="px-4 py-2.5"><ResultBadge result={game.result} /></td>
                   <td className="px-4 py-2.5 max-w-48 truncate text-muted-foreground">

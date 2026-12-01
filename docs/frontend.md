@@ -34,7 +34,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /              | Landing       | 1; redesigned in 9: hero, demo puzzle, pillars, showcase, footer. Public, static data only (`lib/landingSamples.ts`) |
 | /licenses      | Licenses      | 9. Public. Licenses (ADR 0019) and the privacy disclosure (`#privacy`) |
 | /status        | Status        | 0. Failed jobs and retry since 7 (`#failed-jobs`) |
-| /games         | Games         | 1     |
+| /games         | Games         | 1; Lichess games marked and the linked account named (12c) |
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
 | /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player |
@@ -45,7 +45,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
 | /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
-| /settings      | Settings      | 7. Account details, password change, and sign out since 8; "Your data" download (`/api/export`, 12e) |
+| /settings      | Settings      | 7. Account details, password change, and sign out since 8; "Your data" download (`/api/export`, 12e); Lichess account link (`LichessLinkSection`, 12c) |
 | /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
 | /register      | Register      | 8. Public. Email, password, and your own chess.com username |
 

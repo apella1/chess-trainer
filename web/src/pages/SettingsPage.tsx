@@ -5,6 +5,7 @@ import { Chessboard } from "react-chessboard";
 import { changePassword } from "@/api/auth";
 import PageShell from "@/components/PageShell";
 import DataExportSection from "@/components/DataExportSection";
+import LichessLinkSection from "@/components/LichessLinkSection";
 import Switch from "@/components/Switch";
 import { symbolPieces } from "@/components/chess-pieces";
 import { useMe } from "@/hooks/usePlayer";
@@ -63,6 +64,12 @@ function AccountSection() {
           <>
             <dt className="text-muted-foreground">chess.com</dt>
             <dd>{self.username}</dd>
+            {self.lichessUsername && (
+              <>
+                <dt className="text-muted-foreground">Lichess</dt>
+                <dd>{self.lichessUsername}</dd>
+              </>
+            )}
           </>
         )}
       </dl>
@@ -70,6 +77,8 @@ function AccountSection() {
         Following {me.players.length - 1} {me.players.length - 1 === 1 ? "player" : "players"}.{" "}
         <Link to="/players" className="text-primary underline-offset-2 hover:underline">Manage players</Link>
       </p>
+
+      {self && <LichessLinkSection self={self} />}
 
       <form onSubmit={submit} className="mt-4 space-y-2 border-t pt-4" aria-label="Change password">
         <p className="text-sm font-medium">Change password</p>
