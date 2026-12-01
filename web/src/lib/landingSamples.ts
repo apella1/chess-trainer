@@ -24,7 +24,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 53.8,
     "winPctLoss": -1.3,
     "bestUci": "e2e4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e2e4",
+      "e7e5",
+      "g1f3",
+      "d7d6",
+      "d2d4",
+      "e5d4",
+      "f3d4",
+      "g8f6",
+      "b1c3",
+      "f8e7"
+    ]
   },
   {
     "ply": 2,
@@ -36,7 +48,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 46.3,
     "winPctLoss": 0.8,
     "bestUci": "e7e6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e7e6",
+      "d2d4",
+      "d7d5",
+      "b1c3",
+      "g8f6",
+      "c1g5",
+      "d5e4",
+      "c3e4",
+      "f8e7",
+      "g5f6"
+    ]
   },
   {
     "ply": 3,
@@ -48,7 +72,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 53.3,
     "winPctLoss": -0.3,
     "bestUci": "g1f3",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g1f3",
+      "b8c6",
+      "f1b5",
+      "a7a6",
+      "b5a4",
+      "g8f6",
+      "e1g1",
+      "f8e7",
+      "d2d3",
+      "b7b5"
+    ]
   },
   {
     "ply": 4,
@@ -60,7 +96,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 46.8,
     "winPctLoss": -0.2,
     "bestUci": "g8f6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g8f6",
+      "f3e5",
+      "d7d6",
+      "e5f3",
+      "f6e4",
+      "d2d4",
+      "d6d5",
+      "f1d3",
+      "f8e7",
+      "e1g1"
+    ]
   },
   {
     "ply": 5,
@@ -72,7 +120,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 52.8,
     "winPctLoss": 1.4,
     "bestUci": "f1b5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "f1b5",
+      "a7a6",
+      "b5a4",
+      "f8e7",
+      "e1g1",
+      "g8f6",
+      "f1e1",
+      "b7b5",
+      "a4b3",
+      "d7d6"
+    ]
   },
   {
     "ply": 6,
@@ -84,7 +144,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 47.1,
     "winPctLoss": 1.0,
     "bestUci": "f8c5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "f8c5",
+      "d2d3",
+      "g8f6",
+      "b1c3",
+      "h7h6",
+      "a2a3",
+      "d7d6",
+      "c3a4",
+      "c5b6",
+      "c4a2"
+    ]
   },
   {
     "ply": 7,
@@ -96,7 +168,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 52.0,
     "winPctLoss": -0.2,
     "bestUci": "e1g1",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e1g1",
+      "g8f6",
+      "d2d3",
+      "d7d6",
+      "c2c3",
+      "e8g8",
+      "f1e1",
+      "h7h6",
+      "c4b3",
+      "c8e6"
+    ]
   },
   {
     "ply": 8,
@@ -108,7 +192,17 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.0,
     "winPctLoss": 0.2,
     "bestUci": "g8f6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g8f6",
+      "d2d3",
+      "d7d6",
+      "b1d2",
+      "h7h6",
+      "e1g1",
+      "c5b6",
+      "c4b3"
+    ]
   },
   {
     "ply": 9,
@@ -120,7 +214,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.6,
     "winPctLoss": 0.9,
     "bestUci": "d2d3",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d2d3",
+      "d7d6",
+      "e1g1",
+      "e8g8",
+      "h2h3",
+      "c5b6",
+      "b1d2",
+      "h7h6",
+      "f1e1",
+      "c8e6"
+    ]
   },
   {
     "ply": 10,
@@ -132,7 +238,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 47.4,
     "winPctLoss": 0.6,
     "bestUci": "d7d6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d7d6",
+      "b2b4",
+      "c5b6",
+      "a2a4",
+      "a7a5",
+      "b4b5",
+      "c6e7",
+      "b1d2",
+      "e7g6",
+      "e1g1"
+    ]
   },
   {
     "ply": 11,
@@ -144,7 +262,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.9,
     "winPctLoss": 1.0,
     "bestUci": "b2b4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "b2b4",
+      "c5b6",
+      "a2a4",
+      "a7a5",
+      "b4b5",
+      "c6e7",
+      "b1d2",
+      "e8g8",
+      "e1g1",
+      "c7c6"
+    ]
   },
   {
     "ply": 12,
@@ -156,7 +286,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 47.6,
     "winPctLoss": 0.5,
     "bestUci": "a7a6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "a7a6",
+      "b1d2",
+      "c5a7",
+      "b2b4",
+      "e8g8",
+      "a2a4",
+      "h7h6",
+      "f1e1",
+      "f6g4",
+      "e1e2"
+    ]
   },
   {
     "ply": 13,
@@ -168,7 +310,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.9,
     "winPctLoss": 0.8,
     "bestUci": "b2b4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "b2b4",
+      "c5b6",
+      "a2a4",
+      "a7a6",
+      "b1d2",
+      "h7h6",
+      "f1e1",
+      "c8e6",
+      "c4e6",
+      "f7e6"
+    ]
   },
   {
     "ply": 14,
@@ -180,7 +334,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.1,
     "winPctLoss": -0.3,
     "bestUci": "a7a5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "a7a5",
+      "h2h3",
+      "h7h6",
+      "b1d2",
+      "c8e6",
+      "c4b5",
+      "c5a7",
+      "b5a4",
+      "f6d7",
+      "d2f1"
+    ]
   },
   {
     "ply": 15,
@@ -192,7 +358,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.7,
     "winPctLoss": 0.7,
     "bestUci": "c1g5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "c1g5",
+      "c5a7",
+      "g5h4",
+      "h7h6",
+      "b1d2",
+      "g7g5",
+      "h4g3",
+      "g8h8",
+      "d3d4",
+      "c8g4"
+    ]
   },
   {
     "ply": 16,
@@ -204,7 +382,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.3,
     "winPctLoss": 0.5,
     "bestUci": "h7h6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "h7h6",
+      "h2h3",
+      "f8e8",
+      "b1d2",
+      "c8e6",
+      "b3c2",
+      "c5a7",
+      "d2f1",
+      "d6d5",
+      "e4d5"
+    ]
   },
   {
     "ply": 17,
@@ -216,7 +406,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.5,
     "winPctLoss": 0.3,
     "bestUci": "h2h3",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "h2h3",
+      "h7h6",
+      "b1d2",
+      "f8e8",
+      "d2f1",
+      "c8e6",
+      "c1e3",
+      "a7e3",
+      "f1e3",
+      "a8b8"
+    ]
   },
   {
     "ply": 18,
@@ -228,7 +430,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.7,
     "winPctLoss": -0.2,
     "bestUci": "f8e8",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "f8e8",
+      "b1d2",
+      "h7h6",
+      "d2f1",
+      "c8e6",
+      "c1e3",
+      "a7e3",
+      "f1e3",
+      "e6b3",
+      "d1b3"
+    ]
   },
   {
     "ply": 19,
@@ -240,7 +454,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.7,
     "winPctLoss": 0.0,
     "bestUci": "b1d2",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "b1d2",
+      "c8e6",
+      "d2f1",
+      "e6b3",
+      "d1b3",
+      "d8d7",
+      "c1e3",
+      "a7e3",
+      "e1e3",
+      "f8e8"
+    ]
   },
   {
     "ply": 20,
@@ -252,7 +478,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.1,
     "winPctLoss": 0.1,
     "bestUci": "c8e6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "c8e6",
+      "d2f1",
+      "f8e8",
+      "f1g3",
+      "d6d5",
+      "e4d5",
+      "e6d5",
+      "b3c2",
+      "a6a5",
+      "c2a4"
+    ]
   },
   {
     "ply": 21,
@@ -264,7 +502,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 51.7,
     "winPctLoss": 0.0,
     "bestUci": "d2f1",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d2f1",
+      "c8e6",
+      "c1e3",
+      "a7e3",
+      "f1e3",
+      "e6b3",
+      "d1b3",
+      "d8d7",
+      "a2a4",
+      "c6e7"
+    ]
   },
   {
     "ply": 22,
@@ -276,7 +526,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.2,
     "winPctLoss": -0.1,
     "bestUci": "c8e6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "c8e6",
+      "f1g3",
+      "e6b3",
+      "d1b3",
+      "d8d7",
+      "c1e3",
+      "a7e3",
+      "e1e3",
+      "d6d5",
+      "a1d1"
+    ]
   },
   {
     "ply": 23,
@@ -288,7 +550,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 50.9,
     "winPctLoss": 1.5,
     "bestUci": "b3c2",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "b3c2",
+      "d6d5",
+      "e4d5",
+      "e6d5",
+      "f1g3",
+      "b7b5",
+      "f3h4",
+      "e8e6",
+      "c1e3",
+      "a7e3"
+    ]
   },
   {
     "ply": 24,
@@ -300,7 +574,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 49.1,
     "winPctLoss": 0.6,
     "bestUci": "e8e6",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e8e6",
+      "c1e3",
+      "a7e3",
+      "f1e3",
+      "c6e7",
+      "f3h4",
+      "a6a5",
+      "a2a4",
+      "c7c6",
+      "h4f5"
+    ]
   },
   {
     "ply": 25,
@@ -312,7 +598,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 50.0,
     "winPctLoss": 0.8,
     "bestUci": "d1c2",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d1c2",
+      "d8d7",
+      "c2b3",
+      "a8b8",
+      "c1e3",
+      "a7e3",
+      "e1e3",
+      "d6d5",
+      "f1g3",
+      "d5e4"
+    ]
   },
   {
     "ply": 26,
@@ -324,7 +622,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 48.4,
     "winPctLoss": 1.5,
     "bestUci": "d6d5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d6d5",
+      "d1b3",
+      "d5e4",
+      "d3e4",
+      "c6e7",
+      "a2a4",
+      "a8b8",
+      "b3c2",
+      "d8d7",
+      "c1e3"
+    ]
   },
   {
     "ply": 27,
@@ -336,7 +646,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 52.3,
     "winPctLoss": -0.5,
     "bestUci": "d3d4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d3d4",
+      "d6d5",
+      "e4d5",
+      "d7d5",
+      "d4e5",
+      "d5d1",
+      "e1d1",
+      "c6e5",
+      "f3e5",
+      "e6e5"
+    ]
   },
   {
     "ply": 28,
@@ -348,7 +670,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 44.0,
     "winPctLoss": 4.2,
     "bestUci": "d6d5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d6d5",
+      "f3e5",
+      "c6e5",
+      "d4e5",
+      "e6e5",
+      "c1f4",
+      "e5e7",
+      "d1f3",
+      "d5e4",
+      "g3e4"
+    ]
   },
   {
     "ply": 29,
@@ -360,7 +694,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 54.8,
     "winPctLoss": 1.9,
     "bestUci": "c3d4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "c3d4",
+      "d6d5",
+      "e4e5",
+      "f6e4",
+      "g3e4",
+      "d5e4",
+      "e1e4",
+      "a8d8",
+      "c1e3",
+      "f7f5"
+    ]
   },
   {
     "ply": 30,
@@ -372,7 +718,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 17.4,
     "winPctLoss": 29.1,
     "bestUci": "d6d5",
-    "isMistake": true
+    "isMistake": true,
+    "pvUci": [
+      "d6d5",
+      "e4e5",
+      "f6e4",
+      "g3h5",
+      "f7f5",
+      "h5f4",
+      "e6e7",
+      "h3h4",
+      "g7g5",
+      "h4g5"
+    ]
   },
   {
     "ply": 31,
@@ -384,7 +742,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 74.8,
     "winPctLoss": 8.4,
     "bestUci": "e1e4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e1e4",
+      "e6e4",
+      "g3e4",
+      "a8e8",
+      "e4g3",
+      "d6d5",
+      "c1e3",
+      "f7f5",
+      "h3h4",
+      "d7f7"
+    ]
   },
   {
     "ply": 32,
@@ -396,7 +766,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 14.9,
     "winPctLoss": 10.4,
     "bestUci": "a8e8",
-    "isMistake": true
+    "isMistake": true,
+    "pvUci": [
+      "a8e8",
+      "d4d5",
+      "e6e4",
+      "d5c6",
+      "e4e1",
+      "f3e1",
+      "d7c6",
+      "e1c2",
+      "c6b5",
+      "c1e3"
+    ]
   },
   {
     "ply": 33,
@@ -408,7 +790,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 86.8,
     "winPctLoss": -0.3,
     "bestUci": "e1e4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e1e4",
+      "a8e8",
+      "e4e8",
+      "d7e8",
+      "c1e3",
+      "e8e4",
+      "a1c1",
+      "c6b4",
+      "d1f1",
+      "b4c2"
+    ]
   },
   {
     "ply": 34,
@@ -420,7 +814,18 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 14.5,
     "winPctLoss": 0.0,
     "bestUci": "d7f5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d7f5",
+      "e4e2",
+      "c6b4",
+      "d1b3",
+      "a6a5",
+      "e2e1",
+      "b4c2",
+      "c1d2",
+      "f5g6"
+    ]
   },
   {
     "ply": 35,
@@ -432,7 +837,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 86.5,
     "winPctLoss": 0.2,
     "bestUci": "e4e2",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "e4e2",
+      "a8e8",
+      "e2e8",
+      "d7e8",
+      "c1e3",
+      "e8e6",
+      "a1c1",
+      "c6e7",
+      "d1f1",
+      "a7b8"
+    ]
   },
   {
     "ply": 36,
@@ -444,7 +861,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 5.0,
     "winPctLoss": 8.8,
     "bestUci": "a8e8",
-    "isMistake": true
+    "isMistake": true,
+    "pvUci": [
+      "a8e8",
+      "e1e8",
+      "d7e8",
+      "c1e3",
+      "a7b6",
+      "b2b4",
+      "c6e7",
+      "d1f1",
+      "e7f5",
+      "a1e1"
+    ]
   },
   {
     "ply": 37,
@@ -456,7 +885,17 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 94.8,
     "winPctLoss": 0.2,
     "bestUci": "g2h3",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g2h3",
+      "c6a5",
+      "g1h2",
+      "a5c4",
+      "c1f4",
+      "c4b2",
+      "d1c2",
+      "b2c4"
+    ]
   },
   {
     "ply": 38,
@@ -468,7 +907,16 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 3.4,
     "winPctLoss": 1.5,
     "bestUci": "g7g5",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g7g5",
+      "g1h1",
+      "a8f8",
+      "a1b1",
+      "a7b8",
+      "c1f4",
+      "g8g7"
+    ]
   },
   {
     "ply": 39,
@@ -480,7 +928,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 96.6,
     "winPctLoss": -0.1,
     "bestUci": "f3d4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "f3d4",
+      "c6d4",
+      "d1d4",
+      "a6a5",
+      "c1f4",
+      "a8a6",
+      "e1e8",
+      "g8h7",
+      "d4d5",
+      "a6g6"
+    ]
   },
   {
     "ply": 40,
@@ -492,7 +952,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 3.0,
     "winPctLoss": 0.6,
     "bestUci": "c6d4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "c6d4",
+      "d1d4",
+      "a8d8",
+      "g1h2",
+      "c7c5",
+      "d4d3",
+      "g7g6",
+      "c1f4",
+      "d5d4",
+      "f4h6"
+    ]
   },
   {
     "ply": 41,
@@ -504,7 +976,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 96.8,
     "winPctLoss": 0.2,
     "bestUci": "d1d4",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "d1d4",
+      "c7c6",
+      "g1h2",
+      "g8h7",
+      "c1f4",
+      "f7f5",
+      "f4g3",
+      "a8d8",
+      "d4d3",
+      "d5d4"
+    ]
   },
   {
     "ply": 42,
@@ -516,7 +1000,19 @@ export const SAMPLE_MOVES: MoveWithEval[] = [
     "winPctAfter": 0.0,
     "winPctLoss": 2.8,
     "bestUci": "g8h7",
-    "isMistake": false
+    "isMistake": false,
+    "pvUci": [
+      "g8h7",
+      "g1h2",
+      "f7f5",
+      "c1f4",
+      "c7c5",
+      "d4e3",
+      "a8f8",
+      "a1d1",
+      "f8g8",
+      "f4g3"
+    ]
   }
 ];
 

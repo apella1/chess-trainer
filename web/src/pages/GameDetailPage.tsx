@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
@@ -10,6 +10,12 @@ import { symbolPieces } from "@/components/chess-pieces";
 import ThemeSelector from "@/components/ThemeSelector";
 import EvalChart from "@/components/EvalChart";
 import ReviewPanel from "@/components/ReviewPanel";
+import CoachPanel from "@/components/CoachPanel";
+import MoveInsight from "@/components/MoveInsight";
+import AnalysisGuide from "@/components/AnalysisGuide";
+import { useStored, writeStored } from "@/lib/clientStore";
+import { COACH, STORAGE_KEYS } from "@/lib/brand";
+import { moveLabel } from "@/lib/moves";
 import { useMoveNavigation } from "@/hooks/useMoveNavigation";
 import { useRequestReview } from "@/hooks/useReviewRequests";
 import Breadcrumbs from "@/components/Breadcrumbs";
@@ -126,8 +132,8 @@ export default function GameDetailPage() {
       for (let i = 0; i < history.length; i += 2) {
         pairs.push({
           num: Math.floor(i / 2) + 1,
-          white: history[i] ? { ply: i + 1, color: "white", san: history[i], fenAfter: "", classification: null, winPctBefore: null, winPctAfter: null, winPctLoss: null, bestUci: null, isMistake: false } : undefined,
-          black: history[i + 1] ? { ply: i + 2, color: "black", san: history[i + 1], fenAfter: "", classification: null, winPctBefore: null, winPctAfter: null, winPctLoss: null, bestUci: null, isMistake: false } : undefined,
+          white: history[i] ? { ply: i + 1, color: "white", san: history[i], fenAfter: "", classification: null, winPctBefore: null, winPctAfter: null, winPctLoss: null, bestUci: null, isMistake: false, pvUci: [] } : undefined,
+          black: history[i + 1] ? { ply: i + 2, color: "black", san: history[i + 1], fenAfter: "", classification: null, winPctBefore: null, winPctAfter: null, winPctLoss: null, bestUci: null, isMistake: false, pvUci: [] } : undefined,
         });
       }
       return pairs;
@@ -149,6 +155,19 @@ export default function GameDetailPage() {
   const goLast = useCallback(() => { if (totalMoves > 0) setCurrentMove(totalMoves); }, [setCurrentMove, totalMoves]);
   useMoveNavigation({ prev: goPrev, next: goNext, first: goFirst, last: goLast });
 
+  // The analysis guide shows on the first visit to an analyzed game; ? brings it back.
+  const guideSeen = useStored(STORAGE_KEYS.analysisGuideSeen, STORAGE_KEYS.analysisGuideEvent) === "1";
+  const [guideOpen, setGuideOpen] = useState(false);
+  const dismissGuide = () => {
+    writeStored(STORAGE_KEYS.analysisGuideSeen, STORAGE_KEYS.analysisGuideEvent, "1");
+    setGuideOpen(false);
+  };
+
+  // "Show best move" and "Find a better move" belong to one move; stepping away ends them.
+  const [bestShownFor, setBestShownFor] = useState<number | null>(null);
+  const [tryFor, setTryFor] = useState<number | null>(null);
+  const [tryResult, setTryResult] = useState<{ fen: string; found: boolean } | null>(null);
+
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Loading game…</div>;
   if (error) return <div className="p-8 text-sm text-red-600">Error loading game.</div>;
   if (!game) return null;
@@ -157,7 +176,42 @@ export default function GameDetailPage() {
   const currentFen = positions[currentMove] ?? positions[0];
   const currentMoveData = hasAnalysis ? game.moves[currentMove - 1] : null;
 
-  const userMistakes = hasAnalysis ? game.moves.filter((m) => m.isMistake && m.color === game.userColor).length : 0;
+  const mistakePlies = hasAnalysis ? game.moves.filter((m) => m.isMistake && m.color === game.userColor).map((m) => m.ply) : [];
+  const userMistakes = mistakePlies.length;
+  const nextMistake = mistakePlies.find((p) => p > currentMove);
+  const prevMistake = [...mistakePlies].reverse().find((p) => p < currentMove);
+
+  const fenBefore = currentMove > 0 ? positions[currentMove - 1] : null;
+  const showBest = bestShownFor === currentMove && !!currentMoveData?.bestUci;
+  const trying = tryFor === currentMove && !!currentMoveData?.bestUci && !!fenBefore;
+  const isPlayersMove = currentMoveData?.color === game.userColor;
+  const isError = !!currentMoveData?.classification && ["inaccuracy", "mistake", "blunder"].includes(currentMoveData.classification);
+  const showGuide = hasAnalysis && (!guideSeen || guideOpen);
+
+  // The board: the game position, or the position before the move when comparing with the engine.
+  const boardFen = trying ? (tryResult?.fen ?? fenBefore!) : showBest && fenBefore ? fenBefore : currentFen;
+  const bestArrow = currentMoveData?.bestUci && (showBest || (trying && tryResult?.found))
+    ? [{ startSquare: currentMoveData.bestUci.slice(0, 2), endSquare: currentMoveData.bestUci.slice(2, 4), color: "rgba(34,197,94,0.85)" }]
+    : [];
+
+  const startTry = () => {
+    setTryFor(currentMove);
+    setBestShownFor(null);
+    setTryResult(null);
+  };
+  const onTryDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
+    if (!trying || !targetSquare || !fenBefore || !currentMoveData?.bestUci) return false;
+    const chess = new Chess(fenBefore);
+    try {
+      const move = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+      const uci = `${move.from}${move.to}${move.promotion ?? ""}`;
+      const found = uci === currentMoveData.bestUci;
+      setTryResult({ fen: found ? chess.fen() : fenBefore, found });
+      return found;
+    } catch {
+      return false;
+    }
+  };
 
   const resultIcon = game.result === "win" ? "🏆" : game.result === "loss" ? "💀" : "🤝";
   const resultLabel = game.result === "win" ? "Won" : game.result === "loss" ? "Lost" : "Draw";
@@ -187,12 +241,25 @@ export default function GameDetailPage() {
         {hasAnalysis && (
           <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Analyzed</span>
         )}
+        {hasAnalysis && !showGuide && (
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            aria-label="How to read the analysis"
+            title="How to read the analysis"
+            className="flex h-6 w-6 items-center justify-center rounded-full border text-xs font-semibold text-muted-foreground hover:bg-muted"
+          >
+            ?
+          </button>
+        )}
       </div>
 
       {game.openingName && (
         <p className="mb-4 text-sm text-muted-foreground">{game.eco ? `[${game.eco}] ` : ""}{game.openingName}</p>
       )}
       {game.termination && <p className="mb-4 text-xs text-muted-foreground">{game.termination}</p>}
+
+      {showGuide && <AnalysisGuide onDismiss={dismissGuide} />}
 
       {/* Bridge: Game → train this game's mistakes */}
       {hasAnalysis && (
@@ -228,9 +295,11 @@ export default function GameDetailPage() {
         <div className="flex-1">
           <div className="mx-auto max-w-md">
             <Chessboard options={{
-              position: currentFen,
+              position: boardFen,
               boardOrientation: game.userColor === "black" ? "black" : "white",
-              allowDragging: false,
+              allowDragging: trying && !tryResult?.found,
+              onPieceDrop: onTryDrop,
+              arrows: bestArrow,
               showNotation: coordinates,
               darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
               lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
@@ -256,18 +325,67 @@ export default function GameDetailPage() {
               ))}
             </div>
             <p className="mt-1 text-center text-xs text-muted-foreground">Use ← → to step through moves, ↑ ↓ for the first and last.</p>
+            {userMistakes > 0 && (
+              <div className="mt-2 flex justify-center gap-2">
+                <button type="button" disabled={prevMistake == null} onClick={() => prevMistake != null && setCurrentMove(prevMistake)}
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}>◀ Previous mistake</button>
+                <button type="button" disabled={nextMistake == null} onClick={() => nextMistake != null && setCurrentMove(nextMistake)}
+                  className={buttonVariants({ variant: "ghost", size: "sm" })}>Next mistake ▶</button>
+              </div>
+            )}
 
-            {/* Current move info (from engine) */}
-            {currentMoveData && (
-              <div className="mt-3 rounded-lg border px-3 py-2 text-xs">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{currentMoveData.ply}. {currentMoveData.san}</span>
-                  <MoveBadge classification={currentMoveData.classification} />
+            {(showBest || trying) && currentMoveData && (
+              <p className="mt-2 text-center text-xs text-muted-foreground">
+                The board shows the position before {moveLabel(currentMoveData.ply, currentMoveData.san)}.
+              </p>
+            )}
+
+            {trying && currentMoveData && (
+              <div role="status" className="mt-3 rounded-lg border border-blue-200 bg-blue-50 p-3 text-sm dark:border-blue-900 dark:bg-blue-950/40">
+                {tryResult == null && <p>Drag a piece: find a better move than {currentMoveData.san}.</p>}
+                {tryResult?.found && <p className="font-medium text-green-700 dark:text-green-400">That&apos;s the engine&apos;s move.</p>}
+                {tryResult && !tryResult.found && <p>Not the engine&apos;s choice. Try another move, or show the best move.</p>}
+                <div className="mt-2 flex gap-2">
+                  {!tryResult?.found && (
+                    <button type="button" onClick={() => { setTryFor(null); setBestShownFor(currentMove); }}
+                      className={buttonVariants({ variant: "secondary", size: "sm" })}>Show best move</button>
+                  )}
+                  <button type="button" onClick={() => setTryFor(null)}
+                    className={buttonVariants({ variant: "ghost", size: "sm" })}>Back to the game</button>
                 </div>
-                {currentMoveData.classification && currentMoveData.classification !== "best" && currentMoveData.classification !== "good" && currentMoveData.classification !== "book" && (
-                  <p className="mt-1 text-muted-foreground">
-                    Best: <span className="font-mono">{currentMoveData.bestUci}</span> · Loss: {currentMoveData.winPctLoss?.toFixed(1)}%
-                  </p>
+              </div>
+            )}
+
+            {/* The selected move next to the engine's view (Phase 10b, 2.3) */}
+            {currentMoveData && fenBefore && !trying && (
+              <MoveInsight
+                move={currentMoveData}
+                fenBefore={fenBefore}
+                isPlayers={isPlayersMove}
+                showBest={showBest}
+                onToggleBest={() => setBestShownFor(showBest ? null : currentMove)}
+                onTryBetter={startTry}
+              />
+            )}
+
+            {/* Ask the coach about the selected move (ADR 0022) */}
+            {hasAnalysis && currentMoveData && (
+              <CoachPanel
+                key={currentMove}
+                className="mt-4"
+                context={{ gameId: game.id, ply: currentMove }}
+                subject={`About ${moveLabel(currentMoveData.ply, currentMoveData.san)}${isPlayersMove ? " (your move)" : ""}`}
+                suggestions={[...(isError ? COACH.MOVE_SUGGESTIONS : COACH.GOOD_MOVE_SUGGESTIONS)]}
+              />
+            )}
+            {hasAnalysis && currentMove === 0 && (
+              <div className="mt-4 rounded-lg border p-4 text-sm">
+                <p className="text-muted-foreground">Select a move to see the engine&apos;s view and ask the coach about it.</p>
+                {mistakePlies.length > 0 && (
+                  <button type="button" onClick={() => setCurrentMove(mistakePlies[0])}
+                    className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-2")}>
+                    Go to your first mistake →
+                  </button>
                 )}
               </div>
             )}

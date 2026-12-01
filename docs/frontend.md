@@ -109,6 +109,8 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Settings | Sync another account, today's session | `/games`, `/sessions` |
 | Welcome (ready) | See the mistake, Solve your first puzzle | `/games/<id>?ply=<ply>`, `/sessions?game=<id>` |
 | Welcome (no mistakes) | Browse your games | `/games` |
+| Game (start position) | Go to your first mistake; Previous / Next mistake | the mistake's ply |
+| Game move, puzzle (after the attempt) | Ask the coach (`CoachPanel`) | the conversation in place |
 
 ## Client state (browser storage)
 
@@ -124,6 +126,7 @@ value changes):
 | Coordinates (default on), sound (default off) | `lib/preferences.ts` | `chess-trainer-preferences` |
 | Sidebar collapsed | `components/AppShell.tsx` | `chess-trainer-sidebar-collapsed` |
 | Sync started in this tab | `lib/activeSync.ts` | `chess-trainer-active-sync` (sessionStorage) |
+| Analysis guide dismissed | `pages/GameDetailPage.tsx` | `chess-trainer-analysis-guide-seen` |
 
 Keys from before the rename keep their `tempo-` prefix so saved settings survive (`lib/brand.ts`).
 
@@ -133,8 +136,17 @@ the setting is on.
 
 ## Key Components
 
-The game board and move list are implemented inside `GameDetailPage`. The puzzle board is the
-`PuzzleBoard` component, shared by `/train` and practice sessions.
+The game board and move list are implemented inside `GameDetailPage`. The selected move is shown
+next to the engine's view (`MoveInsight`): the classification, the mover's winning chances before
+and after, and the engine's best move and line in SAN (`pvUci` converted with chess.js,
+`lib/lines.ts`). **Show best move** puts the position before the move on the board with the best
+move as an arrow; **Find a better move** (the player's own errors) lets the player drag a move on
+that position and says whether it is the engine's choice. Stepping to another move ends both.
+**Previous / Next mistake** jump between the player's mistakes. The `CoachPanel` follows the
+selected move. `AnalysisGuide` explains the view on the first visit to an analyzed game; the `?`
+in the game header shows it again (Phase 10b).
+
+The puzzle board is the `PuzzleBoard` component, shared by `/train` and practice sessions.
 
 | Component      | Purpose                                                     |
 |----------------|-------------------------------------------------------------|
@@ -155,7 +167,9 @@ The game board and move list are implemented inside `GameDetailPage`. The puzzle
 | `PlayerContext` | Banner while scouting a followed player |
 | `Switch`       | On/off setting (`role="switch"`) |
 | `Pagination`   | Paged lists (tested in `Pagination.test.tsx`)               |
-| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
+| `CoachPanel`   | The AI coach for one move or puzzle (ADR 0022): the conversation, suggested questions, a box to ask (Enter sends, 500 characters), the question's status and estimate while it is answered, Ask again after a failure, and a notice on a flagged answer. One open question at a time. Used by the game view and `PuzzleBoard` (tested in `CoachPanel.test.tsx`) |
+| `MoveInsight`, `AnalysisGuide` | The game view's engine comparison and first-visit guide (tested in `GameDetailPage.test.tsx`) |
+| `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. The server judges each attempt and returns the solution (shown in SAN); the hint asks `/hint` for the square only, so the answer never reaches the browser first (ADR 0023). After the attempt, the `CoachPanel` opens for the puzzle. Records each attempt. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it (tested in `PuzzleBoard.test.tsx`) |
 | `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`). Also runs timed drills (`timeLimitMs`, `label`); the drill constants live in `src/lib/drills.ts` |
 | `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
 
@@ -186,6 +200,8 @@ All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
 - `DUE_REVIEWS`, 60 s: the due-review badge in the sidebar.
 - `ONBOARDING`, 2 s: the welcome wizard while games are fetched or analyzed, or until the first
   puzzle exists (ADR 0021).
+- `COACH`, 2 s, and `COACH_HIDDEN`, 15 s: a coach conversation while its last question waits for
+  the answer (`useCoachThread`, ADR 0022). Otherwise it does not poll.
 
 ## Dev Proxy
 

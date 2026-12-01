@@ -23,6 +23,8 @@ export interface MoveWithEval {
   winPctAfter: number | null;
   winPctLoss: number | null;
   bestUci: string | null;
+  /** The engine's best line from the position before this move, in UCI (ADR 0022). */
+  pvUci: string[];
   isMistake: boolean;
 }
 

@@ -85,6 +85,7 @@ def main() -> None:
             "classification": c.classification, "winPctBefore": round(c.win_pct_before, 1),
             "winPctAfter": round(c.win_pct_after, 1), "winPctLoss": round(c.win_pct_loss, 1),
             "bestUci": best["pv"][0].uci(), "isMistake": result.mistake is not None,
+            "pvUci": [m.uci() for m in best["pv"][:10]],
         })
     puzzle = demo_puzzle(engine)
     engine.quit()

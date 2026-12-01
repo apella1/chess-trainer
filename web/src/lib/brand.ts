@@ -156,4 +156,7 @@ export const STORAGE_KEYS = {
   /** A hint (not proof) that this browser has a session: public pages offer "Open the app". */
   signedInHint: "chess-trainer-signed-in",
   signedInHintEvent: "chess-trainer-signed-in-change",
+  /** Set once the game view's analysis guide is dismissed; the ? button shows it again. */
+  analysisGuideSeen: "chess-trainer-analysis-guide-seen",
+  analysisGuideEvent: "chess-trainer-analysis-guide-change",
 } as const;

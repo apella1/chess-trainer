@@ -1,14 +1,33 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, act, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, act, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import GameDetailPage from "@/pages/GameDetailPage";
 import * as gamesApi from "@/api/games";
 import * as reviewsApi from "@/api/reviews";
+import * as coachApi from "@/api/coach";
+import { Chess } from "chess.js";
 import type { GameDetail } from "@/types/games";
 
 vi.mock("@/api/games", () => ({ fetchGame: vi.fn() }));
-vi.mock("react-chessboard", () => ({ Chessboard: () => <div data-testid="board" /> }));
+// The board stand-in shows its position and arrows, and plays two moves by drag.
+vi.mock("react-chessboard", () => ({
+  Chessboard: ({ options }: {
+    options: {
+      position: string;
+      arrows?: unknown[];
+      allowDragging?: boolean;
+      onPieceDrop?: (a: { sourceSquare: string; targetSquare: string }) => boolean;
+    };
+  }) => (
+    <div data-testid="board" data-position={options.position} data-arrows={JSON.stringify(options.arrows ?? [])}
+      data-draggable={String(!!options.allowDragging)}>
+      <button onClick={() => options.onPieceDrop?.({ sourceSquare: "g1", targetSquare: "f3" })}>drag g1f3</button>
+      <button onClick={() => options.onPieceDrop?.({ sourceSquare: "d2", targetSquare: "d4" })}>drag d2d4</button>
+    </div>
+  ),
+}));
+vi.mock("@/api/coach", () => ({ fetchCoachThread: vi.fn(), askCoach: vi.fn() }));
 vi.mock("@/components/ReviewPanel", () => ({ default: () => null }));
 vi.mock("@/api/reviews", () => ({ requestReview: vi.fn(), fetchReviewRequests: vi.fn() }));
 
@@ -160,5 +179,106 @@ describe("GameDetailPage training bridge", () => {
     fireEvent.click(await screen.findByRole("link", { name: /Train this game/ }));
     await waitFor(() => expect(vi.mocked(reviewsApi).requestReview).toHaveBeenCalledWith("g1"));
     expect(screen.queryByTestId("where")).toBeNull(); // left the game route for /sessions
+  });
+});
+
+// Phase 10b: the engine's view beside the played move, the coach, and the guide (ADR 0022).
+function analyzedGame(): GameDetail {
+  const chess = new Chess();
+  const spec = [
+    { san: "e4", classification: "best", bestUci: "e2e4", pv: ["e2e4", "e7e5"] },
+    { san: "e5", classification: "best", bestUci: "e7e5", pv: ["e7e5"] },
+    { san: "Nf3", classification: "mistake", bestUci: "d2d4", pv: ["d2d4", "e5d4", "d1d4"] },
+    { san: "Nc6", classification: "good", bestUci: "b8c6", pv: ["b8c6"] },
+  ];
+  const moves = spec.map((m, i) => {
+    chess.move(m.san);
+    return {
+      ply: i + 1, color: i % 2 === 0 ? "white" : "black", san: m.san, fenAfter: chess.fen(),
+      classification: m.classification, winPctBefore: 55, winPctAfter: m.classification === "mistake" ? 40 : 55,
+      winPctLoss: m.classification === "mistake" ? 15 : 0, bestUci: m.bestUci, pvUci: m.pv,
+      isMistake: m.classification === "mistake",
+    };
+  });
+  return { ...game, analysisStatus: "done", moves } as unknown as GameDetail;
+}
+
+const FEN_AFTER_E5 = "rnbqkbnr/pppp1ppp/8/4p3/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2";
+
+describe("GameDetailPage analysis and coach (Phase 10b)", () => {
+  const coach = vi.mocked(coachApi);
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.setItem("chess-trainer-analysis-guide-seen", "1");
+    api.fetchGame.mockResolvedValue(analyzedGame());
+    coach.fetchCoachThread.mockResolvedValue({ id: null, gameId: "g1", ply: 3, puzzleId: null, messages: [], pending: false });
+  });
+
+  it("shows the played move next to the engine's best move and line, in SAN", async () => {
+    renderAt("/games/g1?ply=3");
+    expect(await screen.findByText("2. Nf3")).toBeInTheDocument();
+    expect(screen.getByText("Mistake")).toBeInTheDocument();
+    expect(screen.getByText("Your winning chances: 55% → 40%")).toBeInTheDocument();
+    expect(screen.getByText("d4")).toBeInTheDocument();
+    expect(screen.getByText("d4 exd4 Qxd4")).toBeInTheDocument();
+  });
+
+  it("says when the engine's top move was played", async () => {
+    renderAt("/games/g1?ply=1");
+    expect(await screen.findByText("This was the engine's top move.")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Show best move" })).not.toBeInTheDocument();
+  });
+
+  it("shows the best move as an arrow on the position before the move", async () => {
+    renderAt("/games/g1?ply=3");
+    fireEvent.click(await screen.findByRole("button", { name: "Show best move" }));
+
+    const board = screen.getByTestId("board");
+    expect(board.dataset.position).toBe(FEN_AFTER_E5);
+    expect(JSON.parse(board.dataset.arrows!)).toEqual([expect.objectContaining({ startSquare: "d2", endSquare: "d4" })]);
+    expect(screen.getByText("The board shows the position before 2. Nf3.")).toBeInTheDocument();
+    fireEvent.click(screen.getByText("▶")); // stepping away ends it
+    expect(JSON.parse(screen.getByTestId("board").dataset.arrows!)).toEqual([]);
+  });
+
+  it("lets the player look for a better move", async () => {
+    renderAt("/games/g1?ply=3");
+    fireEvent.click(await screen.findByRole("button", { name: "Find a better move" }));
+    expect(screen.getByTestId("board").dataset.draggable).toBe("true");
+    expect(screen.getByText("Drag a piece: find a better move than Nf3.")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("drag g1f3"));
+    expect(screen.getByText(/Not the engine's choice/)).toBeInTheDocument();
+    fireEvent.click(screen.getByText("drag d2d4"));
+    expect(screen.getByText("That's the engine's move.")).toBeInTheDocument();
+    expect(screen.getByTestId("board").dataset.draggable).toBe("false");
+  });
+
+  it("asks the coach about the selected move", async () => {
+    renderAt("/games/g1?ply=3");
+    expect(await screen.findByRole("region", { name: "Ask the coach" })).toHaveTextContent("About 2. Nf3 (your move)");
+    await waitFor(() => expect(coach.fetchCoachThread).toHaveBeenCalledWith({ gameId: "g1", ply: 3 }));
+    expect(screen.getByRole("button", { name: "Why is this move bad?" })).toBeInTheDocument();
+  });
+
+  it("jumps between the player's mistakes", async () => {
+    renderAt("/games/g1");
+    fireEvent.click(await screen.findByRole("button", { name: "Go to your first mistake →" }));
+    expect(screen.getByText("3 / 4")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Next mistake ▶" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "◀ Previous mistake" }));
+    expect(screen.getByText("3 / 4")).toBeInTheDocument(); // no earlier mistake: stays
+  });
+
+  it("shows the analysis guide on the first visit, and ? brings it back", async () => {
+    window.localStorage.removeItem("chess-trainer-analysis-guide-seen");
+    renderAt("/games/g1");
+    const guide = await screen.findByRole("region", { name: "How to read the analysis" });
+    fireEvent.click(within(guide).getByRole("button", { name: "Got it" }));
+    expect(screen.queryByRole("region", { name: "How to read the analysis" })).not.toBeInTheDocument();
+    expect(window.localStorage.getItem("chess-trainer-analysis-guide-seen")).toBe("1");
+
+    fireEvent.click(screen.getByRole("button", { name: "How to read the analysis" }));
+    expect(screen.getByRole("region", { name: "How to read the analysis" })).toBeInTheDocument();
   });
 });
