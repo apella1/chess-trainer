@@ -10,8 +10,9 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        primary: "bg-primary text-primary-foreground shadow-sm hover:opacity-90",
-        secondary: "border bg-background hover:bg-muted",
+        primary:
+          "bg-primary bg-linear-to-br from-primary to-[oklch(0.55_0.22_310)] text-primary-foreground shadow-md shadow-primary/25 hover:brightness-110 dark:to-[oklch(0.76_0.15_310)]",
+        secondary: "border border-primary/20 bg-card text-foreground shadow-sm hover:border-primary/40 hover:bg-secondary",
         ghost: "text-muted-foreground hover:bg-muted hover:text-foreground",
         destructive: "bg-red-600 text-white shadow-sm hover:bg-red-700",
       },

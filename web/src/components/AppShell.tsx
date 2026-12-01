@@ -50,20 +50,20 @@ function NavList({ collapsed = false, due, onNavigate }: {
               className={({ isActive }) =>
                 `relative flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors ${
                   isActive
-                    ? "bg-primary/10 text-foreground"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground"
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground shadow-sm"
+                    : "text-sidebar-foreground/75 hover:bg-sidebar-accent/60 hover:text-sidebar-accent-foreground"
                 } ${collapsed ? "justify-center px-2" : ""}`
               }
             >
               {({ isActive }) => (
                 <>
-                  {isActive && <span aria-hidden className="absolute inset-y-1 left-0 w-0.5 rounded-full bg-primary" />}
+                  {isActive && <span aria-hidden className="absolute inset-y-1 left-0 w-1 rounded-full bg-sidebar-primary" />}
                   <Icon size={18} aria-hidden className="shrink-0" />
                   {!collapsed && <span className="flex-1">{label}</span>}
                   {showBadge && (
                     <span
                       aria-hidden
-                      className={`rounded-full bg-primary px-1.5 text-[11px] font-semibold leading-5 text-primary-foreground ${
+                      className={`rounded-full bg-sidebar-primary px-1.5 text-[11px] font-semibold leading-5 text-sidebar-primary-foreground ${
                         collapsed ? "absolute -right-1 -top-1" : ""
                       }`}
                     >
@@ -83,7 +83,7 @@ function NavList({ collapsed = false, due, onNavigate }: {
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
     <Link to="/sessions" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
-      <span aria-hidden>{APP.icon}</span>
+      <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-lg text-sidebar-primary-foreground shadow">{APP.icon}</span>
       {!collapsed && <span>{APP.name}</span>}
     </Link>
   );
@@ -187,7 +187,7 @@ export default function AppShell() {
     <div className="min-h-screen bg-background text-foreground md:flex">
       {/* Desktop sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r p-3 transition-[width] md:flex ${
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar bg-linear-to-b from-sidebar to-[oklch(0.22_0.1_295)] p-3 text-sidebar-foreground transition-[width] md:flex dark:to-sidebar ${
           collapsed ? "w-16" : "w-56"
         }`}
         aria-label="Main"
@@ -203,7 +203,7 @@ export default function AppShell() {
             onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
-            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="rounded-md p-2 text-sidebar-foreground/70 transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             {collapsed ? <PanelLeftOpen size={18} /> : <PanelLeftClose size={18} />}
           </button>
@@ -211,7 +211,7 @@ export default function AppShell() {
             onClick={openHelp}
             aria-label="Keyboard shortcuts"
             title="Keyboard shortcuts (?)"
-            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="rounded-md p-2 text-sidebar-foreground/70 transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <Keyboard size={18} />
           </button>
@@ -219,7 +219,7 @@ export default function AppShell() {
             onClick={() => signOut.mutate()}
             aria-label="Sign out"
             title="Sign out"
-            className="rounded-md p-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            className="rounded-md p-2 text-sidebar-foreground/70 transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
             <LogOut size={18} />
           </button>
@@ -227,7 +227,7 @@ export default function AppShell() {
       </aside>
 
       <div className="min-w-0 flex-1">
-        <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-background/95 px-4 py-2.5 backdrop-blur">
+        <header className="sticky top-0 z-10 flex items-center gap-3 border-b bg-card/70 px-4 py-2.5 shadow-[0_1px_0_oklch(0.6_0.15_280/0.06)] backdrop-blur">
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
@@ -251,7 +251,7 @@ export default function AppShell() {
             </button>
           </div>
         </header>
-        <main>
+        <main className="app-main">
           <Outlet />
         </main>
       </div>
@@ -260,12 +260,12 @@ export default function AppShell() {
       <dialog
         ref={drawerRef}
         aria-label="Menu"
-        className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-72 max-w-[85vw] border-r bg-background p-3 text-foreground backdrop:bg-black/40"
+        className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground backdrop:bg-black/40"
         onClick={(e) => e.target === e.currentTarget && closeDrawer()}
       >
         <div className="mb-6 mt-1 flex items-center justify-between px-3">
           <Brand />
-          <button onClick={closeDrawer} aria-label="Close menu" className="rounded-md p-1.5 text-muted-foreground hover:bg-muted">
+          <button onClick={closeDrawer} aria-label="Close menu" className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent">
             <X size={18} />
           </button>
         </div>
@@ -274,7 +274,7 @@ export default function AppShell() {
         </nav>
         <button
           onClick={() => signOut.mutate()}
-          className="mt-4 flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-muted-foreground hover:bg-muted"
+          className="mt-4 flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm text-sidebar-foreground/75 hover:bg-sidebar-accent"
         >
           <LogOut size={18} aria-hidden /> Sign out
         </button>
