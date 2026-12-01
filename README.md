@@ -80,7 +80,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7) and Phase 9c (review requests) are done. Next is Phase 10; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), and Phase 10 (onboarding) are done. Next is Phase 10b (the AI coach); see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -201,6 +201,16 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    the bell shows **1 new**. Open it to jump to the game and read the review.
 3. Click **Regenerate** and confirm. The current review stays on screen while the new one is
    written, and is kept: `SELECT revision FROM game_reviews WHERE game_id = '<id>';`
+
+### Phase 10
+1. Register a new account with a chess.com username that has public games. You land on
+   **Welcome**: fetching, then "Analyzing your 10 most recent games" with an estimate.
+2. In under a minute or two you see your most instructive game, and the first review is written
+   (the bell announces it too). Click **See the mistake**, or **Solve your first puzzle**.
+3. Back on home, the wizard does not come back. Registering a username with no games shows
+   **Check again** and **Explore a sample game** instead; **Skip for now** is always there.
+4. The quick runs are kept as history: `SELECT depth, status FROM analysis_runs WHERE game_id =
+   '<id>' ORDER BY created_at;` shows depth 10, then 14 once the full analysis reaches the game.
 
 ## License
 

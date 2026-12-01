@@ -76,8 +76,8 @@ inventory rows above and add a history entry below for every change in status.
 |---|---|---|
 | S7 | Done (2026-11-30) | — |
 | 9c | Done (2026-12-01) | — |
-| 10 | Pending (next) | — |
-| 10b | Pending | 10; owner decisions listed in the phase file |
+| 10 | Done (2026-12-01) | — |
+| 10b | Pending (next) | Owner decisions listed in the phase file |
 | 10c | Pending | 10b; owner decisions on content sources |
 | 11 | Pending | 10c |
 
@@ -86,6 +86,17 @@ inventory rows above and add a history entry below for every change in status.
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-01 — Phase 10 done** (`c7c90c9` V18, `8b4963a` worker, `28a0e23` API, `eebfcbd` web,
+  fixes `8dc2781` and `c8f74e2`; ADR 0021 approved by the owner).
+  - A player's first sync gives its 10 newest games a first-pass job (priority 1, depth 10),
+    claimed ahead of every backlog; the full-depth run follows as a new run and the first-pass run
+    is kept. A re-analysis now keeps the game `done`, so its page and review stay available.
+  - `/welcome`: stages with estimates, the first review through 9c's request flow, the most
+    instructive game and its puzzle; empty states with the static sample game; any way forward
+    or **Skip for now** marks the account onboarded.
+  - Found during verification: first passes recorded depth 10 but searched at depth 14
+    (`8dc2781`, with a test on the depth the engine receives). Sign-up to first review went from
+    67 s to 37 s.
 - **2026-12-01 — Phase 9c done** (`355e754` V17, `b9a5552` worker, `454b3a0` API, `5c4b903` web,
   `7a8e3f5` fixture; ADR 0020 approved by the owner, amending ADR 0014).
   - 2.1: reviews start from **Get an AI review** or "Train this game's mistakes", never on page
@@ -129,5 +140,6 @@ in each phase file or workstream; record here what was actually run.
 | Unit | Tests and verification | Outstanding |
 |---|---|---|
 | Triage | Code reading only (no behaviour changed) | — |
+| 10 | API: 6 onboarding integration tests (onboarded flag and idempotent completion, NO_GAMES, ANALYZING with progress and estimate, READY preferring a game with a puzzle, current-run and owner filters, isolation) and a sync test (newest game gets the first pass; a later sync none). Worker: first-pass depth reaches the engine, full depth otherwise, first pass never replaces an analysis, supersede requeues puzzles, re-analysis keeps the game done (unit); claim priority, fair share among first passes, reviews still first, failed re-analysis keeps `done`, requeue once (DB). Web: 12 wizard and gate tests, plus registration when chess.com is unreachable. `make test` (API, worker 234 + 42 DB, web 105) and `make lint` pass. Browser, cold clean-clone stack with the local model: 14 checks. | The chess.com fetch on a real first sync was not exercised in the browser (pre-seeded games; covered by the API test with a mocked client). The estimate under a busy queue (another player's review or puzzles ahead) is not modelled. |
 | 9c | API: 8 new integration tests (recorded request and estimate, same open request, derived status for ready/flagged/failed/writing, done-without-review is failed, estimate from history, seen and tenant isolation, shared job across accounts, regenerate replaces the open request). Worker: revisions, retried job writes once (DB), retry skips the LLM (unit), fixture puzzle (engine). Web: panel states, bell, pill, bridge request. `make test` (API, worker 227 + 37 DB, web 92) and `make lint` pass. Browser, cold clean-clone stack with the local model: 17 checks (no request on load, estimate, one request, header follows it, bell after 21 s, opening clears it, review shown, regenerate keeps the review and announces the new one, fixture puzzle on Train, no console errors). | Hidden-tab polling is not exercised by a test (the interval choice is; the browser check left the page rather than hiding the tab). Flagged reviews were not produced live, so FLAGGED is covered by API and unit tests only. |
 | S7 | Unit: 10 new web tests (redirect ×6, hint, unfollow dialog ×2, regenerate dialog, arrow keys ×4 including fast presses, logo, shortcut help, landing replay); 10 of them fail with the fixes reverted. `make test` (API, worker 223 + 35 DB, web 85) and `make lint` pass. Browser, cold clean-clone stack: 21 checks covering logo, `/`, `/login`, `/register` redirects, reload, arrow keys, hint, unfollow modal (focus on Cancel, Escape cancels), sign-out, stale hint, legend, and console errors; all pass after fix A11. | The redirect tests pass without `App.tsx` wiring (they mount the component); the wiring is covered by the browser check only. Touch devices not tested. |
