@@ -341,7 +341,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   `kind` is `session`, `theme`, `course`, `master_game`, or `followed_position`. `evidence` is
   `{ reason, count, windowGames, attempts, solved, baselineRate, sinceRate, games[] }` with
   `reason` `persistent`, `struggling`, `recent_mistakes`, or `opening_games`; each game is
-  `{ gameId, ply, playedAt, player, opponent }`. Rules for each kind: ADR 0026 §6.
+  `{ gameId, ply, playedAt, player, opponent }`. Rules for each kind: ADR 0026 §6
+  (`followed_position`: one move per game, from followed players' 500 most recent analyzed games).
 
 ### Practice sessions
 

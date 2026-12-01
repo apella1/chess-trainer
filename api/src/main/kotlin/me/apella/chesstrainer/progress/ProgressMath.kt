@@ -43,6 +43,9 @@ const val MIN_COURSE_GAMES = 2
 /** Example games attached to each recommendation. */
 const val EVIDENCE_GAMES = 3
 
+/** Followed players' most recent analyzed games searched for the same mistake. */
+const val FOLLOWED_LOOKBACK_GAMES = 500
+
 /** At most this many recommendations. */
 const val MAX_RECOMMENDATIONS = 8
 

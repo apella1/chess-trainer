@@ -85,8 +85,10 @@ is shown as such, with what to do next.
   (`opening_error`: Morphy's model of fast development); others are added only when the game
   clearly illustrates the type.
 - **Followed players** (`followed_position`): for the player's most frequent recent type, up to 3
-  recent moves where a followed player made a mistake of the same type (their own moves, current
-  run). Links to the move.
+  moves where a followed player made a mistake of the same type (their own moves, current run),
+  one per game, newest game first, searched among the followed players' 500 most recent analyzed
+  games (`FOLLOWED_LOOKBACK_GAMES`; unbounded, the search took 3.8 s on the live data, bounded
+  0.1 s). Links to the move.
 - At most 8 recommendations, ordered: practice, theme, course, master game, followed positions.
 - They adapt by construction: puzzle accuracy changes struggling types, later games change the
   rates and persistence, theme mastery retires theme recommendations, course completion retires
@@ -106,8 +108,9 @@ gains `priorityTypes`. Both endpoints act on the signed-in account and its own p
   recommendation is generic.
 
 ## Consequences
-- New API package `progress`; `PracticeService` calls it for priority types (one extra set of
-  queries per daily queue, over one player's games).
+- New API package `progress`; `PracticeService` calls it for priority types. The call returns at
+  once when no type has 5 attempts; otherwise it reads the player's games (about 0.45 s for 2,000
+  analyzed games on the live data).
 - Course files gain `eco`; `master_games.pgn` gains `MistakeTypes` on the Opera Game. Both are
   content changes covered by the content tests.
 - Until the player plays games after starting practice, comparisons read "Not enough data yet".

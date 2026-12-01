@@ -248,7 +248,8 @@ class ProgressIntegrationTest : IntegrationTestBase() {
         val accountId =
             jdbc.queryForObject("SELECT account_id FROM account_players WHERE user_id = ? AND relation = 'self'", UUID::class.java, userId)
         jdbc.update("INSERT INTO account_players (account_id, user_id, relation) VALUES (?, ?, 'following')", accountId, followed)
-        val followedGame = game(followed, practiceStart, listOf("hanging_piece"))
+        val followedGame = game(followed, practiceStart, listOf("hanging_piece", "hanging_piece"))
+        val olderFollowedGame = game(followed, practiceStart.minus(1, ChronoUnit.DAYS), listOf("hanging_piece"))
 
         val result =
             mockMvc
@@ -266,6 +267,9 @@ class ProgressIntegrationTest : IntegrationTestBase() {
                 .andReturn()
                 .response.contentAsString
         assertTrue(result.contains(followedGame.toString()), result)
+        // One move per followed game, newest game first: the second mistake of a game does not crowd out another game.
+        assertEquals(1, Regex(followedGame.toString()).findAll(result).count(), result)
+        assertTrue(result.contains(olderFollowedGame.toString()), result)
         // Each recommendation names at least one game.
         val withoutGames = Regex("\"games\":\\[]").findAll(result).count()
         assertEquals(0, withoutGames, result)

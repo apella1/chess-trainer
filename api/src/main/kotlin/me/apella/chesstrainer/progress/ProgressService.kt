@@ -101,6 +101,8 @@ class ProgressService(
 
     /** The types that get extra new puzzles in the daily queue (ADR 0026 §5). */
     fun priorityTypes(trainer: Trainer): List<String> {
+        // Cheap exit for the daily queue: no type has been practised enough to be a priority.
+        if (practice(trainer.accountId).values.none { it.attempts >= MIN_PRACTICE }) return emptyList()
         val data = load(trainer)
         return priorityTypes(data.types.map { weakness(data, it) }, data)
     }
@@ -403,22 +405,32 @@ class ProgressService(
                 LIBRARY_GAME_SOURCE,
             ).toMap()
 
-    /** The newest moves where a followed player made a mistake of [type] (their own moves, current run). */
+    /**
+     * The newest moves where a followed player made a mistake of [type] (their own moves, current
+     * run), one per game, among their [FOLLOWED_LOOKBACK_GAMES] most recent analyzed games.
+     */
     private fun followedPositions(
         accountId: UUID,
         type: String,
     ): List<EvidenceGameDto> =
         jdbc.query(
             """
-            SELECT g.id, mo.ply, g.played_at, u.chesscom_username, g.opp_username
-            FROM account_players ap
-            JOIN users u ON u.id = ap.user_id
-            JOIN mistakes m ON m.user_id = ap.user_id AND m.type = ?
-            JOIN games g ON g.id = m.game_id
-            JOIN move_evals me ON me.id = m.move_eval_id AND me.run_id = g.current_run_id
-            JOIN moves mo ON mo.id = me.move_id AND mo.color = g.user_color
-            WHERE ap.account_id = ? AND ap.relation = 'following'
-            ORDER BY g.played_at DESC NULLS LAST, mo.ply
+            SELECT * FROM (
+                SELECT DISTINCT ON (g.id) g.id, mo.ply, g.played_at, u.chesscom_username, g.opp_username
+                FROM (
+                    SELECT g.id, g.user_id, g.user_color, g.current_run_id, g.played_at, g.opp_username
+                    FROM games g JOIN account_players ap ON ap.user_id = g.user_id
+                    WHERE ap.account_id = ? AND ap.relation = 'following' AND g.current_run_id IS NOT NULL
+                    ORDER BY g.played_at DESC NULLS LAST
+                    LIMIT ?
+                ) g
+                JOIN users u ON u.id = g.user_id
+                JOIN mistakes m ON m.game_id = g.id AND m.type = ?
+                JOIN move_evals me ON me.id = m.move_eval_id AND me.run_id = g.current_run_id
+                JOIN moves mo ON mo.id = me.move_id AND mo.color = g.user_color
+                ORDER BY g.id, mo.ply
+            ) first_per_game
+            ORDER BY played_at DESC NULLS LAST
             LIMIT ?
             """,
             { rs, _ ->
@@ -430,8 +442,9 @@ class ProgressService(
                     opponent = rs.getString("opp_username"),
                 )
             },
-            type,
             accountId,
+            FOLLOWED_LOOKBACK_GAMES,
+            type,
             EVIDENCE_GAMES,
         )
 }
