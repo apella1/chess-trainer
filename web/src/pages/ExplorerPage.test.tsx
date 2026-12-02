@@ -46,7 +46,7 @@ describe("ExplorerPage", () => {
     vi.mocked(fetchExplorer).mockResolvedValue(ITALIAN);
     renderPage();
     expect(await screen.findByText("Italian Game")).toBeInTheDocument();
-    expect(screen.getByText(/from 42 analyzed games/)).toBeInTheDocument();
+    expect(screen.getByText(/from 42 analyzed games played by you, the players you follow, and their opponents/)).toBeInTheDocument();
     expect(screen.getByText("Italian Game: Two Knights Defense")).toBeInTheDocument();
     expect(screen.getByText("4. Ng5")).toBeInTheDocument();
     expect(screen.getByText("d4")).toBeInTheDocument();

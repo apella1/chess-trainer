@@ -146,7 +146,7 @@ export default function ExplorerPage() {
     <PageShell
       title="Openings"
       subtitle={data
-        ? `Common opening mistakes of ${data.bandMin}–${data.bandMax - 1} players, from ${data.gameSides} analyzed games`
+        ? `Common opening mistakes of ${data.bandMin}–${data.bandMax - 1} players, from ${data.gameSides.toLocaleString("en-US")} analyzed games played by you, the players you follow, and their opponents`
         : "Common opening mistakes of 1000–1399 players"}
     >
       {isLoading && <p className="text-sm text-muted-foreground">Loading the explorer…</p>}
