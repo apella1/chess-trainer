@@ -32,7 +32,7 @@ runs them to completion.
 | postgres | PostgreSQL 16                    | 5432 | Named volume `pgdata`; job queue table lives here |
 | api      | Spring Boot, Kotlin, JDK 25      | 8084 | Owns all DDL via Flyway; the only process that exposes HTTP |
 | worker   | Python 3.12                      | —    | Stateless; scale with `--scale worker=N`   |
-| web      | React 19, Vite, Tailwind, shadcn | 5176 | Dev: Vite dev server; prod: static build served by nginx (Phase 9b) |
+| web      | React 19, Vite, Tailwind, shadcn | 5176 | Dev: Vite dev server; prod: static build served by nginx (ADR 0031, `make prod-up`) |
 | ollama   | Host process                     | 11434 | Not in Compose; containers reach it at `host.docker.internal:11434` |
 
 ## Key Architectural Decisions

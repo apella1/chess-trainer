@@ -1,0 +1,26 @@
+# Production mode on this machine (ADR 0031): nginx serves the built web app and is the only way
+# into the API, with sign-in and registration rate limited.
+#
+#   make prod-up
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+#
+# Same project, network, and database volume as docker-compose.yml: switching recreates web and
+# api only. Set COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml in .env to make it the
+# default.
+services:
+  api:
+    # Only nginx reaches the API, so the rate limit cannot be bypassed.
+    ports: !reset []
+
+  web:
+    build:
+      target: prod
+    environment: !reset {}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:5176/healthz || exit 1"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    depends_on:
+      api:
+        condition: service_healthy

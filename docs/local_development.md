@@ -49,11 +49,13 @@ Open http://localhost:5176. The Status page should show all services green withi
 
 | Target              | What it does                                                          |
 |---------------------|-----------------------------------------------------------------------|
-| `make up`           | `docker compose up --build -d`                                        |
+| `make up`           | `docker compose up --build -d` (development: Vite dev server, hot reload) |
+| `make prod-up`      | `docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d`: nginx serves the built app (ADR 0031) |
 | `make down`         | `docker compose down` (data is kept)                                  |
 | `make logs`         | `docker compose logs -f`                                              |
 | `make ps`           | `docker compose ps`                                                   |
-| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web`, `test-scripts` |
+| `make test`         | All tests in containers: `test-api`, `test-worker`, `test-worker-db`, `test-web`, `test-web-prod`, `test-scripts` |
+| `make test-web-prod` | Builds the prod web image and checks it against a stub API in a throwaway network: headers, compression, caching, proxy, rate limit (`scripts/test_web_prod.sh`) |
 | `make test-scripts` | Shell script tests in the `postgres:16` image: scheduled backups (`scripts/test_backup_loop.sh`) and that every declared dependency is in `THIRD_PARTY_NOTICES.md` (`scripts/test_check_notices.sh`, ADR 0029) |
 | `make test-worker-db` | Worker DB tests against a throwaway Postgres on tmpfs (never the live database) |
 | `make lint`         | All linters in containers: `lint-api`, `lint-worker`, `lint-web`      |
@@ -83,14 +85,32 @@ The `.env` file is loaded by Docker Compose automatically. Key variables:
 | Service  | Host port | Container port |
 |----------|-----------|----------------|
 | postgres | 5432      | 5432           |
-| api      | 8084      | 8084           |
+| api      | 8084 (dev only) | 8084     |
 | web      | 5176      | 5176           |
 
 The worker exposes no port.
 
+## Production Mode (ADR 0031)
+
+`make prod-up` layers `docker-compose.prod.yml` on `docker-compose.yml`. It is the same project,
+network, and database volume, so switching recreates only `web` and `api` and never touches data.
+
+- `web` is the `prod` stage of `web/Dockerfile`: nginx (`web/nginx/`) serves the build on 5176
+  with gzip, long caching for hashed assets, and security headers (CSP and others), and proxies
+  `/api/` to the API. `/actuator` is not proxied.
+- Sign-in and registration are rate limited per client address (10 a minute, burst 5), answered
+  with `429` and the API's error body.
+- The API has no host port, so nginx is the only way in. Reach it with
+  `docker compose exec api curl -s localhost:8084/actuator/health`.
+- To make it the default for `docker compose up` and `make up`, set
+  `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env`. Remove it to go back to the
+  dev server.
+- No TLS, so the session cookie stays non-secure; HTTPS comes with public deployment (deferred).
+
 ## Hot Reload
 
-- **Web**: Vite HMR is enabled. Edit files in `web/src/` and the browser updates immediately.
+- **Web**: Vite HMR is enabled in dev mode (`make up`). Edit files in `web/src/` and the browser
+  updates immediately. Production mode (`make prod-up`) serves a build: rebuild to see changes.
 - **API**: Spring DevTools is not included. Restart the api container after code changes:
   `docker compose restart api` (or `make up` to rebuild).
 - **Worker**: Restart after code changes: `docker compose restart worker`.

@@ -29,10 +29,11 @@ few seconds; if Ollama is reachable, that is shown too.
 
 | Command       | What it does                                                        |
 |---------------|---------------------------------------------------------------------|
-| `make up`     | Build and start all services                                        |
+| `make up`     | Build and start all services (development: Vite dev server with hot reload) |
+| `make prod-up` | Build and start in production mode: nginx serves the built app, sign-in is rate limited ([ADR 0031](docs/adr/0031_local_production_packaging.md)) |
 | `make down`   | Stop all services (data is kept)                                    |
 | `make logs`   | Tail logs for all services                                          |
-| `make test`   | Run all tests (API, worker, worker DB, web, scripts) in containers; needs only Docker |
+| `make test`   | Run all tests (API, worker, worker DB, web, prod web server, scripts) in containers; needs only Docker |
 | `make lint`   | Run all linters (ktlint, ruff, eslint + tsc) in containers          |
 | `make backup` | Dump the database to `backups/`                                     |
 
@@ -83,7 +84,7 @@ See `docs/architecture_overview.md` for details.
 
 Phase status, including open acceptance gaps, is tracked in **[docs/plan.md §8](docs/plan.md#8-phases)**.
 The stabilization plan in [docs/project_review.md](docs/project_review.md) §4 (S1–S6) is done, and
-Phases 0–9 are complete. Production packaging and public deployment ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) are deferred: the app runs locally. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), Phase 12c (Lichess sync), Phase 12f (the GPL distribution audit), and Phase 12b (the opening explorer) are done. Every planned phase and every Phase 12 extension is complete; see [the improvement plan](docs/improvement_plan.md).
+Phases 0–9 are complete. Production packaging ([Phase 9b](docs/plan/phase-9b-production-deployment.md)) is done for running on this machine (`make prod-up`); public deployment is deferred. The UX fixes from the owner's review (workstream S7), Phase 9c (review requests), Phase 10 (onboarding), and Phase 10b (the AI coach), Phase 10c (the training ground), Phase 11 (the evidence-based improvement loop), Phase 12e (data export and scheduled backups), Phase 12c (Lichess sync), Phase 12f (the GPL distribution audit), and Phase 12b (the opening explorer) are done. Every planned phase and every Phase 12 extension is complete; see [the improvement plan](docs/improvement_plan.md).
 
 | Phase | Highlights |
 |---|---|
@@ -290,6 +291,16 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    position, on a board with the played (red) and best (green) move; **See it in a game** opens it.
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
+
+### Phase 9b (local production mode)
+1. `make prod-up`. `docker compose ps` shows postgres, api, and web healthy; open
+   http://localhost:5176 as before.
+2. The page is the built app from nginx: in the browser's network panel, scripts arrive gzipped
+   with `Cache-Control: immutable`, and every response carries a `Content-Security-Policy`.
+3. Sign in with a wrong password seven times in a row: the seventh says "Too many attempts. Wait a
+   minute and try again." `localhost:8084` no longer answers; nginx is the only way in.
+4. `make up` returns to the dev server. To stay in production mode, set
+   `COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml` in `.env`.
 
 ## License
 

@@ -219,7 +219,8 @@ All intervals live in `src/lib/polling.ts` (AGENTS rule 13):
 ## Dev Proxy
 
 Vite proxies `/api` to `http://api:8084` in development. This means the React dev server and
-the Spring API are on the same origin from the browser's perspective, avoiding CORS in dev.
+the Spring API are on the same origin from the browser's perspective, avoiding CORS in dev. In
+production mode nginx serves the build and proxies `/api/` the same way (ADR 0031).
 
 The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and falls back to
 `http://localhost:8084`. See `vite_proxy.md`.

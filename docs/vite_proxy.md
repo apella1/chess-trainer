@@ -77,9 +77,10 @@ makes everything same-origin. But the config exists for robustness.
 
 ## Production (Static Build)
 
-In production, Vite is not running. The React app is built to static files and served by
-nginx (added in a later phase). The nginx config will proxy `/api` to the API container
-just as Vite does in dev. The browser still sees same-origin requests.
+In production mode (`make prod-up`, ADR 0031), Vite is not running. The React app is built to
+static files and served by nginx (`web/nginx/`), which proxies `/api/` to the API container just
+as Vite does in dev, passing the page's `Host` so the browser and the API still see same-origin
+requests. Unlike the dev proxy, it does not forward `/actuator`.
 
 ## Why Not Just Use CORS and Skip the Proxy?
 

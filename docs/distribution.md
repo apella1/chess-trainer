@@ -11,7 +11,8 @@ registry or handed to someone else (Phase 9b), because then GPL-3.0 applies to w
 |---|---|---|
 | `worker` | Python 3.12, Stockfish 17 (Debian package), python-chess, psycopg, the worker source | Stockfish and python-chess: GPL-3.0-or-later. psycopg: LGPL-3.0-only. The image as a whole is a GPL-3.0 work |
 | `api` | Eclipse Temurin 25 JRE, the Spring Boot jar (Spring, Hibernate, Flyway, Jackson, Kotlin, pgjdbc, and their libraries), bundled content (Lichess puzzles CC0, public-domain master games) | Temurin: GPL-2.0 with Classpath Exception. Apache-2.0 jars: keep their `NOTICE` files (66 of the 95 jars carry one). Dual-licensed jars are used under their GPL-compatible option (see the notices). The project code: GPL-3.0-or-later |
-| `web` | Node 22, the Vite dev server, `node_modules` | MIT/ISC/BSD/Apache-2.0: keep the notices (each package's `LICENSE` is in `node_modules`). The project code: GPL-3.0-or-later |
+| `web` (dev stage) | Node 22, the Vite dev server, `node_modules` | MIT/ISC/BSD/Apache-2.0: keep the notices (each package's `LICENSE` is in `node_modules`). The project code: GPL-3.0-or-later |
+| `web` (`prod` stage, ADR 0031) | nginx 1.30 on Alpine, the built app (bundled React and the other web dependencies, minified) | nginx: BSD-2-Clause. The bundled dependencies' licences are MIT/ISC/BSD/Apache-2.0: keep their notices (this file's Web app section). Alpine packages: their own licences. The project code: GPL-3.0-or-later |
 
 Every image carries `LICENSE` and `THIRD_PARTY_NOTICES.md` in `/usr/share/doc/chess-trainer/` and
 the label `org.opencontainers.image.licenses=GPL-3.0-or-later`.

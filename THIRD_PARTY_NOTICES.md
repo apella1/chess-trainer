@@ -88,6 +88,12 @@ manifest, else its Maven POM; ADR 0029). Besides the Apache-2.0 majority:
 All production web dependencies are MIT, ISC, BSD, Apache-2.0, or 0BSD (`pnpm licenses list
 --prod`). Exact versions are pinned in `web/pnpm-lock.yaml`.
 
+In production mode (ADR 0031) the web image is nginx serving the minified build:
+
+| Component | Version | License | Source |
+|---|---|---|---|
+| nginx (`nginx:1.30-alpine` image) | 1.30 | BSD-2-Clause | https://nginx.org/LICENSE |
+
 ## Services you run yourself
 
 These are not bundled in this repository's images; Docker or your system provides them.

@@ -1,5 +1,5 @@
-.PHONY: help up down logs ps \
-        test test-api test-worker test-worker-db test-web test-scripts lint lint-api lint-worker lint-web \
+.PHONY: help up prod-up down logs ps \
+        test test-api test-worker test-worker-db test-web test-web-prod test-scripts lint lint-api lint-worker lint-web \
         test-local lint-local backup clean
 
 # Load .env if it exists (DB_USER / DB_NAME for backup, etc.)
@@ -38,6 +38,9 @@ help: ## Show this help
 up: ## Build and start all services
 	docker compose up --build -d
 
+prod-up: ## Build and start in production mode: nginx serves the built web app (ADR 0031)
+	docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
+
 down: ## Stop all services (data is kept)
 	docker compose down
 
@@ -51,7 +54,7 @@ ps: ## Show service status
 # Tests and lint (canonical: containerized)
 # ---------------------------------------------------------------------------
 
-test: test-api test-worker test-worker-db test-web test-scripts ## Run all tests in containers (API, worker, worker DB, web, scripts)
+test: test-api test-worker test-worker-db test-web test-web-prod test-scripts ## Run all tests in containers (API, worker, worker DB, web, prod web server, scripts)
 
 test-api: ## API tests (JUnit + Testcontainers) on JDK 25
 	# --rerun: always execute tests; never report results cached from a previous run.
@@ -84,6 +87,9 @@ test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres o
 test-scripts: ## Shell script tests (scheduled backups ADR 0027, notices ADR 0029) in the postgres:16 image
 	docker run --rm -v "$(CURDIR)/scripts:/scripts:ro" postgres:16 sh /scripts/test_backup_loop.sh
 	docker run --rm -v "$(CURDIR):/repo:ro" postgres:16 sh /repo/scripts/test_check_notices.sh /repo
+
+test-web-prod: ## Production web server: headers, compression, proxy, rate limit (ADR 0031)
+	sh scripts/test_web_prod.sh
 
 test-web: ## Web tests (Vitest)
 	docker build -q --build-context repo=. -t $(WEB_CHECK_IMAGE) web >/dev/null
