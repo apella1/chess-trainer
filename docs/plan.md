@@ -210,7 +210,7 @@ claim, complete, and fail functions also live in `db.py`; there is no separate `
 | postgres | `postgres:16` | 5432 | Named volume `pgdata` (live data; AGENTS rule 11). Healthcheck `pg_isready` |
 | api | `./api` | 8084 | Waits for a healthy postgres. Healthcheck `/actuator/health` |
 | worker | `./worker` (target `runtime`) | — | Waits for a healthy postgres. Scale with `--scale worker=N` |
-| web | `./web` | 5176 | Vite dev server (static nginx build in Phase 9b) |
+| web | `./web` | 5176 | Vite dev server; nginx static build in production mode (ADR 0031) |
 | Ollama | host process | 11434 | Not in Compose |
 
 Environment variables are listed in `.env.example` (the owner). Setup and commands are in
@@ -239,7 +239,7 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Done |
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
 | 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | Done |
-| 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Deferred (owner, 2026-11-30) |
+| 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Local packaging in progress (ADR 0031); public deployment deferred (owner, 2026-11-30) |
 | 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Done |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Done |
 | 10b | [AI coach and integrated analysis](plan/phase-10b-ai-coach.md) | Done (2026-12-01) |
