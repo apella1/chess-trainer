@@ -13,7 +13,7 @@ trained on exactly like their chess.com games.
 - Games list and Games page show where games come from.
 
 ## Out of scope
-Lichess OAuth or private games; Lichess accounts for followed players; variants and games from a
+Lichess OAuth or private games; Lichess accounts for followed players (added later, ADR 0032); variants and games from a
 custom position.
 
 ## Contract changes
