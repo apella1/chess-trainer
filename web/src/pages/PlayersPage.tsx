@@ -10,6 +10,7 @@ import { POLLING } from "@/lib/polling";
 import type { Player } from "@/types/players";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import ConfirmDialog from "@/components/ui/ConfirmDialog";
+import PlayerLichessLink from "@/components/PlayerLichessLink";
 
 const USERNAME_PATTERN = /^[A-Za-z0-9_-]{3,25}$/;
 
@@ -48,6 +49,7 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
   onUnfollow: () => void;
 }) {
   const self = player.relation === "self";
+  const source = player.lichessUsername ? "chess.com and Lichess" : "chess.com";
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
       <div className="min-w-0 flex-1">
@@ -57,7 +59,9 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
           {viewing && <span className="ml-2 rounded bg-primary/10 px-1.5 text-[11px] text-primary">viewing</span>}
         </p>
         <p className="text-xs text-muted-foreground">
-          chess.com/{player.username} · {player.gameCount} {player.gameCount === 1 ? "game" : "games"}
+          chess.com/{player.username}
+          {self && player.lichessUsername && <> · lichess.org/@/{player.lichessUsername}</>}
+          {" "}· {player.gameCount} {player.gameCount === 1 ? "game" : "games"}
           {syncLabel && <span className="ml-2 text-foreground">{syncLabel}</span>}
         </p>
       </div>
@@ -68,7 +72,7 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
         </button>
         <button onClick={() => onScout("/games")} className="rounded-md border px-3 py-1.5 text-xs transition hover:bg-muted">Games</button>
         <button onClick={() => onScout("/sessions")} className="rounded-md border px-3 py-1.5 text-xs transition hover:bg-muted">Train</button>
-        <button onClick={onSync} disabled={syncing} aria-label={`Sync ${player.username} from chess.com`} title="Sync from chess.com"
+        <button onClick={onSync} disabled={syncing} aria-label={`Sync ${player.username} from ${source}`} title={`Sync from ${source}`}
           className="rounded-md border p-1.5 text-muted-foreground transition hover:bg-muted disabled:opacity-40">
           <RefreshCw size={14} aria-hidden className={syncing ? "animate-spin" : undefined} />
         </button>
@@ -79,6 +83,7 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
           </button>
         )}
       </div>
+      {!self && <PlayerLichessLink player={player} />}
     </li>
   );
 }
@@ -119,7 +124,12 @@ export default function PlayersPage() {
   const syncLabel = (username: string): string | null => {
     if (!sync || sync.username !== username || !progress) return sync?.username === username ? "Starting sync…" : null;
     if (progress.status === "running") return `Syncing… ${progress.newGames} new`;
-    if (progress.status === "done") return `Synced: ${progress.newGames} new ${progress.newGames === 1 ? "game" : "games"}, analysis queued`;
+    if (progress.status === "done") {
+      const total = progress.newGames; // includes the Lichess games
+      const lichess = progress.lichessNewGames ? ` (${progress.lichessNewGames} from Lichess)` : "";
+      const lichessError = progress.lichessError ? `; Lichess: ${progress.lichessError}` : "";
+      return `Synced: ${total} new ${total === 1 ? "game" : "games"}${lichess}, analysis queued${lichessError}`;
+    }
     return `Sync failed${progress.error ? `: ${progress.error}` : ""}`;
   };
   const row = (p: Player) => (

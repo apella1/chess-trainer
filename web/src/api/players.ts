@@ -19,3 +19,11 @@ export const linkLichess = (username: string) =>
 /** Unlink it; the games already imported stay. */
 export const unlinkLichess = () =>
   sendJson<Player>("/api/players/me/lichess", "DELETE", undefined, "Could not unlink the Lichess account");
+
+/** Link the Lichess account of a player you follow (ADR 0032); syncing them then imports its games. */
+export const linkPlayerLichess = (player: string, username: string) =>
+  sendJson<Player>(`/api/players/${encodeURIComponent(player)}/lichess`, "PUT", { username }, "Could not link the Lichess account");
+
+/** Unlink a followed player's Lichess account; the games already imported stay. */
+export const unlinkPlayerLichess = (player: string) =>
+  sendJson<Player>(`/api/players/${encodeURIComponent(player)}/lichess`, "DELETE", undefined, "Could not unlink the Lichess account");

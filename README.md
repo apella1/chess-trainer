@@ -276,6 +276,8 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 2. **Games → Sync new games**: the progress counts new Lichess games; they appear with a Lichess
    mark, are analyzed like chess.com games, and feed your weaknesses and puzzles.
 3. Sync again: nothing is duplicated. **Unlink** keeps the games already imported.
+4. **Players**: under a player you follow, **+ Add their Lichess account**, then sync them: the
+   line reads "Synced: N new games (M from Lichess)", and scouting covers both sites (ADR 0032).
 
 ### Phase 12f
 1. `docker compose exec api ls /usr/share/doc/chess-trainer` (or `worker`, `web`): `LICENSE` and

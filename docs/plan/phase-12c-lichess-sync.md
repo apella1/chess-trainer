@@ -55,3 +55,10 @@ custom position.
 - Live: `make backup` (`backups/chess_trainer_20261201_222833.dump`, 320 MB) before V21; after the
   rebuild Flyway is at 21 and games (49,266), players (11), and attempts (22) are unchanged.
   `make test` (API 121, worker 269 + 50 DB, web 147, scripts 5) and `make lint` pass.
+
+## Follow-up (2026-12-02)
+Followed players can have a Lichess account too ([ADR 0032](../adr/0032_lichess_for_followed_players.md)):
+`PUT`/`DELETE /api/players/{username}/lichess` and a link form on each followed player's row of the
+Players page. Another account's own player cannot be changed. Tested in
+`LichessSyncIntegrationTest` (linking, syncing into the followed player, unlinking, and every
+refusal) and `PlayersPage.test.tsx`.

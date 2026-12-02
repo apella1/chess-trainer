@@ -45,7 +45,7 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /explorer      | Openings      | 12b. Common opening mistakes of 1000–1399 movers in the account's players' analyzed chess.com games: families and variations (gated at 10 games), common mistakes on a board (played and best move), each linked to the game at that move, "How this is made" notes (ADR 0030). Sidebar `g` then `o` |
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
-| /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow |
+| /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow. Each followed player can have a Lichess account (`PlayerLichessLink`, ADR 0032): syncing them imports both, and the sync line counts the Lichess games. Your own is linked in Settings |
 | /settings      | Settings      | 7. Account details, password change, and sign out since 8; "Your data" download (`/api/export`, 12e); Lichess account link (`LichessLinkSection`, 12c) |
 | /login         | Sign in       | 8. Public. `?next=` returns to the page that needed a session |
 | /register      | Register      | 8. Public. Email, password, and your own chess.com username |

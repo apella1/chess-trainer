@@ -10,7 +10,7 @@ import type { Me } from "@/types/auth";
 
 vi.mock("@/api/auth", () => ({ fetchMe: vi.fn() }));
 vi.mock("@/api/sync", () => ({ startSync: vi.fn(), fetchSyncProgress: vi.fn() }));
-vi.mock("@/api/players", () => ({ unfollowPlayer: vi.fn() }));
+vi.mock("@/api/players", () => ({ unfollowPlayer: vi.fn(), linkPlayerLichess: vi.fn(), unlinkPlayerLichess: vi.fn() }));
 const auth = vi.mocked(authApi);
 const sync = vi.mocked(syncApi);
 const players = vi.mocked(playersApi);
@@ -92,5 +92,38 @@ describe("PlayersPage", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
     expect(players.unfollowPlayer).not.toHaveBeenCalled();
     expect(confirmSpy).not.toHaveBeenCalled();
+  });
+
+  it("links a followed player's Lichess account; your own player is managed in Settings", async () => {
+    players.linkPlayerLichess.mockResolvedValue({ ...bob, lichessUsername: "bobby" });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, bob] });
+    fireEvent.click(await screen.findByRole("button", { name: "+ Add their Lichess account" }));
+    expect(screen.queryAllByRole("button", { name: /Add their Lichess account/ })).toHaveLength(0); // the form is open
+    const form = screen.getByRole("form", { name: "Link a Lichess account to bob" });
+    fireEvent.change(within(form).getByLabelText("Their Lichess username"), { target: { value: "bobby" } });
+    auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, { ...bob, lichessUsername: "bobby" }] });
+    fireEvent.click(within(form).getByRole("button", { name: "Link" }));
+    await waitFor(() => expect(players.linkPlayerLichess).toHaveBeenCalledWith("bob", "bobby"));
+    expect(await screen.findByText("lichess.org/@/bobby")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sync bob from chess.com and Lichess" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Sync alice from chess.com" })).toBeInTheDocument();
+  });
+
+  it("unlinks a followed player's Lichess account and shows why a link was refused", async () => {
+    players.unlinkPlayerLichess.mockRejectedValue(new Error("Could not unlink the Lichess account: 409"));
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, { ...bob, lichessUsername: "bobby" }] });
+    fireEvent.click(await screen.findByRole("button", { name: "Unlink" }));
+    await waitFor(() => expect(players.unlinkPlayerLichess).toHaveBeenCalledWith("bob"));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not unlink the Lichess account: 409");
+  });
+
+  it("counts Lichess games in a finished sync", async () => {
+    sync.startSync.mockResolvedValue({ syncId: "s2", username: "bob", status: "running" });
+    sync.fetchSyncProgress.mockResolvedValue({
+      id: "s2", username: "bob", status: "done", archivesTotal: 1, archivesProcessed: 1, gamesFound: 7, newGames: 7, error: null, lichessNewGames: 3, lichessError: null,
+    });
+    renderPage({ onboarded: true, email: "a@b.c", displayName: "Alice", players: [alice, { ...bob, lichessUsername: "bobby" }] });
+    fireEvent.click(await screen.findByRole("button", { name: "Sync bob from chess.com and Lichess" }));
+    expect(await screen.findByText("Synced: 7 new games (3 from Lichess), analysis queued")).toBeInTheDocument();
   });
 });
