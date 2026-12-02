@@ -66,6 +66,12 @@ export default function GameDetailPage() {
     latestMove.current = move;
     setSearchParams(new URLSearchParams(move > 0 ? { ply: String(move) } : {}), { replace: true });
   }, [setSearchParams]);
+  const boardRef = useRef<HTMLDivElement>(null);
+  /** From an AI review's key moment: that move on the board, scrolled into view. */
+  const showMoveOnBoard = useCallback((ply: number) => {
+    setCurrentMove(ply);
+    boardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [setCurrentMove]);
   const { coordinates } = usePreferences();
   const { mutate: requestGameReview } = useRequestReview(id ?? "");
 
@@ -322,7 +328,7 @@ export default function GameDetailPage() {
 
       <div className="flex flex-col gap-6 md:flex-row">
         {/* Board column */}
-        <div className="flex-1">
+        <div ref={boardRef} className="flex-1 scroll-mt-4">
           <div className="mx-auto max-w-md">
             <Chessboard options={{
               position: boardFen,
@@ -489,7 +495,7 @@ export default function GameDetailPage() {
             <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-linear-to-br from-primary to-fuchsia-500 text-sm text-white">✦</span>
             AI Review
           </h2>
-          <ReviewPanel key={id} gameId={id} analysisStatus={game.analysisStatus} />
+          <ReviewPanel key={id} gameId={id} analysisStatus={game.analysisStatus} onShowMove={showMoveOnBoard} />
         </section>
       )}
     </div>

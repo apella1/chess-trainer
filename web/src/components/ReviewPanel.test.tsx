@@ -22,12 +22,12 @@ const review: ReviewDto = {
   reviewJson: null, validationStatus: "ok", createdAt: "2026-11-30T00:00:00Z",
 };
 
-function renderPanel(analysisStatus = "done") {
+function renderPanel(analysisStatus = "done", onShowMove?: (ply: number) => void) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
       <MemoryRouter>
-        <ReviewPanel gameId="g-1" analysisStatus={analysisStatus} />
+        <ReviewPanel gameId="g-1" analysisStatus={analysisStatus} onShowMove={onShowMove} />
       </MemoryRouter>
     </QueryClientProvider>,
   );
@@ -104,5 +104,20 @@ describe("ReviewPanel: explicit review requests (ADR 0020)", () => {
     dialog = screen.getByRole("alertdialog", { name: "Write a new review?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Write a new review" }));
     await waitFor(() => expect(api.regenerateReview).toHaveBeenCalledTimes(1));
+  });
+
+  it("puts a key moment on the board when asked", async () => {
+    api.fetchReview.mockResolvedValue({
+      ...review,
+      reviewJson: {
+        summary: "A sharp game.", result_explanation: "You lost on time.",
+        key_moments: [{ ply: 23, san: "Qxb7", what_happened: "The queen grabbed a pawn.", better_move: "Rd1", lesson: "Develop first." }],
+        strengths: [], habit_to_fix: "", practice_suggestion: "",
+      },
+    });
+    const onShowMove = vi.fn();
+    renderPanel("done", onShowMove);
+    fireEvent.click(await screen.findByRole("button", { name: /Show on board/ }));
+    expect(onShowMove).toHaveBeenCalledWith(23);
   });
 });

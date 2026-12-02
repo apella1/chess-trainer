@@ -13,9 +13,11 @@ import { cn } from "@/lib/utils";
 interface Props {
   gameId: string;
   analysisStatus: string;
+  /** Shows the given ply on the game's board; key moments offer it when set. */
+  onShowMove?: (ply: number) => void;
 }
 
-function KeyMomentCard({ moment }: { moment: KeyMoment }) {
+function KeyMomentCard({ moment, onShowMove }: { moment: KeyMoment; onShowMove?: (ply: number) => void }) {
   return (
     <div className="h-full rounded-lg border border-amber-200 border-l-4 border-l-amber-400 bg-amber-50 p-3 text-sm dark:border-amber-900 dark:border-l-amber-500 dark:bg-amber-950/30">
       <p className="font-medium">
@@ -27,6 +29,15 @@ function KeyMomentCard({ moment }: { moment: KeyMoment }) {
         <span className="font-mono">{moment.better_move}</span>
       </p>
       <p className="mt-1 italic text-muted-foreground">{moment.lesson}</p>
+      {onShowMove && (
+        <button
+          type="button"
+          onClick={() => onShowMove(moment.ply)}
+          className="mt-2 text-primary underline-offset-2 hover:underline"
+        >
+          Show on board ↑
+        </button>
+      )}
     </div>
   );
 }
@@ -51,7 +62,7 @@ function RequestProgress({ request }: { request: ReviewRequest }) {
  * with **Get an AI review** (or from "Train this game's mistakes"), sees the estimate, and can
  * leave; the request list in the header announces the result.
  */
-export default function ReviewPanel({ gameId, analysisStatus }: Props) {
+export default function ReviewPanel({ gameId, analysisStatus, onShowMove }: Props) {
   const reviewQuery = useQuery({
     queryKey: ["review", gameId],
     queryFn: () => fetchReview(gameId),
@@ -183,7 +194,7 @@ export default function ReviewPanel({ gameId, analysisStatus }: Props) {
               </h3>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {rj.key_moments.map((km, i) => (
-                  <KeyMomentCard key={i} moment={km} />
+                  <KeyMomentCard key={i} moment={km} onShowMove={onShowMove} />
                 ))}
               </div>
             </div>
