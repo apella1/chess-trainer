@@ -50,4 +50,16 @@ PATH="$tmp/bin:$PATH" sh "$script" once >/dev/null 2>&1
 # 5. Invalid settings are refused.
 if BACKUP_KEEP=0 sh "$script" prune >/dev/null 2>&1; then fail "BACKUP_KEEP=0 was accepted"; fi
 
-echo "backup_loop.sh: 5 checks passed"
+# 6. Health: a fresh dump is healthy; one older than the interval plus two checks is not.
+touch "$BACKUP_DIR"/*.dump
+sh "$script" health >/dev/null || fail "a fresh dump is reported unhealthy"
+touch -d "@$(( $(date +%s) - 24 * 3600 - 2 * 600 - 60 ))" "$BACKUP_DIR"/*.dump
+if sh "$script" health >/dev/null 2>&1; then fail "a stale dump is reported healthy"; fi
+
+# 7. Health with no dumps at all is unhealthy; with backups off it is healthy.
+empty="$tmp/empty"
+mkdir -p "$empty"
+if BACKUP_DIR="$empty" sh "$script" health >/dev/null 2>&1; then fail "no dumps is reported healthy"; fi
+BACKUP_DIR="$empty" BACKUP_INTERVAL_HOURS=0 sh "$script" health >/dev/null || fail "backups off is reported unhealthy"
+
+echo "backup_loop.sh: 7 checks passed"

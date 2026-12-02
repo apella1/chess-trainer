@@ -175,7 +175,9 @@ is older than `BACKUP_INTERVAL_HOURS` (default 24). It then keeps the newest `BA
 (default 7) scheduled dumps. Dumps have the same format and naming as `make backup`, so they
 restore the same way. It never deletes anything outside `backups/scheduled/`: manual dumps stay
 until you remove them. `BACKUP_INTERVAL_HOURS=0` turns it off; `docker compose logs backup` shows
-each dump.
+each dump. Its healthcheck (`backup_loop.sh health`, every 5 minutes after a 15-minute start)
+turns the service unhealthy in `docker compose ps` when the newest scheduled dump is older than the
+interval plus two checks, which means dumps are failing.
 
 ### Exporting your data
 

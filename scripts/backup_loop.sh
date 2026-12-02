@@ -5,6 +5,8 @@
 #                           is older than BACKUP_INTERVAL_HOURS, then keep the newest BACKUP_KEEP
 #   backup_loop.sh once     one check (dump if due, then prune)
 #   backup_loop.sh prune    only prune
+#   backup_loop.sh health   container healthcheck: healthy when backups are off, or the newest
+#                           scheduled dump is younger than BACKUP_INTERVAL_HOURS plus two checks
 #
 # Connection: PGHOST, PGUSER, PGPASSWORD, PGDATABASE. Dumps go to BACKUP_DIR
 # (default /backups/scheduled) as <db>_<UTC yyyymmdd_HHMMSS>.dump, the format and naming of
@@ -51,9 +53,23 @@ dump() {
 
 check() { if due; then dump; fi; }
 
+health() {
+    if [ "$interval_h" = 0 ]; then echo "healthy: scheduled backups are off"; return 0; fi
+    newest=$(dumps | head -n 1)
+    if [ -z "$newest" ]; then echo "unhealthy: no scheduled dump yet" >&2; return 1; fi
+    age=$(( $(date +%s) - $(stat -c %Y "$newest") ))
+    limit=$((interval_h * 3600 + 2 * check_s))
+    if [ "$age" -gt "$limit" ]; then
+        echo "unhealthy: the newest dump is ${age} s old (limit ${limit} s): backups are failing" >&2
+        return 1
+    fi
+    echo "healthy: the newest dump is ${age} s old"
+}
+
 case "${1:-loop}" in
     prune) prune ;;
     once) check ;;
+    health) health ;;
     loop)
         if [ "$interval_h" = 0 ]; then
             echo "Scheduled backups are off (BACKUP_INTERVAL_HOURS=0)"
@@ -65,5 +81,5 @@ case "${1:-loop}" in
             sleep "$check_s"
         done
         ;;
-    *) echo "usage: backup_loop.sh [loop|once|prune]" >&2; exit 2 ;;
+    *) echo "usage: backup_loop.sh [loop|once|prune|health]" >&2; exit 2 ;;
 esac

@@ -60,6 +60,20 @@ def upsert_heartbeat(instance: str, details: dict[str, Any]) -> None:
         )
 
 
+def heartbeat_age_seconds(instance: str) -> float | None:
+    """Seconds since this worker instance last wrote its heartbeat, or None if it never did."""
+    with get_conn() as conn:
+        row = conn.execute(
+            """
+            SELECT EXTRACT(EPOCH FROM now() - last_seen)::float8 AS age
+            FROM service_heartbeats
+            WHERE service = 'worker' AND instance = %s
+            """,
+            (instance,),
+        ).fetchone()
+    return None if row is None else row["age"]
+
+
 def get_latest_heartbeat(service: str) -> dict[str, Any] | None:
     """Read the most recent heartbeat for a service (used in tests)."""
     with get_conn() as conn:

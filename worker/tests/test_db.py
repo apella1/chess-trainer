@@ -803,3 +803,13 @@ class TestRetireStalePuzzles:
 
         active = {str(r["id"]): r["active"] for r in conn.execute("SELECT id, active FROM puzzles WHERE id IN (%s, %s)", (p1, p2))}
         assert active == {p1: False, p2: True}
+
+
+def test_heartbeat_age_is_per_instance(conn):
+    assert db.heartbeat_age_seconds("worker-a") is None
+    db.upsert_heartbeat("worker-a", {})
+    age = db.heartbeat_age_seconds("worker-a")
+    assert age is not None and 0 <= age < 5
+    assert db.heartbeat_age_seconds("worker-b") is None
+    conn.execute("UPDATE service_heartbeats SET last_seen = now() - interval '5 minutes' WHERE instance = 'worker-a'")
+    assert db.heartbeat_age_seconds("worker-a") > 290

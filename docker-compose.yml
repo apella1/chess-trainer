@@ -77,6 +77,13 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    # Healthy while its heartbeat row is fresh (worker/healthcheck.py).
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.healthcheck"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 60s
     restart: unless-stopped
 
   # Scheduled database backups into backups/scheduled/ (ADR 0027). Manual `make backup` dumps in
@@ -97,6 +104,13 @@ services:
       - ./backups:/backups
       - ./scripts/backup_loop.sh:/backup_loop.sh:ro
     entrypoint: ["sh", "/backup_loop.sh"]
+    # Unhealthy when the newest scheduled dump is overdue, i.e. backups are failing.
+    healthcheck:
+      test: ["CMD", "sh", "/backup_loop.sh", "health"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+      start_period: 15m
     depends_on:
       postgres:
         condition: service_healthy

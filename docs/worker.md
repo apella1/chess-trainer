@@ -28,6 +28,7 @@ worker/
 ├── pyproject.toml, uv.lock, .python-version
 └── src/worker/
     ├── main.py       — entrypoint: heartbeat thread, reaper, claim loop, dispatch, retry policy
+    ├── healthcheck.py — container healthcheck: this instance's heartbeat is fresh
     ├── config.py     — env-based settings (pydantic-settings); the only place defaults live
     ├── db.py         — ALL SQL, including job claim/complete/fail/reap (there is no jobs.py)
     ├── engine.py     — Stockfish UCI wrapper
@@ -100,7 +101,11 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 
 ## Heartbeat
 
-The worker writes to `service_heartbeats` every `WORKER_POLL_SECONDS`. The row includes:
+The worker writes to `service_heartbeats` every `WORKER_POLL_SECONDS` from its own thread, so a
+long job never delays it. The Compose healthcheck (`python -m worker.healthcheck`, every 30 s)
+reports the container unhealthy when this instance's row is older than
+`max(HEARTBEAT_MAX_AGE_SECONDS = 60, 3 × WORKER_POLL_SECONDS + 10)` seconds, missing, or
+unreadable. The row includes:
 
 ```json
 {
