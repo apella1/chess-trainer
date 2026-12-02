@@ -114,6 +114,8 @@ become the account's (`data_model.md`, `account_players`).
 | DELETE | `/api/players/{username}` | | `204`. `409` for your own player, `404` if not linked. The player's games stay |
 | PUT | `/api/players/me/lichess` | `{ username }` | `PlayerDto` of your own player. Links a Lichess account (ADR 0028); stored lowercase. `400` for an invalid name (2–30 letters, digits, `_`, `-`), `409` when another player has linked it |
 | DELETE | `/api/players/me/lichess` | | `PlayerDto` of your own player. Unlinks; the imported Lichess games stay |
+| PUT | `/api/players/{username}/lichess` | `{ username }` | `PlayerDto` of that player. Links the Lichess account of a player you follow (or your own); syncing that player imports its games (ADR 0032). Same `400`/`409` as above, plus `409` when the player is another account's own player and `404` for a player not linked to your account |
+| DELETE | `/api/players/{username}/lichess` | | `PlayerDto` of that player. Unlinks; the imported games stay. `409`/`404` as for `PUT` |
 
 `PlayerDto` is `{ username, displayName, relation: "self" | "following", gameCount, lichessUsername }` (`lichessUsername` is null unless linked).
 

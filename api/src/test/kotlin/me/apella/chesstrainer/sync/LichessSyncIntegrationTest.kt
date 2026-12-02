@@ -95,10 +95,10 @@ class LichessSyncIntegrationTest : IntegrationTestBase() {
             put("/api/players/me/lichess").contentType(MediaType.APPLICATION_JSON).content("""{"username":"$name"}""").with(signedIn(me)),
         )
 
-    private fun sync(): Map<String, Any?> {
+    private fun sync(player: String = me): Map<String, Any?> {
         val body =
             mockMvc
-                .perform(post("/api/sync").contentType(MediaType.APPLICATION_JSON).content("""{"username":"$me"}""").with(signedIn(me)))
+                .perform(post("/api/sync").contentType(MediaType.APPLICATION_JSON).content("""{"username":"$player"}""").with(signedIn(me)))
                 .andExpect(status().isAccepted)
                 .andReturn()
                 .response.contentAsString
@@ -113,12 +113,65 @@ class LichessSyncIntegrationTest : IntegrationTestBase() {
         return progress
     }
 
-    private fun lichessGames(): List<Map<String, Any?>> =
+    private fun lichessGames(player: String = me): List<Map<String, Any?>> =
         jdbc.queryForList(
             "SELECT g.external_id, g.user_color, g.result, g.time_class, g.time_control, g.analysis_status FROM games g JOIN users u ON u.id = g.user_id " +
                 "WHERE u.chesscom_username = ? AND g.source = 'lichess' ORDER BY g.played_at",
-            me,
+            player,
         )
+
+    private fun linkPlayer(
+        player: String,
+        name: String,
+    ) = mockMvc.perform(
+        put("/api/players/$player/lichess").contentType(MediaType.APPLICATION_JSON).content("""{"username":"$name"}""").with(signedIn(me)),
+    )
+
+    private fun follow(player: String) {
+        `when`(chesscomClient.fetchArchives(player)).thenReturn(emptyList())
+        mockMvc
+            .perform(post("/api/players").contentType(MediaType.APPLICATION_JSON).content("""{"username":"$player"}""").with(signedIn(me)))
+            .andExpect(status().isCreated)
+    }
+
+    @Test
+    fun `a followed player's Lichess account is linked and synced with them (ADR 0032)`() {
+        val rival = "lrival-${UUID.randomUUID().toString().take(8)}"
+        follow(rival)
+        linkPlayer(rival, lichessName).andExpect(status().isOk).andExpect(jsonPath("$.username").value(rival))
+            .andExpect(jsonPath("$.lichessUsername").value(lichessName))
+            .andExpect(jsonPath("$.relation").value("following"))
+
+        val progress = sync(rival)
+        assertEquals(3, progress["lichessNewGames"])
+        assertEquals(3, lichessGames(rival).size)
+        assertTrue(lichessGames().isEmpty(), "the games belong to the followed player, not to me")
+
+        mockMvc
+            .perform(delete("/api/players/$rival/lichess").with(signedIn(me)))
+            .andExpect(status().isOk)
+            .andExpect(jsonPath("$.lichessUsername").doesNotExist())
+        assertEquals(3, lichessGames(rival).size, "unlinking keeps the imported games")
+    }
+
+    @Test
+    fun `another account's own player, unknown players, and bad names are refused (ADR 0032)`() {
+        val owner = "lowner-${UUID.randomUUID().toString().take(8)}"
+        signedIn(owner) // owner has an account whose own player is owner
+        follow(owner)
+        linkPlayer(owner, lichessName).andExpect(status().isConflict)
+        mockMvc.perform(delete("/api/players/$owner/lichess").with(signedIn(me))).andExpect(status().isConflict)
+        assertNull(jdbc.queryForObject("SELECT lichess_username FROM users WHERE chesscom_username = ?", String::class.java, owner))
+
+        linkPlayer("lnobody-${UUID.randomUUID().toString().take(8)}", lichessName).andExpect(status().isNotFound)
+
+        val rival = "lrival-${UUID.randomUUID().toString().take(8)}"
+        follow(rival)
+        linkPlayer(rival, "not a name!").andExpect(status().isBadRequest)
+        link(lichessName).andExpect(status().isOk) // my own player holds it now
+        linkPlayer(rival, lichessName).andExpect(status().isConflict)
+        linkPlayer(me, "${lichessName}x").andExpect(status().isOk).andExpect(jsonPath("$.relation").value("self"))
+    }
 
     @Test
     fun `a linked account's standard games are imported once and queued for analysis`() {

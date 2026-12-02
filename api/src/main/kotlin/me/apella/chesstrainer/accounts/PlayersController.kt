@@ -2,6 +2,7 @@ package me.apella.chesstrainer.accounts
 
 import me.apella.chesstrainer.common.ConflictException
 import me.apella.chesstrainer.common.NotFoundException
+import me.apella.chesstrainer.users.UserEntity
 import me.apella.chesstrainer.users.UserRepository
 import me.apella.chesstrainer.users.UserService
 import org.springframework.http.HttpStatus
@@ -16,6 +17,7 @@ import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
+import java.util.UUID
 
 data class PlayerDto(
     val username: String,
@@ -23,7 +25,7 @@ data class PlayerDto(
     /** "self" (the account's own chess.com player) or "following" (a player it studies). */
     val relation: String,
     val gameCount: Long,
-    /** The linked Lichess account (ADR 0028); only the own player can have one. */
+    /** The linked Lichess account (ADR 0028, ADR 0032). */
     val lichessUsername: String? = null,
 )
 
@@ -72,29 +74,46 @@ class PlayersService(
         accountPlayerRepository.delete(link)
     }
 
-    /** Link a Lichess account to the account's own player (ADR 0028). */
+    /**
+     * Link a Lichess account to one of the account's players: its own when [player] is null
+     * (ADR 0028), else one it follows (ADR 0032).
+     */
     @Transactional
-    fun linkLichess(username: String): PlayerDto {
+    fun linkLichess(
+        username: String,
+        player: String? = null,
+    ): PlayerDto {
         val name = username.trim().lowercase()
         require(LICHESS_USERNAME.matches(name)) { "Invalid Lichess username" }
-        val self = userRepository.findById(access.trainer().selfUserId).orElseThrow()
+        val target = editablePlayer(player)
         val holder = userRepository.findByLichessUsername(name)
-        if (holder != null && holder.id != self.id) throw ConflictException("Another player has linked Lichess account $name")
-        self.lichessUsername = name
-        userRepository.save(self)
-        return selfDto()
+        if (holder != null && holder.id != target.id) throw ConflictException("Another player has linked Lichess account $name")
+        target.lichessUsername = name
+        userRepository.save(target)
+        return dto(target.id!!)
     }
 
     /** Unlink: the imported Lichess games stay (rule 11). */
     @Transactional
-    fun unlinkLichess(): PlayerDto {
-        val self = userRepository.findById(access.trainer().selfUserId).orElseThrow()
-        self.lichessUsername = null
-        userRepository.save(self)
-        return selfDto()
+    fun unlinkLichess(player: String? = null): PlayerDto {
+        val target = editablePlayer(player)
+        target.lichessUsername = null
+        userRepository.save(target)
+        return dto(target.id!!)
     }
 
-    private fun selfDto(): PlayerDto = accountPlayerRepository.findLinked(access.accountId()).first { it.relation == RELATION_SELF }.toDto()
+    /** A player of this account whose Lichess link it may change: never another account's own player. */
+    private fun editablePlayer(player: String?): UserEntity {
+        if (player == null) return userRepository.findById(access.trainer().selfUserId).orElseThrow()
+        val user = access.player(player)
+        val link = accountPlayerRepository.findByAccountIdAndUserId(access.accountId(), user.id!!)!!
+        if (link.relation != RELATION_SELF && accountPlayerRepository.existsByUserIdAndRelation(user.id!!, RELATION_SELF)) {
+            throw ConflictException("${user.chesscomUsername} has their own account; only they can link their Lichess account")
+        }
+        return user
+    }
+
+    private fun dto(userId: UUID): PlayerDto = accountPlayerRepository.findLinked(access.accountId()).first { it.userId == userId }.toDto()
 }
 
 /** The account's players: its own and the ones it follows (ADR 0017). */
@@ -126,4 +145,16 @@ class PlayersController(
 
     @DeleteMapping("/me/lichess")
     fun unlinkLichess(): PlayerDto = playersService.unlinkLichess()
+
+    /** A followed (or the own) player's Lichess account (ADR 0032). */
+    @PutMapping("/{username}/lichess")
+    fun linkPlayerLichess(
+        @PathVariable username: String,
+        @RequestBody request: LichessLinkRequest,
+    ): PlayerDto = playersService.linkLichess(request.username, username)
+
+    @DeleteMapping("/{username}/lichess")
+    fun unlinkPlayerLichess(
+        @PathVariable username: String,
+    ): PlayerDto = playersService.unlinkLichess(username)
 }
