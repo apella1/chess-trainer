@@ -2,12 +2,13 @@
         test test-api test-worker test-worker-db test-web test-web-prod test-scripts lint lint-api lint-worker lint-web \
         test-local lint-local backup clean
 
-# Load .env if it exists (DB_USER / DB_NAME for backup, etc.)
--include .env
-export
-
-DB_USER ?= chess_trainer
-DB_NAME ?= chess_trainer
+# Compose reads .env itself. Make reads only DB_USER and DB_NAME (for backup), with quotes stripped,
+# and exports nothing from .env: Make keeps quotes that Compose strips, and an exported variable
+# overrides .env in Compose, so a quoted DB_PASSWORD gave the services the wrong password
+# (scripts/test_makefile_env.sh).
+env_value = $(shell [ -f .env ] && sed -n 's/^$(1)=//p' .env | tail -n 1 | sed -e 's/^"\(.*\)"$$/\1/' -e "s/^'\(.*\)'$$/\1/")
+DB_USER := $(or $(call env_value,DB_USER),chess_trainer)
+DB_NAME := $(or $(call env_value,DB_NAME),chess_trainer)
 
 # ---------------------------------------------------------------------------
 # Containerized toolchains (ADR 0006). Only Docker and Make are needed.
@@ -84,9 +85,10 @@ test-worker-db: ## Worker DB tests (pytest -m db) against a throwaway Postgres o
 		docker rm -f $(TEST_DB_CONTAINER) >/dev/null 2>&1; docker network rm $(TEST_DB_NET) >/dev/null 2>&1; \
 		exit $$status
 
-test-scripts: ## Shell script tests (scheduled backups ADR 0027, notices ADR 0029) in the postgres:16 image
+test-scripts: ## Shell script tests: scheduled backups (ADR 0027), notices (ADR 0029), Makefile .env handling
 	docker run --rm -v "$(CURDIR)/scripts:/scripts:ro" postgres:16 sh /scripts/test_backup_loop.sh
 	docker run --rm -v "$(CURDIR):/repo:ro" postgres:16 sh /repo/scripts/test_check_notices.sh /repo
+	sh scripts/test_makefile_env.sh Makefile
 
 test-web-prod: ## Production web server: headers, compression, proxy, rate limit (ADR 0031)
 	sh scripts/test_web_prod.sh
