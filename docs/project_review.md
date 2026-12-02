@@ -348,7 +348,8 @@ Verified: a fresh clone run as an isolated Compose project (Postgres on tmpfs) b
 All services reported healthy, Flyway applied V1–V11 to an empty database, `/api/status`
 returned ok for the api, database, and worker, and the web app served its pages and proxied
 `/api/*`. Ollama was down only because it was not running on the host. The leftover `swarm-*`
-worktrees are still open and need owner approval to remove.
+worktrees were removed on 2026-12-02 with the owner's approval: both were clean and at `d517e8c`,
+already in `main`.
 
 - Fold `web/` into the monorepo with `git subtree add --prefix=web <web-repo> main`. This keeps
   the web history.
