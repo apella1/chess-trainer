@@ -239,7 +239,7 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 8 | [Multi-user authentication and tenant isolation](plan/phase-8-multi-user-auth.md) | Done |
 | 8b | [Rating-band calibration](plan/phase-8b-rating-band-calibration.md) | Done |
 | 9 | [Landing page, licensing, and a complete local app](plan/phase-9-landing-page-deployment.md) | Done |
-| 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Local packaging in progress (ADR 0031); public deployment deferred (owner, 2026-11-30) |
+| 9b | [Production packaging and public deployment](plan/phase-9b-production-deployment.md) | Local packaging done (2026-12-02, ADR 0031); public deployment deferred (owner, 2026-11-30) |
 | 9c | [Review requests and in-app notifications](plan/phase-9c-review-requests.md) | Done |
 | 10 | [Guided first-value onboarding](plan/phase-10-first-value-onboarding.md) | Done |
 | 10b | [AI coach and integrated analysis](plan/phase-10b-ai-coach.md) | Done (2026-12-01) |
