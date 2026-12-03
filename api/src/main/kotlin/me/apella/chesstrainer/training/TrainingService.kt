@@ -3,9 +3,11 @@ package me.apella.chesstrainer.training
 import me.apella.chesstrainer.accounts.Trainer
 import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.common.PgnHeaders
+import me.apella.chesstrainer.puzzles.DifficultyCalibrator
 import me.apella.chesstrainer.puzzles.PuzzleDto
 import me.apella.chesstrainer.puzzles.PuzzleRepository
 import me.apella.chesstrainer.puzzles.toDto
+import me.apella.chesstrainer.tactics.TacticsRatingService
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import java.sql.Timestamp
@@ -30,6 +32,8 @@ class TrainingService(
     private val content: TrainingContent,
     private val jdbc: JdbcTemplate,
     private val puzzleRepository: PuzzleRepository,
+    private val ratings: TacticsRatingService,
+    private val calibrator: DifficultyCalibrator,
 ) {
     private data class PracticeState(
         val puzzleId: UUID,
@@ -112,6 +116,9 @@ class TrainingService(
         themeId: String,
     ): ThemePracticeDto {
         val theme = themeDtos(trainer).firstOrNull { it.id == themeId } ?: throw NotFoundException("Theme $themeId not found")
+        // ADR 0034 §6: once rated, puzzles nearest the motif rating first (NULL target: by rating).
+        val target =
+            ratings.motifTarget(trainer.accountId, ratings.themeMotif(themeId), calibrator.forAccount(trainer.accountId))
         val ids =
             jdbc
                 .queryForList(
@@ -122,13 +129,15 @@ class TrainingService(
                     WHERE a.puzzle_id = p.id AND a.account_id = ?
                 ) x ON true
                 WHERE p.source = ? AND p.active AND p.themes->>0 = ? AND NOT COALESCE(x.solved, false)
-                ORDER BY x.n > 0, p.rating, p.external_id
+                ORDER BY x.n > 0, abs(COALESCE(p.tactics_rating, p.rating) - CAST(? AS double precision)),
+                         p.rating, p.external_id
                 LIMIT ?
                 """,
                     UUID::class.java,
                     trainer.accountId,
                     LICHESS_SOURCE,
                     themeId,
+                    target,
                     THEME_PRACTICE_BATCH,
                 ).filterNotNull()
         val counts =

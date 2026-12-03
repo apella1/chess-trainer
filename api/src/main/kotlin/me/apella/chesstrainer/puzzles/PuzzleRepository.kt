@@ -52,7 +52,8 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
      * With calibrate = true, they are ordered by distance from [target] using the effective
      * difficulty of ADR 0015: (prior * k + failures on the type) / (k + attempts on the type).
      * This must match [effectiveDifficulty]. Ties, and all rows when not calibrating, go newest
-     * first.
+     * first. With rated = true (ADR 0034 §6), the distance from the motif rating (else [overall])
+     * plus [offset] comes first; unseeded puzzles use the seed of TacticsRules.seedFromPrior.
      */
     @Query(
         value = """
@@ -66,6 +67,8 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
             )
             SELECT p.* FROM puzzles p
             LEFT JOIN type_stats ts ON ts.type = p.themes->>0
+            LEFT JOIN tactics_ratings tr ON tr.account_id = :accountId AND tr.mode = 'move'
+                AND tr.motif = p.themes->>0 AND tr.attempts >= :minMotif
             WHERE p.active = true
               AND p.source = 'own_game'  -- course and Lichess puzzles live in Training (ADR 0024)
               AND (p.user_id = :playerId OR p.user_id IS NULL)
@@ -82,6 +85,12 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
                 SELECT a.puzzle_id FROM puzzle_attempts a WHERE a.account_id = :accountId
               )
             ORDER BY
+              CASE WHEN :rated THEN
+                abs(COALESCE(p.tactics_rating, round((1500 + 400 * log(
+                      LEAST(GREATEST(COALESCE(p.difficulty_prior, 0.5), 0.05), 0.95)
+                      / (1 - LEAST(GREATEST(COALESCE(p.difficulty_prior, 0.5), 0.05), 0.95))))::numeric, 1))
+                    - (COALESCE(tr.rating, :overall) + :offset))
+              END ASC,
               CASE WHEN :calibrate THEN
                 abs((COALESCE(p.difficulty_prior, :defaultPrior) * :k + COALESCE(ts.failures, 0))
                     / (:k + COALESCE(ts.attempts, 0)) - :target)
@@ -98,6 +107,10 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
         @Param("tag") tag: String?,
         @Param("gameId") gameId: UUID?,
         @Param("calibrate") calibrate: Boolean,
+        @Param("rated") rated: Boolean,
+        @Param("overall") overall: Double,
+        @Param("offset") offset: Double,
+        @Param("minMotif") minMotif: Int,
         @Param("target") target: Double,
         @Param("k") k: Double,
         @Param("defaultPrior") defaultPrior: Double,

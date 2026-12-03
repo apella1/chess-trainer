@@ -210,10 +210,11 @@ another player is `404`.
 | GET | `/api/puzzles/themes` | optional `player` | `["hanging_piece", ...]` |
 | GET | `/api/puzzles/{id}/hint` | | `{ puzzleId, square }`: the square of the piece to move (ADR 0023) |
 | GET | `/api/puzzles/{id}/solution` | | `{ puzzleId, solutionUci: [...] }`. `409` until the account has attempted the puzzle (ADR 0023) |
-| POST | `/api/puzzles/{id}/attempts` | body `{ movesTried: [], timeMs?, hintsUsed, timeLimitMs? }` | `{ id, puzzleId, solved, attemptedAt, solutionUci }`, recorded on the signed-in account |
+| POST | `/api/puzzles/{id}/attempts` | body `{ movesTried: [], timeMs?, hintsUsed, timeLimitMs?, mode? }` | `{ id, puzzleId, solved, attemptedAt, solutionUci, mode, lineResult, differsAt, rating }`, recorded on the signed-in account |
 
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply, rating,
-  sourceUrl, license }`. `source` is `own_game`, `course`, or `lichess`; the last three fields are
+  sourceUrl, license, tacticsRating }`. `tacticsRating` is the puzzle's Glicko-2 rating, rounded
+  (ADR 0034); null for course positions. `source` is `own_game`, `course`, or `lichess`; the last three fields are
   set on bundled puzzles (ADR 0024). The
   solution is withheld until the attempt is recorded. `gameId` and `ply` locate the source mistake (the
   web app links to `/games/{gameId}?ply={ply}`). Both are null for a puzzle with no source mistake.
@@ -231,7 +232,28 @@ another player is `404`.
   schedule. `/next` still offers only puzzles the user has never attempted; re-reviews come from
   `/api/sessions/today`.
 - `/next` chooses among them by the same difficulty calibration as `/api/sessions/today`
-  (ADR 0015).
+  (ADR 0015). Once the account has 5 rated find-the-move attempts, both order new puzzles by
+  distance from the player's rating for the puzzle's motif (else the overall rating), moved 100
+  down below 70% recent success and 100 up above 80% (ADR 0034 §6).
+- `mode` (ADR 0034 §7) is `move` (default, judged on the first move) or `line` (calculation
+  mode). In `line` mode `movesTried` is the whole line with the replies, and the attempt is solved
+  only when it equals the solution. `lineResult` is `correct`, `first_move` or `wrong`, and
+  `differsAt` the first ply (0-based) that differs, null when correct. `line` returns `400` for a
+  solution shorter than 3 plies or an unknown mode.
+- `rating` is `{ mode, motif, before, after, motifRating, provisional, puzzleRating }` when the
+  attempt was rated, else null. Rated: the account's first attempt on an own or Lichess puzzle in
+  that mode, without a hint or `timeLimitMs`. `before`/`after` are the overall rating in the mode.
+
+### Tactics rating (ADR 0034)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/tactics/rating` | none | `TacticsRatingDto` of the signed-in account |
+
+- `TacticsRatingDto` is `{ systemVersion, minAttempts, ratings[], history[] }`.
+- `ratings[]` is `{ mode, motif, rating, rd, attempts, provisional }`, rows with at least one
+  rated attempt. `motif` `*` is the overall rating. `provisional` means a deviation above 110.
+- `history[]` is `{ mode, motif, rating, solved, at }`, the newest 2,000 points, oldest first.
 
 ### Reviews
 
@@ -489,6 +511,7 @@ explorer/  the rating-band opening explorer (ADR 0030)
 export/    the account's data export as a streamed zip (ADR 0027)
 progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
 diagnosis/ rating-cost diagnosis, clock profile, conversion, trends, and weekly report snapshots (ADR 0033)
+tactics/   Glicko-2 tactics ratings of accounts and puzzles, calculation-mode judging (ADR 0034)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```

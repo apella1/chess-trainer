@@ -7,6 +7,7 @@ import me.apella.chesstrainer.puzzles.PuzzleAttemptRepository
 import me.apella.chesstrainer.puzzles.PuzzleRepository
 import me.apella.chesstrainer.puzzles.findNewCalibrated
 import me.apella.chesstrainer.puzzles.toDtos
+import me.apella.chesstrainer.tactics.TacticsRatingService
 import me.apella.chesstrainer.users.UserEntity
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -65,6 +66,7 @@ class PracticeService(
     private val attemptRepository: PuzzleAttemptRepository,
     private val calibrator: DifficultyCalibrator,
     private val progress: ProgressService,
+    private val ratings: TacticsRatingService,
 ) {
     /**
      * Get today's practice queue for a user.
@@ -104,6 +106,8 @@ class PracticeService(
         // Fill remaining slots with new puzzles (never attempted), ordered by difficulty
         // calibration (ADR 0015). Due reviews keep their spaced-repetition order.
         val calibration = calibrator.forAccount(accountId)
+        // ADR 0034 §6: once rated, new puzzles target the player's motif rating.
+        val ratingTarget = ratings.target(accountId, calibration)
         val remaining = SESSION_SIZE - duePuzzles.size
         // ADR 0026 §5: the plain daily queue of the account's own player gives up to half of its
         // new-puzzle slots to the priority types (persisting in games, or hard in puzzles).
@@ -112,7 +116,7 @@ class PracticeService(
         val prioritized =
             if (priorityTypes.isNotEmpty()) {
                 puzzleRepository
-                    .findNewCalibrated(accountId, playerId, calibration, remaining / 2, priorityTypes)
+                    .findNewCalibrated(accountId, playerId, calibration, remaining / 2, priorityTypes, rating = ratingTarget)
                     .filter { it.id !in duePuzzleIds }
             } else {
                 emptyList()
@@ -122,7 +126,7 @@ class PracticeService(
             if (remaining > 0) {
                 prioritized +
                     puzzleRepository
-                        .findNewCalibrated(accountId, playerId, calibration, remaining, focusTypes, focusTag, gameId)
+                        .findNewCalibrated(accountId, playerId, calibration, remaining, focusTypes, focusTag, gameId, ratingTarget)
                         .filter { it.id !in taken }
                         .take(remaining - prioritized.size)
             } else {

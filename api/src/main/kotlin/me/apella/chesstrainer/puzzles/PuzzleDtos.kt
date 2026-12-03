@@ -1,7 +1,9 @@
 package me.apella.chesstrainer.puzzles
 
+import me.apella.chesstrainer.tactics.RatingChangeDto
 import java.time.Instant
 import java.util.UUID
+import kotlin.math.roundToInt
 
 data class PuzzleDto(
     val id: UUID,
@@ -18,6 +20,8 @@ data class PuzzleDto(
     val rating: Int? = null,
     val sourceUrl: String? = null,
     val license: String? = null,
+    /** The puzzle's tactics rating (ADR 0034); null for course positions and unseeded puzzles. */
+    val tacticsRating: Int? = null,
 )
 
 data class AttemptRequest(
@@ -32,6 +36,11 @@ data class AttemptRequest(
      * solved within the limit (timeMs <= timeLimitMs). A late or untimed answer is stored as failed.
      */
     val timeLimitMs: Int? = null,
+    /**
+     * `move` (default): judged on the first move. `line`: calculation mode, [movesTried] is the
+     * whole line with the replies, judged in full (ADR 0034 §7).
+     */
+    val mode: String? = null,
 )
 
 data class AttemptResponse(
@@ -41,6 +50,13 @@ data class AttemptResponse(
     val attemptedAt: Instant,
     /** The solution, sent once the attempt is recorded (ADR 0023). */
     val solutionUci: List<String> = emptyList(),
+    val mode: String = "move",
+    /** Calculation mode: `correct`, `first_move`, or `wrong`. */
+    val lineResult: String? = null,
+    /** Calculation mode: the first ply (0-based) where the line differs from the solution. */
+    val differsAt: Int? = null,
+    /** How the attempt moved the tactics rating; null when it was not rated (ADR 0034 §4). */
+    val rating: RatingChangeDto? = null,
 )
 
 /** A hint: the square of the piece to move, never where it goes (ADR 0023). */
@@ -67,13 +83,21 @@ fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
         rating = rating,
         sourceUrl = sourceUrl,
         license = license,
+        tacticsRating = tacticsRating?.roundToInt(),
     )
 
-fun PuzzleAttemptEntity.toResponse(solutionUci: List<String>) =
-    AttemptResponse(
-        id = id!!,
-        puzzleId = puzzleId,
-        solved = solved,
-        attemptedAt = attemptedAt,
-        solutionUci = solutionUci,
-    )
+fun PuzzleAttemptEntity.toResponse(
+    solutionUci: List<String>,
+    differsAt: Int? = null,
+    rating: RatingChangeDto? = null,
+) = AttemptResponse(
+    id = id!!,
+    puzzleId = puzzleId,
+    solved = solved,
+    attemptedAt = attemptedAt,
+    solutionUci = solutionUci,
+    mode = mode,
+    lineResult = lineResult,
+    differsAt = differsAt,
+    rating = rating,
+)

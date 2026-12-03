@@ -1,5 +1,7 @@
 package me.apella.chesstrainer.puzzles
 
+import me.apella.chesstrainer.tactics.MIN_RATED_ATTEMPTS
+import me.apella.chesstrainer.tactics.RatingTarget
 import org.springframework.data.domain.PageRequest
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -123,7 +125,8 @@ class DifficultyCalibrator(
 
 /**
  * New puzzles ordered by the user's calibration. [types] empty means any type. [tag] limits to
- * puzzles whose source mistake carries that tag (for example `time_pressure`).
+ * puzzles whose source mistake carries that tag (for example `time_pressure`). With a [rating]
+ * target (ADR 0034 §6), they are ordered by distance from the player's motif rating instead.
  */
 fun PuzzleRepository.findNewCalibrated(
     accountId: UUID,
@@ -133,6 +136,7 @@ fun PuzzleRepository.findNewCalibrated(
     types: List<String> = emptyList(),
     tag: String? = null,
     gameId: UUID? = null,
+    rating: RatingTarget? = null,
 ): List<PuzzleEntity> =
     findNewPuzzles(
         accountId = accountId,
@@ -143,6 +147,10 @@ fun PuzzleRepository.findNewCalibrated(
         tag = tag,
         gameId = gameId,
         calibrate = calibration.targetDifficulty != null,
+        rated = rating != null,
+        overall = rating?.overall ?: 0.0,
+        offset = rating?.offset ?: 0.0,
+        minMotif = MIN_RATED_ATTEMPTS,
         target = calibration.targetDifficulty ?: 0.0,
         k = BLEND_PSEUDO_ATTEMPTS,
         defaultPrior = DEFAULT_PRIOR,
