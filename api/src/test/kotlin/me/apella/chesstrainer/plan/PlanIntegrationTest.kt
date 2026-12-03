@@ -2,6 +2,7 @@ package me.apella.chesstrainer.plan
 
 import me.apella.chesstrainer.IntegrationTestBase
 import org.hamcrest.Matchers.hasItem
+import org.hamcrest.Matchers.nullValue
 import org.junit.jupiter.api.AfterEach
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -262,6 +263,9 @@ class PlanIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.milestones[1].current").value(true))
             .andExpect(jsonPath("$.skills[?(@.key == 'blunders')].value").value(hasItem(0.0)))
             .andExpect(jsonPath("$.skills[?(@.key == 'tactics')].linkText").value(hasItem("Solve puzzles on Train")))
+            // Analyzed games without a won position: the bar says so and links to the practice.
+            .andExpect(jsonPath("$.skills[?(@.key == 'conversion')].value").value(hasItem(nullValue())))
+            .andExpect(jsonPath("$.skills[?(@.key == 'conversion')].link").value(hasItem("/training/themes/rook-endgame")))
 
         // 30 games over 60 days climbing a point a day.
         repeat(30) { i -> game(userId, daysAgo(6L + 2 * i), rating = 1240 - 2 * i) }

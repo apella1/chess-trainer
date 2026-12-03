@@ -166,7 +166,9 @@ class GoalService(
             link = link,
             linkText = linkText,
         )
+        // A bar without data says why: no analyzed games at all, or none of the kind it measures.
         val noGames = "Sync and analyze your games"
+        val analyzed = m.games > 0
         return listOf(
             skill(
                 "tactics",
@@ -209,8 +211,12 @@ class GoalService(
                 "%",
                 true,
                 "${m.winningGames} winning positions in $games",
-                if (m.conversionPct == null) "/games" else "/training/themes/rook-endgame",
-                if (m.conversionPct == null) noGames else "Practise endgame technique",
+                if (analyzed) "/training/themes/rook-endgame" else "/games",
+                when {
+                    !analyzed -> noGames
+                    m.conversionPct == null -> "No won positions yet: practise endgame technique"
+                    else -> "Practise endgame technique"
+                },
             ),
             skill(
                 "clock",
@@ -221,7 +227,11 @@ class GoalService(
                 false,
                 "${m.clockGames} games with clocks",
                 if (m.timeTroublePct == null) "/games" else "/sessions?tag=time_pressure",
-                if (m.timeTroublePct == null) noGames else "Drill under time pressure",
+                when {
+                    !analyzed -> noGames
+                    m.timeTroublePct == null -> "No games with clocks yet: sync your timed games"
+                    else -> "Drill under time pressure"
+                },
             ),
             skill(
                 "openings",
