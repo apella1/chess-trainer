@@ -44,7 +44,8 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /weaknesses    | Weaknesses    | 5. Since 13: **Costing you the most** leads for the account's own player (`CostingYouMost`, ADR 0033): mistakes ranked by points lost per game, by type, phase or opening, each with its costliest moves and a practice link; clock profile with a time-pressure drill link; conversion and save rates |
 | /reports       | Weekly reports | 13. Stored weekly snapshots (ADR 0033): list, the selected report (`?id=`, else the newest; opening it marks it seen), next week's priorities linked to a theme or focused session, the week's games, ratings, practice, conversion, and top costs with their movement; **Report on the last 7 days** saves one on demand. Sidebar `g` then `e` |
 | /explorer      | Openings      | 12b. Common opening mistakes of 1000–1399 movers in the account's players' analyzed chess.com games: families and variations (gated at 10 games), common mistakes on a board (played and best move), each linked to the game at that move, "How this is made" notes (ADR 0030). Sidebar `g` then `o` |
-| /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
+| /plan          | Plan          | 15. The signed-in home (ADR 0035): today's items in order with minutes, done counts and a link each; minutes-a-day picker (15/30/60); closed and reopened weaknesses until dismissed; the week and plan streak; goal form and forecast with its interval or missing sample; skill bars for the next milestone, each with a link (an empty bar says where to start). An account not yet onboarded is sent to `/welcome` (`OnboardingGate`). Sidebar `g` then `d` |
+| /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). Since 15: today's plan progress links back to `/plan` (`PlanProgressBanner`). An account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
 | /players       | Players       | 8. Your player and the players you follow: follow, scout, sync, unfollow. Each followed player can have a Lichess account (`PlayerLichessLink`, ADR 0032): syncing them imports both, and the sync line counts the Lichess games. Your own is linked in Settings |
 | /settings      | Settings      | 7. Account details, password change, and sign out since 8; "Your data" download (`/api/export`, 12e); Lichess account link (`LichessLinkSection`, 12c) |
@@ -86,14 +87,14 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
   trapped, Esc closes it, and the page behind is inert. Any navigation closes it. The project has
   no Radix packages installed, and the native element gives the same keyboard and ARIA behavior
   without a new dependency.
-- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `l`, `r`, `w`, `e`, `o`, `p`, `h` or `,` (Sessions,
+- **Keyboard shortcuts:** `g` then `d`, `s`, `g`, `t`, `l`, `r`, `w`, `e`, `o`, `p`, `h` or `,` (Plan, Sessions,
   Games, Train, Training, Progress, Weaknesses, Reports, Openings, Players, Status, Settings; `NAV_ITEMS` in
   `lib/navigation.ts`). `?` lists them. Ignored while typing or with a modifier key.
 - **Move keys** (`useMoveNavigation`, every game view): ← / → previous and next move, ↑ / ↓ first
   and last. Window-wide in the game view; on the landing page only while the sample replay has
   focus, so ↑ / ↓ keep scrolling the page. Ignored while typing, with a modifier, or while a modal
   is open.
-- **Logo and home:** inside the app the logo goes to `/sessions`. `/`, `/login`, and `/register`
+- **Logo and home:** inside the app the logo goes to `/plan` (ADR 0035). `/`, `/login`, and `/register`
   send a browser with the sign-in hint to the app (`RedirectIfSignedIn`), without calling the
   API; `RequireAuth` clears a stale hint, so an expired session ends on the sign-in form.
 - **Activity pill** (header): the sync this tab started and the player's review requests
@@ -112,6 +113,8 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Weakness card | Start focused session | `/sessions?focus=<type>` |
 | Puzzle (after the answer) | View original game at move N | `/games/<id>?ply=<ply>` |
 | Session summary | Start next session, See your weaknesses | `/sessions`, `/weaknesses` |
+| Plan (item) | Start / Do more; empty skill bar's start link; Sync your games (forecast without enough games) | the item's `link`, the skill's `link`, `/games` |
+| Sessions (plan banner) | Open your plan | `/plan` |
 | Failed job | Open game | `/games/<id>` |
 | Settings | Sync another account, today's session | `/games`, `/sessions` |
 | Welcome (ready) | See the mistake, Solve your first puzzle | `/games/<id>?ply=<ply>`, `/sessions?game=<id>` |

@@ -169,7 +169,7 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 |---|---|---|
 | 13 | Done (2026-12-03, ADR 0033) | — |
 | 14 | Done (2026-12-03, ADR 0034) | — |
-| 15 | Pending | 13, 14 |
+| 15 | Done (2026-12-03, ADR 0035) | — |
 | 16 | Pending | ADR (§4) |
 | 17 | Pending | ADR (§4) |
 | 18 | Pending | ADR (§4) |
@@ -178,6 +178,17 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-03: Phase 15 done** (`aa0e793` ADR 0035, `332c4ca` V24, `3c030bd` API, `28751f6`
+  web, `d26c4fe` fix). Closes C8, C16, C20–C23, C28, C30, C31.
+  - **Plan** is the signed-in home: 15, 30 or 60 minutes a day, shared by rating cost (due
+    reviews first, then tactics, endgames, openings at half weight below 1600, and the clock).
+    Each item links into its activity and counts the day's matching puzzles.
+  - A goal gives a linear forecast with 80% intervals, or says how many games it still needs.
+    Milestone targets (1200–2000) drive six skill bars.
+  - Weaknesses close at 0.3 and reopen at 0.6 per 100 moves over the last 20 games.
+  - The clean-clone check found empty skill bars telling players with analyzed games to sync
+    them; they now say what is missing.
 
 - **2026-12-03: Phase 14 done** (`b227cce` ADR 0034, `d8f275f` V23, `3ce1507` API, `9d9c4eb`
   pool, `587cda5` web, `815b342` fix). Closes C5, C6, C7.

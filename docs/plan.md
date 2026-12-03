@@ -253,7 +253,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 12b | [Rating-band opening explorer](plan/phase-12b-opening-explorer.md) | Done |
 | 13 | [Rating-cost diagnosis and weekly report](plan/phase-13-rating-cost-diagnosis.md) | Done (2026-12-03, ADR 0033) |
 | 14 | [Tactics rating and calculation training](plan/phase-14-tactics-calculation.md) | Done (2026-12-03, ADR 0034) |
-| 15 | [Goals, adaptive training plan and motivation](plan/phase-15-training-plan-goals.md) | Planned (after 13, 14) |
+| 15 | [Goals, adaptive training plan and motivation](plan/phase-15-training-plan-goals.md) | Done (2026-12-03, ADR 0035) |
 | 16 | [Game review that trains](plan/phase-16-review-that-trains.md) | Planned (needs ADR) |
 | 17 | [Endgames and conversion](plan/phase-17-endgames-conversion.md) | Planned (needs ADR) |
 | 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | Planned (needs ADR) |

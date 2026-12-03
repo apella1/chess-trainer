@@ -295,6 +295,21 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 15
+1. Sign in: you land on **Plan** (`g` then `d`). Pick **15**, **30** or **60** minutes a day.
+   Today's items share that time by what costs you the most points per game: due reviews first,
+   then puzzles from your games on your costliest tactical mistakes, a theme, an endgame theme, an
+   opening course or the time-pressure drill. Each item has its minutes, its reason and a link.
+2. Under **Goal**, set e.g. 1600 rapid by a date. The forecast gives your rating trend and where it
+   leads with a likely range, or says how many more rated games it needs. **Skills** shows the
+   next milestone's targets (tactics and calculation ratings, blunders per 100 moves, conversion,
+   time trouble, opening losses); a bar without data links to where to start.
+3. Follow the first item and solve its puzzles: back on **Plan** it shows the count and is ticked
+   when done. Finishing every item extends the plan streak; **Sessions** shows the same progress.
+4. When a mistake type stays rare for 20 games, Plan says it is closed and gives it less time; it
+   reopens if it comes back. Plans are kept per day and revision:
+   `SELECT day, revision, minutes, model_version FROM daily_plans;`
+
 ### Phase 14
 1. Solve puzzles on **Train** (`g` then `t`) without a hint. After each first try, the result
    shows your tactics rating and how it moved, the motif's rating, and the puzzle's rating. The
