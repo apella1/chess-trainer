@@ -54,7 +54,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V22 | `V22__weekly_reports.sql` | `weekly_reports` (ADR 0033) |
 
-Next migration: **V23**. Name it `V{n}__snake_case_description.sql`.
+| V23 | `V23__tactics_ratings.sql` | `puzzles.tactics_rating`, `tactics_rd`, `tactics_volatility`, `tactics_rating_version` (seeded); `puzzle_attempts.mode`, `line_result`, `rated`; `tactics_ratings`, `tactics_rating_history` (ADR 0034) |
+
+Next migration: **V24**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -297,7 +299,11 @@ boxes, calibration, and statistics use only `own_game` puzzles.
 | external_id       | text             | Nullable (V20), unique when set. `course:<course>:<step>:<position>` or `lichess:<PuzzleId>`; the key of the idempotent import |
 | source_url        | text             | Nullable (V20). The Lichess puzzle page |
 | license           | text             | Nullable (V20). `CC0-1.0` (Lichess) or `GPL-3.0-or-later` (course) |
-| rating            | integer          | Nullable (V20). The Lichess puzzle rating |
+| rating            | integer          | Nullable (V20). The Lichess puzzle rating, as published |
+| tactics_rating    | double precision | Nullable (V23). Glicko-2 rating (ADR 0034). Seeded by V23: Lichess from `rating`, own from `difficulty_prior` as `1500 + 400·log10(p/(1−p))`, p in 0.05–0.95. Later puzzles are seeded by the API when first rated. Null for course positions. Moves only with rated find-the-move attempts |
+| tactics_rd        | double precision | Nullable (V23). Its deviation: seeded 80 (Lichess) or 200 (own) |
+| tactics_volatility | double precision | Nullable (V23). Seeded 0.06 |
+| tactics_rating_version | text        | Nullable (V23). `glicko2-v1` |
 | retired_at        | timestamptz      | Nullable (V20). When the source move stopped being an error (ADR 0025) |
 | retired_classifier_version | text    | Nullable (V20). The classifier version that retired the puzzle |
 
@@ -317,6 +323,9 @@ Indexes: `(user_id, active)`, `(difficulty_version)`, unique `(external_id)` whe
 | hints_used   | integer     | NOT NULL, default 0 |
 | attempted_at | timestamptz | NOT NULL, default `now()` |
 | account_id   | uuid        | Nullable → `accounts.id`, cascade (V15). The account that trained |
+| mode         | text        | NOT NULL, default `move` (V23). `move` (find the move) or `line` (calculation mode) |
+| line_result  | text        | Nullable (V23). Calculation mode: `correct`, `first_move`, or `wrong` |
+| rated        | boolean     | NOT NULL, default false (V23). The attempt moved tactics ratings: the account's first attempt on the puzzle in that mode, no hint, no time limit, an own or Lichess puzzle (ADR 0034 §4). Earlier attempts stay false |
 
 Indexes: `(puzzle_id)`, `(user_id, attempted_at DESC)`, `(account_id, attempted_at DESC)`.
 Since V15, `user_id` is the training account's own player, not the puzzle's player.
@@ -340,6 +349,45 @@ review is the newest row with content.
 | created_at        | timestamptz | NOT NULL, default `now()` |
 | revision          | integer     | NOT NULL, default 1 (V17). 1, 2, … per (game, model, prompt_version) |
 | job_id            | uuid        | Nullable → `analysis_jobs.id`, `ON DELETE SET NULL` (V17). Partial unique index: a retried job writes once |
+
+### tactics_ratings (V23)
+
+The account's Glicko-2 tactics ratings (ADR 0034), one row per mode and motif. Created at the
+first rated attempt with 1500 / 350 / 0.06.
+
+| Column         | Type             | Notes |
+|----------------|------------------|-------|
+| account_id     | uuid             | PK part, → `accounts.id`, cascade |
+| mode           | text             | PK part. `move` or `line` |
+| motif          | text             | PK part. `*` (overall), a mistake type, or a Lichess theme id without a mistake type |
+| rating         | double precision | NOT NULL |
+| rd             | double precision | NOT NULL. Deviation, kept within 45–350 |
+| volatility     | double precision | NOT NULL |
+| attempts       | integer          | NOT NULL, default 0. Rated attempts |
+| system_version | text             | NOT NULL. `tactics.RATING_SYSTEM_VERSION` |
+| updated_at     | timestamptz      | NOT NULL, default `now()` |
+
+### tactics_rating_history (V23)
+
+One row per rating a rated attempt moved (overall and motif), never updated.
+
+| Column               | Type             | Notes |
+|----------------------|------------------|-------|
+| id                   | uuid PK          | |
+| account_id           | uuid             | NOT NULL → `accounts.id`, cascade |
+| attempt_id           | uuid             | NOT NULL → `puzzle_attempts.id`, cascade. Unique with `motif` |
+| mode                 | text             | NOT NULL |
+| motif                | text             | NOT NULL |
+| solved               | boolean          | NOT NULL |
+| rating_before        | double precision | NOT NULL |
+| rating_after         | double precision | NOT NULL |
+| rd_after             | double precision | NOT NULL |
+| puzzle_rating_before | double precision | NOT NULL |
+| puzzle_rating_after  | double precision | NOT NULL. Equal to before for line attempts |
+| system_version       | text             | NOT NULL |
+| created_at           | timestamptz      | NOT NULL, default `now()` |
+
+Index: `(account_id, created_at)`.
 
 ### weekly_reports (V22)
 

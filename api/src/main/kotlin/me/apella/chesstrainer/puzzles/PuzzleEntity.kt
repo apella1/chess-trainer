@@ -58,6 +58,15 @@ class PuzzleEntity(
     val retiredAt: Instant? = null,
     @Column(name = "retired_classifier_version")
     val retiredClassifierVersion: String? = null,
+    /** Glicko-2 rating (ADR 0034); null until seeded. Written with JdbcTemplate by TacticsRatingService. */
+    @Column(name = "tactics_rating")
+    val tacticsRating: Double? = null,
+    @Column(name = "tactics_rd")
+    val tacticsRd: Double? = null,
+    @Column(name = "tactics_volatility")
+    val tacticsVolatility: Double? = null,
+    @Column(name = "tactics_rating_version")
+    val tacticsRatingVersion: String? = null,
 )
 
 @Entity
@@ -84,4 +93,13 @@ class PuzzleAttemptEntity(
     /** The account that made the attempt (ADR 0017). */
     @Column(name = "account_id")
     val accountId: UUID? = null,
+    /** `move` (find the move) or `line` (calculation mode, ADR 0034). */
+    @Column(nullable = false)
+    val mode: String = "move",
+    /** Calculation mode only: `correct`, `first_move`, or `wrong`. */
+    @Column(name = "line_result")
+    val lineResult: String? = null,
+    /** Set by TacticsRatingService when the attempt moved ratings (ADR 0034 §4). */
+    @Column(nullable = false)
+    val rated: Boolean = false,
 )
