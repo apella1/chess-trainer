@@ -86,6 +86,13 @@ inventory rows above and add a history entry below for every change in status.
 Newest first. Each entry: date, unit, what changed (commits), decisions taken (with ADR links),
 tests and verification, and findings added.
 
+- **2026-12-03 — Four more opening courses** (Phase 10c content; no schema, endpoint, or code
+  change). The Italian Game (C50–C59), Scotch Game (C45), Scandinavian Defence (B01), and London
+  System (D00, D02, A46, A48), chosen from the owner's most-played openings. Same format and checks
+  as the Ruy Lopez (ADR 0024): 5 steps each, 23, 23, 19, and 22 practice positions; lines named from
+  lichess chess-openings (CC0); every line move checked with Stockfish at the club band (unmarked
+  moves are not mistakes, `?`/`??` moves are, `?!` moves are inaccuracies), and moves named in the
+  text appear in the step's lines. Progress recommendations pick them up by ECO range (ADR 0026).
 - **2026-12-01 — Phase 11 done** (`846d8e0` ADR, `f00645c` API, `7ad55f6` web, `93f713f`
   performance fix; ADR 0026 decided under the owner's delegation).
   - Progress report (`/progress`): per mistake type, the rate per 100 moves in up to 50 games

@@ -9,7 +9,8 @@ Absorbs Phase 12a (Lichess puzzle supplement).
 ## Deliverables
 - **Training section (web):** a new top-level area with Openings, Themes, and Master games, each
   organized by level (for example beginner, club 1000–1400, intermediate 1400–1800).
-- **Opening courses:** an opening (first course: the Ruy Lopez) is taught in ordered steps:
+- **Opening courses:** an opening (first course: the Ruy Lopez; since 2026-12-03 also the Italian
+  Game, Scotch Game, Scandinavian Defence, and London System) is taught in ordered steps:
   ideas, main line with the reason for each move, popular variations, common mistakes and traps,
   and plans. Each step ends with practice positions (play the next move of the line). The coach
   (10b) answers questions in every step. Lines come from the Lichess opening data already bundled

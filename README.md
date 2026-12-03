@@ -231,7 +231,8 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    `SELECT role, validation_status, prompt_version, facts_json->>'best_move' FROM coach_messages ORDER BY created_at;`
 
 ### Phase 10c
-1. Open **Training** (sidebar, or `g` then `l`). **Openings → The Ruy Lopez → Start the course.** Read the
+1. Open **Training** (sidebar, or `g` then `l`). **Openings** lists five courses (Ruy Lopez, Italian Game,
+   Scotch Game, Scandinavian Defence, London System). **The Ruy Lopez → Start the course.** Read the
    step, step through its lines on the board (a `?` marks a mistake), and solve its practice
    positions. When the last one is solved, **Next step** opens step 2.
 2. Leave and come back (or open **Sessions**): **Today in Training** offers **Continue where you
@@ -250,8 +251,8 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 ### Phase 11
 1. Open **Progress** (sidebar, or `g` then `r`). **Recommended for you** lists what to practise
    next, each with the evidence: "7 hanging piece mistakes in your last 20 games" and links to
-   those moves. Recommendations can point to a focused session, a theme, the Ruy Lopez course (if
-   your games reach it), the Opera Game (for opening errors), or the same mistake in a followed
+   those moves. Recommendations can point to a focused session, a theme, an opening course (if
+   your games reach its ECO range), the Opera Game (for opening errors), or the same mistake in a followed
    player's games.
 2. **Since you started practising** shows, per practised type, the rate per 100 moves before
    practice and since. With fewer than 10 games or 300 moves on a side it says **Not enough data
