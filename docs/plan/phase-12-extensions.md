@@ -44,3 +44,31 @@ move it into its own `phase-12x-*.md` file using the template in `project_review
 - **Goal:** document what distributing images would require for Stockfish and python-chess.
 - **Acceptance:** licensing documentation complies with GPL-3.0, and the attribution matches
   Phase 9's footer.
+
+## 12g. Visualization and blindfold drills (added 2026-12-03, [`coaching_roadmap.md`](../coaching_roadmap.md) N1)
+- **Goal:** board vision: follow a line without moving the pieces, then name the resulting square,
+  piece or check; a light blindfold mode where the board hides after the first moves.
+- **Deliverables:** a drill mode on existing puzzles and course lines; reuses Phase 14's line entry.
+- **Acceptance:** answers are checked with python-chess against the line; attempts are labelled and
+  kept out of tactics ratings and weakness statistics.
+
+## 12h. Pawn-structure lessons (added 2026-12-03, N2)
+- **Goal:** short lessons on the pawn structures that appear in the player's own games (isolated
+  queen's pawn, Carlsbad, hanging pawns, the London and Caro-Kann structures), each ending in
+  practice positions.
+- **Deliverables:** lesson content in the course format (ADR 0024); structure detection on the
+  player's games to order the lessons.
+- **Acceptance:** every lesson position is legal and engine-checked; lessons link to the player's
+  games with that structure.
+
+## 12i. Offline drills (added 2026-12-03, N3)
+- **Goal:** the daily queue works on a phone without a connection to the home machine, and
+  attempts sync when it is back.
+- **Deliverables:** an installable web app (PWA) cache of the day's puzzles; queued attempts.
+- **Acceptance:** attempts made offline are recorded once, with their time, and spaced repetition
+  stays correct. Needs an ADR (service worker, conflict rules).
+
+## 12j. Accountability and coach notes (added 2026-12-03, N4) — deferred
+- **Goal:** a coach or training partner can see the plan and leave notes.
+- **Why deferred:** anyone outside the local machine needs public access, which waits for public
+  deployment (Phase 9b) under the local-only constraint (owner, 2026-12-02).

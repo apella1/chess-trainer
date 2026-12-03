@@ -223,7 +223,9 @@ A phase is complete only when its acceptance checks pass and the app runs end to
 
 **Stabilization:** workstreams S1–S7 (all done) in
 [`project_review.md`](project_review.md) §4. The owner's 2026-11-30 improvement request is
-inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
+inventoried and ordered in [`improvement_plan.md`](improvement_plan.md). The owner's 2026-12-03
+request (a 1000 → 2000 rapid coaching roadmap) is measured against the app, and its gaps are
+ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 
 | Phase | File | Status |
 |---|---|---|
@@ -249,6 +251,13 @@ inventoried and ordered in [`improvement_plan.md`](improvement_plan.md).
 | 12c | [Lichess account sync](plan/phase-12c-lichess-sync.md) | Done |
 | 12f | [GPL-3.0 distribution audit](plan/phase-12f-gpl-distribution-audit.md) | Done |
 | 12b | [Rating-band opening explorer](plan/phase-12b-opening-explorer.md) | Done |
+| 13 | [Rating-cost diagnosis and weekly report](plan/phase-13-rating-cost-diagnosis.md) | Planned (needs ADR) |
+| 14 | [Tactics rating and calculation training](plan/phase-14-tactics-calculation.md) | Planned (needs ADR) |
+| 15 | [Goals, adaptive training plan and motivation](plan/phase-15-training-plan-goals.md) | Planned (after 13, 14) |
+| 16 | [Game review that trains](plan/phase-16-review-that-trains.md) | Planned (needs ADR) |
+| 17 | [Endgames and conversion](plan/phase-17-endgames-conversion.md) | Planned (needs ADR) |
+| 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | Planned (needs ADR) |
+| 19 | [Practice play against a human-like engine](plan/phase-19-practice-play.md) | Planned (needs ADR) |
 
 ## 9. Testing strategy (summary)
 
