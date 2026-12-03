@@ -1,0 +1,367 @@
+{
+  "id": "scandinavian-defense",
+  "title": "The Scandinavian Defence",
+  "level": "club",
+  "eco": [
+    "B01"
+  ],
+  "summary": "1.e4 d5: Black challenges e4 on move one. For both sides: why the queen comes out early and where it goes, the Main Line and the other queen moves, the knight jump to d5 that wins or loses material, and the plans after White's Nd5.",
+  "license": "GPL-3.0-or-later (written for this project)",
+  "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",
+  "steps": [
+    {
+      "id": "idea",
+      "kind": "ideas",
+      "title": "The idea behind 1...d5",
+      "paragraphs": [
+        "1...d5 attacks the pawn on e4 at once. After 2.exd5 Black takes back with 2...Qxd5, and the centre is no longer White's: there is no pawn on e4 to build around.",
+        "The cost is time. The queen is out early, and 3.Nc3 develops with an attack on it, so Black must move the queen again. White gets a small lead in development; Black gets a solid position without a weak pawn.",
+        "Black can also take back with the knight: 2...Nf6, the Modern Variation, recaptures on d5 with a piece instead of the queen."
+      ],
+      "lines": [
+        {
+          "id": "scandi",
+          "name": "Scandinavian Defense: Mieses-Kotrč Variation",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3"
+        },
+        {
+          "id": "modern",
+          "name": "Scandinavian Defense: Modern Variation",
+          "moves": "1.e4 d5 2.exd5 Nf6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "scandi",
+          "after": 2,
+          "prompt": "White to play: the pawn on e4 is attacked. Take on d5.",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+          "sideToMove": "white",
+          "solutionUci": [
+            "e4d5"
+          ],
+          "solutionSan": "exd5"
+        },
+        {
+          "id": "p2",
+          "line": "scandi",
+          "after": 3,
+          "prompt": "Black to play: take the pawn back with the queen.",
+          "fen": "rnbqkbnr/ppp1pppp/8/3P4/8/8/PPPP1PPP/RNBQKBNR b KQkq - 0 2",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8d5"
+          ],
+          "solutionSan": "Qxd5"
+        },
+        {
+          "id": "p3",
+          "line": "scandi",
+          "after": 4,
+          "prompt": "White to play: develop with an attack on the queen.",
+          "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/8/PPPP1PPP/RNBQKBNR w KQkq - 0 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b1c3"
+          ],
+          "solutionSan": "Nc3"
+        }
+      ]
+    },
+    {
+      "id": "main-line",
+      "kind": "main_line",
+      "title": "The Main Line: the queen on a5",
+      "paragraphs": [
+        "3...Qa5 puts the queen out of easy reach of White's knights. From a5 it also pins the knight on c3 to White's king as long as the d2 square is empty.",
+        "4.d4 takes the centre and 4...Nf6 develops. After 5.Nf3 Black plays 5...c6: it gives the queen a way back to c7 and takes away b5 and d5 from White's knights.",
+        "6.Bc4 develops actively, and 6...Bf5 brings the bishop out before e6 shuts it in. 7.Bd2 breaks the pin: now the knight on c3 can jump with a discovered attack on the queen, so Black must keep an eye on it. 7...e6 makes the position solid.",
+        "8.Qe2 prepares to castle on the queenside, and 8...Bb4 adds pressure on the knight on c3. After 9.O-O-O Nbd7 10.a3 White asks the bishop what it is doing; both kings are going to opposite sides, so the race is on."
+      ],
+      "lines": [
+        {
+          "id": "main",
+          "name": "Scandinavian Defense: Main Line, Mieses Variation",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bc4 Bf5 7.Bd2 e6 8.Qe2 Bb4 9.O-O-O Nbd7 10.a3"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "main",
+          "after": 5,
+          "prompt": "Black to play: the queen is attacked. Put it out of the knights' reach and pin the knight on c3.",
+          "fen": "rnb1kbnr/ppp1pppp/8/3q4/8/2N5/PPPP1PPP/R1BQKBNR b KQkq - 1 3",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d5a5"
+          ],
+          "solutionSan": "Qa5"
+        },
+        {
+          "id": "p2",
+          "line": "main",
+          "after": 9,
+          "prompt": "Black to play: give the queen a way back and take b5 and d5 from White's knights.",
+          "fen": "rnb1kb1r/ppp1pppp/5n2/q7/3P4/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c7c6"
+          ],
+          "solutionSan": "c6"
+        },
+        {
+          "id": "p3",
+          "line": "main",
+          "after": 11,
+          "prompt": "Black to play: develop the light-squared bishop before e6 shuts it in.",
+          "fen": "rnb1kb1r/pp2pppp/2p2n2/q7/2BP4/2N2N2/PPP2PPP/R1BQK2R b KQkq - 1 6",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c8f5"
+          ],
+          "solutionSan": "Bf5"
+        },
+        {
+          "id": "p4",
+          "line": "main",
+          "after": 12,
+          "prompt": "White to play: break the pin on the knight.",
+          "fen": "rn2kb1r/pp2pppp/2p2n2/q4b2/2BP4/2N2N2/PPP2PPP/R1BQK2R w KQkq - 2 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1d2"
+          ],
+          "solutionSan": "Bd2"
+        },
+        {
+          "id": "p5",
+          "line": "main",
+          "after": 16,
+          "prompt": "White to play: castle on the side where the queen has prepared it.",
+          "fen": "rn2k2r/pp3ppp/2p1pn2/q4b2/1bBP4/2N2N2/PPPBQPPP/R3K2R w KQkq - 2 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "e1c1"
+          ],
+          "solutionSan": "O-O-O"
+        }
+      ]
+    },
+    {
+      "id": "variations",
+      "kind": "variations",
+      "title": "Popular variations",
+      "paragraphs": [
+        "3...Qd6: the queen on d6 is more central and keeps an eye on the kingside. After 4.d4 Nf6 5.Nf3 a6 Black stops a knight coming to b5. Here 6.g3 Bg4 7.Bg2 Nc6 8.O-O is a calm and good setup for White.",
+        "3...Qd8: the queen goes all the way home. It is the most solid retreat, and after 4.d4 Nf6 5.Nf3 Bg4 6.h3 Bxf3 7.Qxf3 c6 Black has a sound position but White has the two bishops.",
+        "The Modern Variation: after 2...Nf6 3.d4 Nxd5 4.Nf3 g6 5.c4 Nb6 6.Nc3 Bg7 7.Be3 O-O White has a big centre and Black plays against it with pieces, like in the Grünfeld."
+      ],
+      "lines": [
+        {
+          "id": "qd6",
+          "name": "Scandinavian Defense: Bronstein Variation",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd6 4.d4 Nf6 5.Nf3 a6 6.g3 Bg4 7.Bg2 Nc6 8.O-O"
+        },
+        {
+          "id": "qd8",
+          "name": "Scandinavian Defense: Valencian Variation, Main Line",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qd8 4.d4 Nf6 5.Nf3 Bg4 6.h3 Bxf3 7.Qxf3 c6"
+        },
+        {
+          "id": "modern",
+          "name": "Scandinavian Defense: Richter Variation",
+          "moves": "1.e4 d5 2.exd5 Nf6 3.d4 Nxd5 4.Nf3 g6 5.c4 Nb6 6.Nc3 Bg7 7.Be3 O-O"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "qd6",
+          "after": 9,
+          "prompt": "Black to play: stop a white knight from coming to b5.",
+          "fen": "rnb1kb1r/ppp1pppp/3q1n2/8/3P4/2N2N2/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "a7a6"
+          ],
+          "solutionSan": "a6"
+        },
+        {
+          "id": "p2",
+          "line": "qd8",
+          "after": 10,
+          "prompt": "White to play: ask the bishop on g4 a question.",
+          "fen": "rn1qkb1r/ppp1pppp/5n2/8/3P2b1/2N2N2/PPP2PPP/R1BQKB1R w KQkq - 3 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "h2h3"
+          ],
+          "solutionSan": "h3"
+        },
+        {
+          "id": "p3",
+          "line": "modern",
+          "after": 8,
+          "prompt": "White to play: gain space and chase the knight from d5.",
+          "fen": "rnbqkb1r/ppp1pp1p/6p1/3n4/3P4/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c2c4"
+          ],
+          "solutionSan": "c4"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "kind": "traps",
+      "title": "Common mistakes and traps",
+      "paragraphs": [
+        "The knight on d5, for White: in the Main Line, 8.Nd5 moves the knight off the diagonal, so the bishop on d2 now attacks the queen, and the knight hits f6 as well. The only good retreat is d8. After 8...Qa4?? 9.Bb3 the queen has no safe square left and is lost for a minor piece.",
+        "The knight on d5, for Black: the jump only works when the bishop on c4 defends d5. With the bishop still on f1, 6.Bd2 Bf5 7.Nd5?? simply loses the knight to 7...Qxd5.",
+        "The bishop on f5: against 5...Bf5, White can chase it with pawns. After 6.Ne5 c6 7.g4 the right retreat is to e6 or e4. 7...Bg6? 8.h4 threatens to trap the bishop with h5, and Black has to give ground: White wins time and space and stands clearly better."
+      ],
+      "lines": [
+        {
+          "id": "queen-trap",
+          "name": "Scandinavian Defense: Main Line, Mieses Variation, the queen trapped on a4",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bc4 Bf5 7.Bd2 e6 8.Nd5 Qa4?? 9.Bb3"
+        },
+        {
+          "id": "early-nd5",
+          "name": "Scandinavian Defense: Main Line, the knight jump without the bishop",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bd2 Bf5 7.Nd5?? Qxd5"
+        },
+        {
+          "id": "bishop-chase",
+          "name": "Scandinavian Defense: Grünfeld Variation",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 Bf5 6.Ne5 c6 7.g4 Bg6? 8.h4"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "queen-trap",
+          "after": 14,
+          "prompt": "White to play: move the knight off the diagonal so the bishop on d2 attacks the queen.",
+          "fen": "rn2kb1r/pp3ppp/2p1pn2/q4b2/2BP4/2N2N2/PPPB1PPP/R2QK2R w KQkq - 0 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c3d5"
+          ],
+          "solutionSan": "Nd5"
+        },
+        {
+          "id": "p2",
+          "line": "queen-trap",
+          "after": 16,
+          "prompt": "White to play: the queen went to a4. Attack it where it has no safe square.",
+          "fen": "rn2kb1r/pp3ppp/2p1pn2/3N1b2/q1BP4/5N2/PPPB1PPP/R2QK2R w KQkq - 2 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c4b3"
+          ],
+          "solutionSan": "Bb3"
+        },
+        {
+          "id": "p3",
+          "line": "early-nd5",
+          "after": 13,
+          "prompt": "Black to play: the knight on d5 is not defended. Take it.",
+          "fen": "rn2kb1r/pp2pppp/2p2n2/q2N1b2/3P4/5N2/PPPB1PPP/R2QKB1R b KQkq - 3 7",
+          "sideToMove": "black",
+          "solutionUci": [
+            "a5d5"
+          ],
+          "solutionSan": "Qxd5"
+        },
+        {
+          "id": "p4",
+          "line": "bishop-chase",
+          "after": 14,
+          "prompt": "White to play: the bishop on g6 is short of squares. Threaten to trap it.",
+          "fen": "rn2kb1r/pp2pppp/2p2nb1/q3N3/3P2P1/2N5/PPP2P1P/R1BQKB1R w KQkq - 1 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "h2h4"
+          ],
+          "solutionSan": "h4"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "kind": "plans",
+      "title": "Plans after 8.Nd5",
+      "paragraphs": [
+        "Instead of the queen move of the Main Line, White often plays 8.Nd5 at once: the bishop on d2 attacks the queen. After 8...Qd8 9.Nxf6+ White gives up the knight to damage Black's pawns.",
+        "9...gxf6 opens the g-file for Black's rook. Black's plan is to castle on the queenside and use the g-file against White's king; the doubled f-pawns also control e5 and g5.",
+        "9...Qxf6 keeps the pawns healthy, but the queen on f6 can be chased with gain of time. White's plan in both lines is to castle, put a rook on e1, and play against the light squares Black has weakened."
+      ],
+      "lines": [
+        {
+          "id": "gxf6",
+          "name": "Scandinavian Defense: Main Line, Mieses Variation, 9...gxf6",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bc4 Bf5 7.Bd2 e6 8.Nd5 Qd8 9.Nxf6+ gxf6"
+        },
+        {
+          "id": "qxf6",
+          "name": "Scandinavian Defense: Main Line, Mieses Variation, 9...Qxf6",
+          "moves": "1.e4 d5 2.exd5 Qxd5 3.Nc3 Qa5 4.d4 Nf6 5.Nf3 c6 6.Bc4 Bf5 7.Bd2 e6 8.Nd5 Qd8 9.Nxf6+ Qxf6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "gxf6",
+          "after": 14,
+          "prompt": "White to play: jump to d5 so the bishop on d2 attacks the queen.",
+          "fen": "rn2kb1r/pp3ppp/2p1pn2/q4b2/2BP4/2N2N2/PPPB1PPP/R2QK2R w KQkq - 0 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c3d5"
+          ],
+          "solutionSan": "Nd5"
+        },
+        {
+          "id": "p2",
+          "line": "gxf6",
+          "after": 15,
+          "prompt": "Black to play: the bishop on d2 attacks the queen. Go back to the one safe square.",
+          "fen": "rn2kb1r/pp3ppp/2p1pn2/q2N1b2/2BP4/5N2/PPPB1PPP/R2QK2R b KQkq - 1 8",
+          "sideToMove": "black",
+          "solutionUci": [
+            "a5d8"
+          ],
+          "solutionSan": "Qd8"
+        },
+        {
+          "id": "p3",
+          "line": "gxf6",
+          "after": 16,
+          "prompt": "White to play: give up the knight to damage Black's pawns.",
+          "fen": "rn1qkb1r/pp3ppp/2p1pn2/3N1b2/2BP4/5N2/PPPB1PPP/R2QK2R w KQkq - 2 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d5f6"
+          ],
+          "solutionSan": "Nxf6+"
+        },
+        {
+          "id": "p4",
+          "line": "gxf6",
+          "after": 17,
+          "prompt": "Black to play: take back with the pawn to open the g-file.",
+          "fen": "rn1qkb1r/pp3ppp/2p1pN2/5b2/2BP4/5N2/PPPB1PPP/R2QK2R b KQkq - 0 9",
+          "sideToMove": "black",
+          "solutionUci": [
+            "g7f6"
+          ],
+          "solutionSan": "gxf6"
+        }
+      ]
+    }
+  ]
+}

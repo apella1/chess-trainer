@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.training
 
 import me.apella.chesstrainer.IntegrationTestBase
+import org.hamcrest.Matchers.contains
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -112,8 +113,8 @@ class TrainingIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.steps[0].complete").value(true))
         mockMvc
             .perform(get("/api/training/courses").with(signedIn(learner)))
-            .andExpect(jsonPath("$[0].completedSteps").value(1))
-            .andExpect(jsonPath("$[0].nextStepId").value("main-line"))
+            .andExpect(jsonPath("$[?(@.id == 'ruy-lopez')].completedSteps", contains(1)))
+            .andExpect(jsonPath("$[?(@.id == 'ruy-lopez')].nextStepId", contains("main-line")))
         mockMvc
             .perform(get("/api/training/today").with(signedIn(learner)))
             .andExpect(jsonPath("$.kind").value("course"))

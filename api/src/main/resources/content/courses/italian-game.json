@@ -1,0 +1,415 @@
+{
+  "id": "italian-game",
+  "title": "The Italian Game",
+  "level": "club",
+  "eco": [
+    "C50-C59"
+  ],
+  "summary": "1.e4 e5 2.Nf3 Nc6 3.Bc4: the bishop aims at f7. The quiet modern main line with the reason for each move, the Two Knights and the Evans Gambit, the traps both sides fall into at club level, and the plans that follow.",
+  "license": "GPL-3.0-or-later (written for this project)",
+  "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",
+  "steps": [
+    {
+      "id": "idea",
+      "kind": "ideas",
+      "title": "The idea behind 3.Bc4",
+      "paragraphs": [
+        "After 1.e4 e5 2.Nf3 Nc6, the move 3.Bc4 puts the bishop on the diagonal that ends at f7. The pawn on f7 is defended only by Black's king, which makes it the weakest point in Black's camp at the start of the game.",
+        "The bishop also controls d5, so Black cannot easily push d5 to free the game, and it clears the way for White to castle.",
+        "Black's two main answers are 3...Bc5, the Giuoco Piano, which puts Black's bishop on the matching diagonal towards f2, and 3...Nf6, the Two Knights Defence, which counterattacks e4 at once."
+      ],
+      "lines": [
+        {
+          "id": "piano",
+          "name": "Italian Game: Giuoco Piano",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5"
+        },
+        {
+          "id": "two-knights",
+          "name": "Italian Game: Two Knights Defense",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "piano",
+          "after": 4,
+          "prompt": "White to play the move that makes it an Italian Game: aim a piece at f7.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1c4"
+          ],
+          "solutionSan": "Bc4"
+        },
+        {
+          "id": "p2",
+          "line": "piano",
+          "after": 5,
+          "prompt": "Black to play: develop the bishop to the diagonal that mirrors White's.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f8c5"
+          ],
+          "solutionSan": "Bc5"
+        },
+        {
+          "id": "p3",
+          "line": "two-knights",
+          "after": 5,
+          "prompt": "Black to play: develop a knight and attack the pawn on e4.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R b KQkq - 3 3",
+          "sideToMove": "black",
+          "solutionUci": [
+            "g8f6"
+          ],
+          "solutionSan": "Nf6"
+        }
+      ]
+    },
+    {
+      "id": "main-line",
+      "kind": "main_line",
+      "title": "The main line: the Giuoco Pianissimo",
+      "paragraphs": [
+        "Today most strong players meet 3...Bc5 with a slow build-up rather than an early fight. 4.c3 prepares d4 one day, and 4...Nf6 develops and attacks e4.",
+        "5.d3 defends e4 calmly. It keeps the centre closed, so the slower side does not get punished: this is why the line is called the Giuoco Pianissimo, the very quiet game. 5...d6 does the same for Black: it defends e5 and opens the bishop on c8.",
+        "Both sides castle with 6.O-O O-O. 7.Re1 prepares Nbd2-f1-g3 and keeps e4 safe for good.",
+        "7...a6 gives Black's bishop a retreat on a7, where a later d4 or a knight on a4 cannot hit it. 8.Bb3 steps the bishop back before Black can gain time against it with b5, and keeps it on the diagonal towards f7. 8...Ba7 9.h3 keeps Black's bishop and knight off g4, so White can finally bring the queen's knight to g3 without a pin."
+      ],
+      "lines": [
+        {
+          "id": "pianissimo",
+          "name": "Italian Game: Classical Variation, Giuoco Pianissimo, Main Line",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6 8.Bb3 Ba7 9.h3"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "pianissimo",
+          "after": 6,
+          "prompt": "White to play: prepare d4 for later with a pawn move.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c2c3"
+          ],
+          "solutionSan": "c3"
+        },
+        {
+          "id": "p2",
+          "line": "pianissimo",
+          "after": 7,
+          "prompt": "Black to play: develop the last minor piece towards the centre with an attack on e4.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R b KQkq - 0 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "g8f6"
+          ],
+          "solutionSan": "Nf6"
+        },
+        {
+          "id": "p3",
+          "line": "pianissimo",
+          "after": 8,
+          "prompt": "White to play: defend e4 with a pawn and keep the centre closed.",
+          "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2P2N2/PP1P1PPP/RNBQK2R w KQkq - 1 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d3"
+          ],
+          "solutionSan": "d3"
+        },
+        {
+          "id": "p4",
+          "line": "pianissimo",
+          "after": 9,
+          "prompt": "Black to play: defend e5 with a pawn and open the light-squared bishop.",
+          "fen": "r1bqk2r/pppp1ppp/2n2n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQK2R b KQkq - 0 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d7d6"
+          ],
+          "solutionSan": "d6"
+        },
+        {
+          "id": "p5",
+          "line": "pianissimo",
+          "after": 12,
+          "prompt": "White to play: put a rook behind e4.",
+          "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQ1RK1 w - - 2 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1e1"
+          ],
+          "solutionSan": "Re1"
+        },
+        {
+          "id": "p6",
+          "line": "pianissimo",
+          "after": 13,
+          "prompt": "Black to play: make a retreat square for the bishop on c5.",
+          "fen": "r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2PP1N2/PP3PPP/RNBQR1K1 b - - 3 7",
+          "sideToMove": "black",
+          "solutionUci": [
+            "a7a6"
+          ],
+          "solutionSan": "a6"
+        },
+        {
+          "id": "p7",
+          "line": "pianissimo",
+          "after": 16,
+          "prompt": "White to play: take g4 away from Black's bishop and knight.",
+          "fen": "r1bq1rk1/bpp2ppp/p1np1n2/4p3/4P3/1BPP1N2/PP3PPP/RNBQR1K1 w - - 2 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "h2h3"
+          ],
+          "solutionSan": "h3"
+        }
+      ]
+    },
+    {
+      "id": "variations",
+      "kind": "variations",
+      "title": "Popular variations",
+      "paragraphs": [
+        "The Two Knights: after 3...Nf6, 4.Ng5 attacks f7 twice. Black must block the bishop with 4...d5, and after 5.exd5 the right move is 5...Na5, chasing the bishop away instead of taking back on d5 (the traps step shows why). After 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3 e4 10.Ne5 Black is a pawn down but has quick development and space for it.",
+        "The Evans Gambit: 4.b4 offers a pawn to gain time for c3 and d4. After 4...Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O White has a big lead in development for the pawns. Black should not grab more: developing and castling come first.",
+        "The quiet 4.d3 against the Two Knights avoids all of this and leads to positions like the main line."
+      ],
+      "lines": [
+        {
+          "id": "polerio",
+          "name": "Italian Game: Two Knights Defense, Polerio Defense, Suhle Defense",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Na5 6.Bb5+ c6 7.dxc6 bxc6 8.Be2 h6 9.Nf3 e4 10.Ne5"
+        },
+        {
+          "id": "evans",
+          "name": "Italian Game: Evans Gambit, Pierce Defense",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.b4 Bxb4 5.c3 Ba5 6.d4 exd4 7.O-O"
+        },
+        {
+          "id": "quiet",
+          "name": "Italian Game: Giuoco Pianissimo, Normal",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.d3 Bc5 5.c3 d6 6.O-O O-O"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "polerio",
+          "after": 7,
+          "prompt": "Black to play: f7 is attacked twice. Block the bishop with a pawn.",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/4p1N1/2B1P3/8/PPPP1PPP/RNBQK2R b KQkq - 5 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d7d5"
+          ],
+          "solutionSan": "d5"
+        },
+        {
+          "id": "p2",
+          "line": "polerio",
+          "after": 9,
+          "prompt": "Black to play: do not take back on d5. Chase the bishop with the knight.",
+          "fen": "r1bqkb1r/ppp2ppp/2n2n2/3Pp1N1/2B5/8/PPPP1PPP/RNBQK2R b KQkq - 0 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c6a5"
+          ],
+          "solutionSan": "Na5"
+        },
+        {
+          "id": "p3",
+          "line": "evans",
+          "after": 6,
+          "prompt": "White to play: offer a pawn to gain time against the bishop on c5.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b1p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b2b4"
+          ],
+          "solutionSan": "b4"
+        },
+        {
+          "id": "p4",
+          "line": "evans",
+          "after": 10,
+          "prompt": "White to play: open the centre now that the bishop has been driven back.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/b3p3/2B1P3/2P2N2/P2P1PPP/RNBQK2R w KQkq - 1 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d4"
+          ],
+          "solutionSan": "d4"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "kind": "traps",
+      "title": "Common mistakes and traps",
+      "paragraphs": [
+        "The Fried Liver: in the Two Knights, 5...Nxd5?! lets White sacrifice with 6.Nxf7 Kxf7 7.Qf3+. The king must come forward with 7...Ke6 to defend the knight on d5, and after 8.Nc3 White attacks the pinned knight again and again. This is why the knight goes to a5 instead (previous step).",
+        "Légal's mate: 3...d6 4.Nc3 Bg4 5.h3 Bh5? lets White play 6.Nxe5!. If Black greedily takes the queen with 6...Bxd1??, then 7.Bxf7+ Ke7 8.Nd5# is mate. Pinning a knight to the queen does not stop it from moving when moving gives mate.",
+        "The Blackburne Shilling Gambit: 3...Nd4?! leaves e5 hanging. 4.Nxe5? takes it, but after 4...Qg5 White must not take on f7: 5.Nxf7?? Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3# is mate. The calm 4.Nxd4 exd4 5.O-O is simply better for White."
+      ],
+      "lines": [
+        {
+          "id": "fried-liver",
+          "name": "Italian Game: Two Knights Defense, Fried Liver Attack",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nf6 4.Ng5 d5 5.exd5 Nxd5?! 6.Nxf7 Kxf7 7.Qf3+ Ke6 8.Nc3"
+        },
+        {
+          "id": "legal",
+          "name": "Légal's mate (Italian Game: Paris Defense)",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 d6 4.Nc3 Bg4 5.h3 Bh5? 6.Nxe5 Bxd1?? 7.Bxf7+ Ke7 8.Nd5#"
+        },
+        {
+          "id": "shilling",
+          "name": "Italian Game: Blackburne-Kostić Gambit",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4?! 4.Nxe5? Qg5 5.Nxf7?? Qxg2 6.Rf1 Qxe4+ 7.Be2 Nf3#"
+        },
+        {
+          "id": "shilling-refuted",
+          "name": "Italian Game: Blackburne-Kostić Gambit, the calm answer",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Nd4?! 4.Nxd4 exd4 5.O-O"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "fried-liver",
+          "after": 10,
+          "prompt": "White to play: Black took back on d5 with the knight. Sacrifice on f7.",
+          "fen": "r1bqkb1r/ppp2ppp/2n5/3np1N1/2B5/8/PPPP1PPP/RNBQK2R w KQkq - 0 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "g5f7"
+          ],
+          "solutionSan": "Nxf7"
+        },
+        {
+          "id": "p2",
+          "line": "fried-liver",
+          "after": 12,
+          "prompt": "White to play: check the king and attack the knight on d5.",
+          "fen": "r1bq1b1r/ppp2kpp/2n5/3np3/2B5/8/PPPP1PPP/RNBQK2R w KQ - 0 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d1f3"
+          ],
+          "solutionSan": "Qf3+"
+        },
+        {
+          "id": "p3",
+          "line": "legal",
+          "after": 10,
+          "prompt": "White to play: the knight is pinned to the queen, but it can still move. Take on e5.",
+          "fen": "r2qkbnr/ppp2ppp/2np4/4p2b/2B1P3/2N2N1P/PPPP1PP1/R1BQK2R w KQkq - 1 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f3e5"
+          ],
+          "solutionSan": "Nxe5"
+        },
+        {
+          "id": "p4",
+          "line": "legal",
+          "after": 12,
+          "prompt": "White to play: Black took the queen. Start the mating net with a check.",
+          "fen": "r2qkbnr/ppp2ppp/2np4/4N3/2B1P3/2N4P/PPPP1PP1/R1BbK2R w KQkq - 0 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c4f7"
+          ],
+          "solutionSan": "Bxf7+"
+        },
+        {
+          "id": "p5",
+          "line": "shilling-refuted",
+          "after": 6,
+          "prompt": "White to play: the knight on d4 is strong. Trade it off instead of grabbing e5.",
+          "fen": "r1bqkbnr/pppp1ppp/8/4p3/2BnP3/5N2/PPPP1PPP/RNBQK2R w KQkq - 4 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f3d4"
+          ],
+          "solutionSan": "Nxd4"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "kind": "plans",
+      "title": "Plans in the Giuoco Pianissimo",
+      "paragraphs": [
+        "After 9.h3 the centre is closed and both sides manoeuvre. White's usual plan is 9...h6 10.Nbd2 Re8 11.Nf1: the knight goes to g3, where it eyes f5 and h5 near Black's king.",
+        "Black answers with 11...Be6, offering to trade White's strong bishop. After 12.Bc2 White keeps it, and Black strikes with 12...d5: once White has spent time on knight moves, opening the centre is Black's best chance.",
+        "White's other plan is a well-timed d4 when Black's pieces are not ready to hit the centre. As Black, watch for it whenever the bishop on a7 is the only piece pressing d4."
+      ],
+      "lines": [
+        {
+          "id": "manoeuvre",
+          "name": "Italian Game: Giuoco Pianissimo, the knight to g3",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.Bc4 Bc5 4.c3 Nf6 5.d3 d6 6.O-O O-O 7.Re1 a6 8.Bb3 Ba7 9.h3 h6 10.Nbd2 Re8 11.Nf1 Be6 12.Bc2 d5"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "manoeuvre",
+          "after": 18,
+          "prompt": "White to play: start the knight's trip to g3.",
+          "fen": "r1bq1rk1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N1P/PP3PP1/RNBQR1K1 w - - 0 10",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b1d2"
+          ],
+          "solutionSan": "Nbd2"
+        },
+        {
+          "id": "p2",
+          "line": "manoeuvre",
+          "after": 20,
+          "prompt": "White to play: the knight continues on its way to g3.",
+          "fen": "r1bqr1k1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N1P/PP1N1PP1/R1BQR1K1 w - - 2 11",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2f1"
+          ],
+          "solutionSan": "Nf1"
+        },
+        {
+          "id": "p3",
+          "line": "manoeuvre",
+          "after": 21,
+          "prompt": "Black to play: offer to trade White's strong bishop.",
+          "fen": "r1bqr1k1/bpp2pp1/p1np1n1p/4p3/4P3/1BPP1N1P/PP3PP1/R1BQRNK1 b - - 3 11",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c8e6"
+          ],
+          "solutionSan": "Be6"
+        },
+        {
+          "id": "p4",
+          "line": "manoeuvre",
+          "after": 23,
+          "prompt": "Black to play: White has spent time on knight moves. Strike in the centre.",
+          "fen": "r2qr1k1/bpp2pp1/p1npbn1p/4p3/4P3/2PP1N1P/PPB2PP1/R1BQRNK1 b - - 5 12",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d6d5"
+          ],
+          "solutionSan": "d5"
+        }
+      ]
+    }
+  ]
+}

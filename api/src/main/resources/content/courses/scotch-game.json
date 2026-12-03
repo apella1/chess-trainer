@@ -1,0 +1,415 @@
+{
+  "id": "scotch-game",
+  "title": "The Scotch Game",
+  "level": "club",
+  "eco": [
+    "C45"
+  ],
+  "summary": "1.e4 e5 2.Nf3 Nc6 3.d4: White opens the centre at once. The Classical main line with the reason for each move, Black's other defences and the Scotch Gambit, the tricks that cost club players pieces, and the plans of the Scotch Four Knights.",
+  "license": "GPL-3.0-or-later (written for this project)",
+  "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",
+  "steps": [
+    {
+      "id": "idea",
+      "kind": "ideas",
+      "title": "The idea behind 3.d4",
+      "paragraphs": [
+        "After 1.e4 e5 2.Nf3 Nc6, White does not wait: 3.d4 attacks the pawn on e5 straight away. Black almost always takes with 3...exd4, and after 4.Nxd4 White has a free hand in the centre and open lines for every piece.",
+        "The price is that the knight on d4 can become a target, and that the centre is open for Black's pieces too. Most of the Scotch is about how Black attacks that knight and how White keeps it.",
+        "For Black, the two main answers are 4...Bc5, the Classical Variation, which hits the knight at once, and 4...Nf6, which attacks the pawn on e4."
+      ],
+      "lines": [
+        {
+          "id": "scotch",
+          "name": "Scotch Game",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4"
+        },
+        {
+          "id": "classical",
+          "name": "Scotch Game: Classical Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5"
+        },
+        {
+          "id": "schmidt",
+          "name": "Scotch Game: Schmidt Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "scotch",
+          "after": 4,
+          "prompt": "White to play: open the centre at once and attack e5.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d2d4"
+          ],
+          "solutionSan": "d4"
+        },
+        {
+          "id": "p2",
+          "line": "scotch",
+          "after": 6,
+          "prompt": "White to play: take back in the centre with a piece.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f3d4"
+          ],
+          "solutionSan": "Nxd4"
+        },
+        {
+          "id": "p3",
+          "line": "classical",
+          "after": 7,
+          "prompt": "Black to play: develop with an attack on the knight in the centre.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/8/3NP3/8/PPP2PPP/RNBQKB1R b KQkq - 0 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f8c5"
+          ],
+          "solutionSan": "Bc5"
+        }
+      ]
+    },
+    {
+      "id": "main-line",
+      "kind": "main_line",
+      "title": "The main line: the Classical Variation",
+      "paragraphs": [
+        "4...Bc5 attacks the knight on d4 a second time. 5.Be3 defends it again and offers to trade bishops.",
+        "5...Qf6 adds a third attacker: the bishop, the knight on c6, and now the queen all aim at d4, while only White's queen and bishop defend it. 6.c3 brings a third defender and gives the knight a safe square to come back to.",
+        "6...Nge7 develops the other knight to e7 rather than f6, so it does not block the queen on f6. It also prepares to castle and to break with d5 later.",
+        "7.Bc4 develops with an eye on f7, and both sides castle with 7...O-O 8.O-O. 8...Bb6 moves the bishop before White can hit it with gain of time, with b4 or with tactics after exchanges on d4; from b6 it still presses d4."
+      ],
+      "lines": [
+        {
+          "id": "classical",
+          "name": "Scotch Game: Classical Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Be3 Qf6 6.c3 Nge7 7.Bc4 O-O 8.O-O Bb6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "classical",
+          "after": 8,
+          "prompt": "White to play: defend the knight on d4 a second time with a developing move.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1e3"
+          ],
+          "solutionSan": "Be3"
+        },
+        {
+          "id": "p2",
+          "line": "classical",
+          "after": 9,
+          "prompt": "Black to play: bring a third attacker to d4.",
+          "fen": "r1bqk1nr/pppp1ppp/2n5/2b5/3NP3/4B3/PPP2PPP/RN1QKB1R b KQkq - 2 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8f6"
+          ],
+          "solutionSan": "Qf6"
+        },
+        {
+          "id": "p3",
+          "line": "classical",
+          "after": 10,
+          "prompt": "White to play: a pawn move that defends d4 and gives the knight a retreat.",
+          "fen": "r1b1k1nr/pppp1ppp/2n2q2/2b5/3NP3/4B3/PPP2PPP/RN1QKB1R w KQkq - 3 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c2c3"
+          ],
+          "solutionSan": "c3"
+        },
+        {
+          "id": "p4",
+          "line": "classical",
+          "after": 11,
+          "prompt": "Black to play: develop the other knight without blocking the queen.",
+          "fen": "r1b1k1nr/pppp1ppp/2n2q2/2b5/3NP3/2P1B3/PP3PPP/RN1QKB1R b KQkq - 0 6",
+          "sideToMove": "black",
+          "solutionUci": [
+            "g8e7"
+          ],
+          "solutionSan": "Nge7"
+        },
+        {
+          "id": "p5",
+          "line": "classical",
+          "after": 12,
+          "prompt": "White to play: develop the last bishop, aiming at f7.",
+          "fen": "r1b1k2r/ppppnppp/2n2q2/2b5/3NP3/2P1B3/PP3PPP/RN1QKB1R w KQkq - 1 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1c4"
+          ],
+          "solutionSan": "Bc4"
+        },
+        {
+          "id": "p6",
+          "line": "classical",
+          "after": 15,
+          "prompt": "Black to play: move the bishop out of the way of tactics, still pressing d4.",
+          "fen": "r1b2rk1/ppppnppp/2n2q2/2b5/2BNP3/2P1B3/PP3PPP/RN1Q1RK1 b - - 4 8",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c5b6"
+          ],
+          "solutionSan": "Bb6"
+        }
+      ]
+    },
+    {
+      "id": "variations",
+      "kind": "variations",
+      "title": "Popular variations",
+      "paragraphs": [
+        "When White trades with 5.Nxc6 against the Classical, Black answers 5...Qf6! first. Together with the bishop on c5 the queen threatens mate on f2, so White must stop that with 6.Qd2, and only then does Black take back with 6...dxc6. After 7.Nc3 Black has free development for the pawn structure.",
+        "The Mieses Variation: 4...Nf6 5.Nxc6 bxc6 6.e5 chases the knight. 6...Qe7 pins the pawn on e5 to White's king, so it cannot take the knight. 7.Qe2 breaks the pin, and after 7...Nd5 8.c4 Ba6 the bishop pins the pawn on c4 to the queen, keeping the knight in place. 9.b3 defends c4 a second time.",
+        "The Steinitz Variation: 4...Qh4 goes after e4 at once. After 5.Nc3 Bb4 6.Be2 Qxe4 7.Nb5 Bxc3+ 8.bxc3 Kd8 9.O-O Black has won a pawn, but the king is stuck in the centre and White is far ahead in development. At club level it is easy to get mated with Black here.",
+        "The Scotch Gambit: White can play 4.Bc4 instead of taking on d4, offering the pawn for quick development. After 4...Nf6 5.e5 d5 6.Bb5 Ne4 7.Nxd4 Bd7 the pawn comes back and the game is open."
+      ],
+      "lines": [
+        {
+          "id": "intermezzo",
+          "name": "Scotch Game: Classical Variation, Intermezzo Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Nxc6 Qf6 6.Qd2 dxc6 7.Nc3"
+        },
+        {
+          "id": "mieses",
+          "name": "Scotch Game: Mieses Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Nxc6 bxc6 6.e5 Qe7 7.Qe2 Nd5 8.c4 Ba6 9.b3"
+        },
+        {
+          "id": "steinitz",
+          "name": "Scotch Game: Steinitz Variation, Modern Defense",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Qh4 5.Nc3 Bb4 6.Be2 Qxe4 7.Nb5 Bxc3+ 8.bxc3 Kd8 9.O-O"
+        },
+        {
+          "id": "gambit",
+          "name": "Scotch Game: Scotch Gambit, Advance Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4 Nf6 5.e5 d5 6.Bb5 Ne4 7.Nxd4 Bd7"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "intermezzo",
+          "after": 9,
+          "prompt": "Black to play: before taking back on c6, threaten mate on f2.",
+          "fen": "r1bqk1nr/pppp1ppp/2N5/2b5/4P3/8/PPP2PPP/RNBQKB1R b KQkq - 0 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8f6"
+          ],
+          "solutionSan": "Qf6"
+        },
+        {
+          "id": "p2",
+          "line": "intermezzo",
+          "after": 10,
+          "prompt": "White to play: stop the mate on f2.",
+          "fen": "r1b1k1nr/pppp1ppp/2N2q2/2b5/4P3/8/PPP2PPP/RNBQKB1R w KQkq - 1 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d1d2"
+          ],
+          "solutionSan": "Qd2"
+        },
+        {
+          "id": "p3",
+          "line": "mieses",
+          "after": 11,
+          "prompt": "Black to play: the knight is attacked. Pin the pawn on e5 so it cannot take.",
+          "fen": "r1bqkb1r/p1pp1ppp/2p2n2/4P3/8/8/PPP2PPP/RNBQKB1R b KQkq - 0 6",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8e7"
+          ],
+          "solutionSan": "Qe7"
+        },
+        {
+          "id": "p4",
+          "line": "mieses",
+          "after": 15,
+          "prompt": "Black to play: pin the pawn on c4 to the queen to keep the knight in the centre.",
+          "fen": "r1b1kb1r/p1ppqppp/2p5/3nP3/2P5/8/PP2QPPP/RNB1KB1R b KQkq - 0 8",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c8a6"
+          ],
+          "solutionSan": "Ba6"
+        },
+        {
+          "id": "p5",
+          "line": "gambit",
+          "after": 6,
+          "prompt": "White to play: offer the d-pawn and develop quickly instead of taking back.",
+          "fen": "r1bqkbnr/pppp1ppp/2n5/8/3pP3/5N2/PPP2PPP/RNBQKB1R w KQkq - 0 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1c4"
+          ],
+          "solutionSan": "Bc4"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "kind": "traps",
+      "title": "Common mistakes and traps",
+      "paragraphs": [
+        "The check on f2: after 4...Bc5 5.Nxc6, Black sometimes tries 5...Bxf2+??, hoping that 6.Kxf2 Qf6+ wins back the knight with a fork. It does, after 7.Qf3 Qxc6, but Black has given a bishop for a pawn. The right move is the quiet 5...Qf6 from the previous step.",
+        "In the Scotch Gambit, 4...Bc5 5.Ng5 attacks f7 twice. 5...Ne5? looks like it defends, but 6.Bxf7+ Nxf7 7.Nxf7 Kxf7 8.Qh5+ g6 9.Qxc5 wins the bishop back with a check that forks king and bishop. White is a pawn up and Black's king can no longer castle. Defend f7 with the other knight from h6 instead."
+      ],
+      "lines": [
+        {
+          "id": "f2-check",
+          "name": "Scotch Game: Classical Variation, the bishop check on f2",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Bc5 5.Nxc6 Bxf2+?? 6.Kxf2 Qf6+ 7.Qf3 Qxc6"
+        },
+        {
+          "id": "gambit-trap",
+          "name": "Scotch Game: Scotch Gambit, Sarratt Variation",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Bc4 Bc5 5.Ng5 Ne5? 6.Bxf7+ Nxf7 7.Nxf7 Kxf7 8.Qh5+ g6 9.Qxc5"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "f2-check",
+          "after": 10,
+          "prompt": "White to play: the bishop checks on f2. Take it.",
+          "fen": "r1bqk1nr/pppp1ppp/2N5/8/4P3/8/PPP2bPP/RNBQKB1R w KQkq - 0 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "e1f2"
+          ],
+          "solutionSan": "Kxf2"
+        },
+        {
+          "id": "p2",
+          "line": "gambit-trap",
+          "after": 10,
+          "prompt": "White to play: the knight on e5 does not really defend f7. Take on f7 with check.",
+          "fen": "r1bqk1nr/pppp1ppp/8/2b1n1N1/2BpP3/8/PPP2PPP/RNBQK2R w KQkq - 4 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c4f7"
+          ],
+          "solutionSan": "Bxf7+"
+        },
+        {
+          "id": "p3",
+          "line": "gambit-trap",
+          "after": 14,
+          "prompt": "White to play: a queen check that also attacks the bishop on c5.",
+          "fen": "r1bq2nr/pppp1kpp/8/2b5/3pP3/8/PPP2PPP/RNBQK2R w KQ - 0 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d1h5"
+          ],
+          "solutionSan": "Qh5+"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "kind": "plans",
+      "title": "Plans in the Scotch Four Knights",
+      "paragraphs": [
+        "Against 4...Nf6, 5.Nc3 defends e4 and leads to the Scotch Four Knights, which also arises from the Four Knights Game. 5...Bb4 pins the knight on c3, so e4 is attacked again, and after 6.Nxc6 bxc6 7.Bd3 the pawn is defended by the bishop.",
+        "7...d5 strikes back in the centre. After 8.exd5 cxd5 Black has a pawn on d5 and the open b-file for a rook; White has the better pawn structure, because the c-pawn left behind on c7 can become weak.",
+        "Both sides castle with 9.O-O O-O. 10.Bg5 pins the knight on f6 and adds pressure on d5, and 10...c6 supports d5 with a pawn. White's plan is to attack the pawns on c6 and d5 with pieces; Black's is to use the open b-file and the active pieces before White gets there."
+      ],
+      "lines": [
+        {
+          "id": "four-knights",
+          "name": "Four Knights Game: Scotch Variation Accepted (from the Scotch move order)",
+          "moves": "1.e4 e5 2.Nf3 Nc6 3.d4 exd4 4.Nxd4 Nf6 5.Nc3 Bb4 6.Nxc6 bxc6 7.Bd3 d5 8.exd5 cxd5 9.O-O O-O 10.Bg5 c6"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "four-knights",
+          "after": 8,
+          "prompt": "White to play: develop a knight and defend e4.",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/8/PPP2PPP/RNBQKB1R w KQkq - 1 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b1c3"
+          ],
+          "solutionSan": "Nc3"
+        },
+        {
+          "id": "p2",
+          "line": "four-knights",
+          "after": 9,
+          "prompt": "Black to play: pin the knight that defends e4.",
+          "fen": "r1bqkb1r/pppp1ppp/2n2n2/8/3NP3/2N5/PPP2PPP/R1BQKB1R b KQkq - 2 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f8b4"
+          ],
+          "solutionSan": "Bb4"
+        },
+        {
+          "id": "p3",
+          "line": "four-knights",
+          "after": 12,
+          "prompt": "White to play: defend e4 with a developing move.",
+          "fen": "r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2N5/PPP2PPP/R1BQKB1R w KQkq - 0 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1d3"
+          ],
+          "solutionSan": "Bd3"
+        },
+        {
+          "id": "p4",
+          "line": "four-knights",
+          "after": 13,
+          "prompt": "Black to play: strike back in the centre.",
+          "fen": "r1bqk2r/p1pp1ppp/2p2n2/8/1b2P3/2NB4/PPP2PPP/R1BQK2R b KQkq - 1 7",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d7d5"
+          ],
+          "solutionSan": "d5"
+        },
+        {
+          "id": "p5",
+          "line": "four-knights",
+          "after": 18,
+          "prompt": "White to play: pin the knight on f6 and add pressure on d5.",
+          "fen": "r1bq1rk1/p1p2ppp/5n2/3p4/1b6/2NB4/PPP2PPP/R1BQ1RK1 w - - 2 10",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1g5"
+          ],
+          "solutionSan": "Bg5"
+        },
+        {
+          "id": "p6",
+          "line": "four-knights",
+          "after": 19,
+          "prompt": "Black to play: support d5 with a pawn.",
+          "fen": "r1bq1rk1/p1p2ppp/5n2/3p2B1/1b6/2NB4/PPP2PPP/R2Q1RK1 b - - 3 10",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c7c6"
+          ],
+          "solutionSan": "c6"
+        }
+      ]
+    }
+  ]
+}

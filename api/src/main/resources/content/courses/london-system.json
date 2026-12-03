@@ -1,0 +1,401 @@
+{
+  "id": "london-system",
+  "title": "The London System",
+  "level": "club",
+  "eco": [
+    "D00",
+    "D02",
+    "A46",
+    "A48"
+  ],
+  "summary": "1.d4 and 2.Bf4: one setup White plays against almost anything. For both sides: why the bishop comes out before e3, the standard build-up, Black's ways to challenge it, the pawn grab on b2 that goes wrong, and White's attack with Ne5 and f4.",
+  "license": "GPL-3.0-or-later (written for this project)",
+  "linesSource": "Opening names and lines: lichess-org/chess-openings (CC0-1.0). Every move checked with Stockfish.",
+  "steps": [
+    {
+      "id": "idea",
+      "kind": "ideas",
+      "title": "The idea behind Bf4",
+      "paragraphs": [
+        "The London System is a setup more than a line: pawns on d4, e3 and c3, the dark-squared bishop on f4, knights on f3 and d2, the other bishop on d3, and castling short. White plays it against almost every Black reply.",
+        "The key detail is the move order. The bishop goes to f4 before the pawn goes to e3, because after e3 the pawn would shut the bishop in behind its own pawns.",
+        "White can play 2.Bf4 at once, the Accelerated London, or start with the knight. Against a kingside fianchetto the setup is the same."
+      ],
+      "lines": [
+        {
+          "id": "accelerated",
+          "name": "Queen's Pawn Game: Accelerated London System",
+          "moves": "1.d4 d5 2.Bf4"
+        },
+        {
+          "id": "london",
+          "name": "Queen's Pawn Game: London System",
+          "moves": "1.d4 d5 2.Nf3 Nf6 3.Bf4"
+        },
+        {
+          "id": "fianchetto",
+          "name": "London System",
+          "moves": "1.d4 Nf6 2.Nf3 g6 3.Bf4"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "accelerated",
+          "after": 2,
+          "prompt": "White to play: develop the dark-squared bishop before the e-pawn shuts it in.",
+          "fen": "rnbqkbnr/ppp1pppp/8/3p4/3P4/8/PPP1PPPP/RNBQKBNR w KQkq - 0 2",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1f4"
+          ],
+          "solutionSan": "Bf4"
+        },
+        {
+          "id": "p2",
+          "line": "london",
+          "after": 4,
+          "prompt": "White to play: bring out the bishop that defines the London.",
+          "fen": "rnbqkb1r/ppp1pppp/5n2/3p4/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 2 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1f4"
+          ],
+          "solutionSan": "Bf4"
+        },
+        {
+          "id": "p3",
+          "line": "fianchetto",
+          "after": 4,
+          "prompt": "White to play: the same setup against the fianchetto. Develop the bishop.",
+          "fen": "rnbqkb1r/pppppp1p/5np1/8/3P4/5N2/PPP1PPPP/RNBQKB1R w KQkq - 0 3",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c1f4"
+          ],
+          "solutionSan": "Bf4"
+        }
+      ]
+    },
+    {
+      "id": "main-line",
+      "kind": "main_line",
+      "title": "The main build-up",
+      "paragraphs": [
+        "After 1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 c5, Black attacks d4 with a pawn, the most direct way to play against the London.",
+        "5.c3 supports d4 with a pawn, so White never has to give up the centre. 5...Nc6 adds pressure, and 6.Nbd2 develops the knight to d2, where it does not block the c-pawn.",
+        "6...Bd6 offers to trade White's best piece, the bishop on f4. 7.Bg3 keeps it: if Black takes on g3, White takes back with the h-pawn and gets an open h-file towards Black's king.",
+        "After 7...O-O 8.Bd3 White's setup is complete: castle next, then decide between a knight jump to e5 with a kingside attack and a slow fight in the centre."
+      ],
+      "lines": [
+        {
+          "id": "main",
+          "name": "Queen's Pawn Game: Accelerated London System",
+          "moves": "1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 c5 5.c3 Nc6 6.Nbd2 Bd6 7.Bg3 O-O 8.Bd3"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "main",
+          "after": 7,
+          "prompt": "Black to play: attack d4 with a pawn.",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R b KQkq - 1 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c7c5"
+          ],
+          "solutionSan": "c5"
+        },
+        {
+          "id": "p2",
+          "line": "main",
+          "after": 8,
+          "prompt": "White to play: support d4 with a pawn.",
+          "fen": "rnbqkb1r/pp3ppp/4pn2/2pp4/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 0 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c2c3"
+          ],
+          "solutionSan": "c3"
+        },
+        {
+          "id": "p3",
+          "line": "main",
+          "after": 10,
+          "prompt": "White to play: develop the queen's knight without blocking the c-pawn.",
+          "fen": "r1bqkb1r/pp3ppp/2n1pn2/2pp4/3P1B2/2P1PN2/PP3PPP/RN1QKB1R w KQkq - 1 6",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b1d2"
+          ],
+          "solutionSan": "Nbd2"
+        },
+        {
+          "id": "p4",
+          "line": "main",
+          "after": 11,
+          "prompt": "Black to play: offer to trade White's strong dark-squared bishop.",
+          "fen": "r1bqkb1r/pp3ppp/2n1pn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R b KQkq - 2 6",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f8d6"
+          ],
+          "solutionSan": "Bd6"
+        },
+        {
+          "id": "p5",
+          "line": "main",
+          "after": 12,
+          "prompt": "White to play: keep the bishop instead of trading.",
+          "fen": "r1bqk2r/pp3ppp/2nbpn2/2pp4/3P1B2/2P1PN2/PP1N1PPP/R2QKB1R w KQkq - 3 7",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f4g3"
+          ],
+          "solutionSan": "Bg3"
+        },
+        {
+          "id": "p6",
+          "line": "main",
+          "after": 14,
+          "prompt": "White to play: develop the last minor piece and prepare to castle.",
+          "fen": "r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2P1PNB1/PP1N1PPP/R2QKB1R w KQ - 5 8",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f1d3"
+          ],
+          "solutionSan": "Bd3"
+        }
+      ]
+    },
+    {
+      "id": "variations",
+      "kind": "variations",
+      "title": "How Black challenges the London",
+      "paragraphs": [
+        "Pressure on b2: with the bishop on f4, nothing defends b2 except the queen on d1 from far away. After 2...c5 3.e3 Nc6 4.c3 Qb6 Black attacks it at once. 5.Qb3 defends and offers a queen trade; after 5...c4 6.Qc2 Black has gained space on the queenside with tempo.",
+        "Trading the bishop: Black can also go 4...Bd6 before c5. If White takes with 5.Bxd6 Qxd6, the bishop that held e5 is gone, and after 6.Bd3 c5 7.c3 Nc6 8.Nbd2 O-O 9.O-O Black frees the game with 9...e5.",
+        "Against the fianchetto, White uses the same setup. 5.h3 gives the bishop a retreat on h2 if Black ever attacks it with a knight, and after 5...O-O 6.Be2 c5 7.c3 the centre holds."
+      ],
+      "lines": [
+        {
+          "id": "qb6",
+          "name": "Queen's Pawn Game: Accelerated London System, the queen attack on b2",
+          "moves": "1.d4 d5 2.Bf4 c5 3.e3 Nc6 4.c3 Qb6 5.Qb3 c4 6.Qc2"
+        },
+        {
+          "id": "trade",
+          "name": "Queen's Pawn Game: Accelerated London System, the bishop trade",
+          "moves": "1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nf3 Bd6 5.Bxd6 Qxd6 6.Bd3 c5 7.c3 Nc6 8.Nbd2 O-O 9.O-O e5"
+        },
+        {
+          "id": "fianchetto",
+          "name": "London System",
+          "moves": "1.d4 Nf6 2.Nf3 g6 3.Bf4 Bg7 4.e3 d6 5.h3 O-O 6.Be2 c5 7.c3"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "qb6",
+          "after": 7,
+          "prompt": "Black to play: attack the pawn on b2 that the bishop left behind.",
+          "fen": "r1bqkbnr/pp2pppp/2n5/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR b KQkq - 0 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "d8b6"
+          ],
+          "solutionSan": "Qb6"
+        },
+        {
+          "id": "p2",
+          "line": "qb6",
+          "after": 8,
+          "prompt": "White to play: defend b2 and offer a queen trade.",
+          "fen": "r1b1kbnr/pp2pppp/1qn5/2pp4/3P1B2/2P1P3/PP3PPP/RN1QKBNR w KQkq - 1 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "d1b3"
+          ],
+          "solutionSan": "Qb3"
+        },
+        {
+          "id": "p3",
+          "line": "qb6",
+          "after": 9,
+          "prompt": "Black to play: gain space on the queenside and chase the queen.",
+          "fen": "r1b1kbnr/pp2pppp/1qn5/2pp4/3P1B2/1QP1P3/PP3PPP/RN2KBNR b KQkq - 2 5",
+          "sideToMove": "black",
+          "solutionUci": [
+            "c5c4"
+          ],
+          "solutionSan": "c4"
+        },
+        {
+          "id": "p4",
+          "line": "trade",
+          "after": 7,
+          "prompt": "Black to play: offer to trade the dark-squared bishops.",
+          "fen": "rnbqkb1r/ppp2ppp/4pn2/3p4/3P1B2/4PN2/PPP2PPP/RN1QKB1R b KQkq - 1 4",
+          "sideToMove": "black",
+          "solutionUci": [
+            "f8d6"
+          ],
+          "solutionSan": "Bd6"
+        },
+        {
+          "id": "p5",
+          "line": "trade",
+          "after": 17,
+          "prompt": "Black to play: the bishop that held e5 is gone. Free the game with a pawn break.",
+          "fen": "r1b2rk1/pp3ppp/2nqpn2/2pp4/3P4/2PBPN2/PP1N1PPP/R2Q1RK1 b - - 4 9",
+          "sideToMove": "black",
+          "solutionUci": [
+            "e6e5"
+          ],
+          "solutionSan": "e5"
+        },
+        {
+          "id": "p6",
+          "line": "fianchetto",
+          "after": 8,
+          "prompt": "White to play: make a retreat square on h2 for the bishop.",
+          "fen": "rnbqk2r/ppp1ppbp/3p1np1/8/3P1B2/4PN2/PPP2PPP/RN1QKB1R w KQkq - 0 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "h2h3"
+          ],
+          "solutionSan": "h3"
+        }
+      ]
+    },
+    {
+      "id": "traps",
+      "kind": "traps",
+      "title": "Common mistakes and traps",
+      "paragraphs": [
+        "The poisoned pawn on b2: after 2...c5 3.e3 Qb6, White can answer 4.Nc3 and leave b2 hanging. 4...Qxb2?? 5.Nxd5 is the punishment: the knight threatens to jump to c7 with check, forking king and rook, and the queen on b2 is far from home. White wins material.",
+        "Releasing the tension too early: in the same position 4...c4?? takes the pressure off d4 and leaves d5 without a defender. 5.Nxd5 simply wins a central pawn, and the knight on d5 attacks the queen on b6 as well.",
+        "For Black, the safe answer to 4.Nc3 is to develop, for example with the knight to f6 or c6, and only then decide about b2."
+      ],
+      "lines": [
+        {
+          "id": "b2-grab",
+          "name": "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit, the pawn grab on b2",
+          "moves": "1.d4 d5 2.Bf4 c5 3.e3 Qb6 4.Nc3 Qxb2?? 5.Nxd5"
+        },
+        {
+          "id": "early-c4",
+          "name": "Queen's Pawn Game: Accelerated London System, Steinitz Countergambit, the early c4",
+          "moves": "1.d4 d5 2.Bf4 c5 3.e3 Qb6 4.Nc3 c4?? 5.Nxd5"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "b2-grab",
+          "after": 6,
+          "prompt": "White to play: develop and let Black take on b2 if they dare.",
+          "fen": "rnb1kbnr/pp2pppp/1q6/2pp4/3P1B2/4P3/PPP2PPP/RN1QKBNR w KQkq - 1 4",
+          "sideToMove": "white",
+          "solutionUci": [
+            "b1c3"
+          ],
+          "solutionSan": "Nc3"
+        },
+        {
+          "id": "p2",
+          "line": "b2-grab",
+          "after": 8,
+          "prompt": "White to play: the queen took on b2. Hit the undefended pawn on d5 with a knight.",
+          "fen": "rnb1kbnr/pp2pppp/8/2pp4/3P1B2/2N1P3/PqP2PPP/R2QKBNR w KQkq - 0 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c3d5"
+          ],
+          "solutionSan": "Nxd5"
+        },
+        {
+          "id": "p3",
+          "line": "early-c4",
+          "after": 8,
+          "prompt": "White to play: the pawn on d5 has no defender left. Take it.",
+          "fen": "rnb1kbnr/pp2pppp/1q6/3p4/2pP1B2/2N1P3/PPP2PPP/R2QKBNR w KQkq - 0 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "c3d5"
+          ],
+          "solutionSan": "Nxd5"
+        }
+      ]
+    },
+    {
+      "id": "plans",
+      "kind": "plans",
+      "title": "White's attack with Ne5 and f4",
+      "paragraphs": [
+        "With the knight on d2 first, 4.Nd2 Bd6 5.Bg3 O-O 6.Ngf3 c5 7.c3 Nc6 8.Bd3 b6 reaches the standard position. Black's last move prepares to put the bishop on b7.",
+        "9.Ne5 puts the knight on its best square: it eyes f7 and c6 and blocks the e-file. After 9...Bb7 10.f4 White supports the knight with a pawn and gets ready to attack on the kingside with the queen and rook.",
+        "As Black, the answer is to challenge e5 and the centre quickly, by bringing the f6 knight back to d7 or with a break with the c-pawn, before White's attack gets going. If Black waits, the pawn on f4 can advance and open lines towards Black's king."
+      ],
+      "lines": [
+        {
+          "id": "stonewall",
+          "name": "Queen's Pawn Game: Accelerated London System, Ne5 and f4",
+          "moves": "1.d4 d5 2.Bf4 Nf6 3.e3 e6 4.Nd2 Bd6 5.Bg3 O-O 6.Ngf3 c5 7.c3 Nc6 8.Bd3 b6 9.Ne5 Bb7 10.f4"
+        }
+      ],
+      "practice": [
+        {
+          "id": "p1",
+          "line": "stonewall",
+          "after": 8,
+          "prompt": "White to play: keep the dark-squared bishop away from Black's offer to trade.",
+          "fen": "rnbqk2r/ppp2ppp/3bpn2/3p4/3P1B2/4P3/PPPN1PPP/R2QKBNR w KQkq - 2 5",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f4g3"
+          ],
+          "solutionSan": "Bg3"
+        },
+        {
+          "id": "p2",
+          "line": "stonewall",
+          "after": 15,
+          "prompt": "Black to play: prepare to develop the light-squared bishop to the long diagonal.",
+          "fen": "r1bq1rk1/pp3ppp/2nbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/R2QK2R b KQ - 2 8",
+          "sideToMove": "black",
+          "solutionUci": [
+            "b7b6"
+          ],
+          "solutionSan": "b6"
+        },
+        {
+          "id": "p3",
+          "line": "stonewall",
+          "after": 16,
+          "prompt": "White to play: put the knight on its best square in the centre.",
+          "fen": "r1bq1rk1/p4ppp/1pnbpn2/2pp4/3P4/2PBPNB1/PP1N1PPP/R2QK2R w KQ - 0 9",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f3e5"
+          ],
+          "solutionSan": "Ne5"
+        },
+        {
+          "id": "p4",
+          "line": "stonewall",
+          "after": 18,
+          "prompt": "White to play: support the knight with a pawn and prepare a kingside attack.",
+          "fen": "r2q1rk1/pb3ppp/1pnbpn2/2ppN3/3P4/2PBP1B1/PP1N1PPP/R2QK2R w KQ - 2 10",
+          "sideToMove": "white",
+          "solutionUci": [
+            "f2f4"
+          ],
+          "solutionSan": "f4"
+        }
+      ]
+    }
+  ]
+}
