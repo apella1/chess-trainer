@@ -50,7 +50,11 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V20 | `V20__training_ground.sql` | `users.kind`; `games.license`; `puzzles.external_id`, `source_url`, `license`, `rating`, `retired_at`, `retired_classifier_version` (ADR 0024, ADR 0025) |
 
-Next migration: **V21**. Name it `V{n}__snake_case_description.sql`.
+| V21 | `V21__lichess_username.sql` | `users.lichess_username`, unique when set (ADR 0028) |
+
+| V22 | `V22__weekly_reports.sql` | `weekly_reports` (ADR 0033) |
+
+Next migration: **V23**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -336,6 +340,28 @@ review is the newest row with content.
 | created_at        | timestamptz | NOT NULL, default `now()` |
 | revision          | integer     | NOT NULL, default 1 (V17). 1, 2, … per (game, model, prompt_version) |
 | job_id            | uuid        | Nullable → `analysis_jobs.id`, `ON DELETE SET NULL` (V17). Partial unique index: a retried job writes once |
+
+### weekly_reports (V22)
+
+A stored snapshot of the rating-cost diagnosis for an account's own player (ADR 0033). Written
+once and never updated except `seen_at`, so later reports can show how costs moved.
+
+| Column             | Type        | Notes |
+|--------------------|-------------|-------|
+| id                 | uuid PK     | |
+| account_id         | uuid        | NOT NULL → `accounts.id`, cascade (tenant key) |
+| user_id            | uuid        | NOT NULL → `users.id`, cascade. The account's own player |
+| kind               | text        | NOT NULL. `weekly` (a completed ISO week, Monday 00:00 UTC) or `on_demand` (the last 7 days) |
+| period_start       | timestamptz | NOT NULL |
+| period_end         | timestamptz | NOT NULL, after `period_start` (exclusive end) |
+| model_version      | text        | NOT NULL. `diagnosis.COST_MODEL_VERSION` that priced the mistakes |
+| classifier_version | text        | The classifier version of the games in the window |
+| payload            | jsonb       | NOT NULL. `WeeklyReportPayload`: games by time class, ratings, top costs with movement, practice, conversion, time trouble, priorities |
+| created_at         | timestamptz | NOT NULL, default `now()` |
+| seen_at            | timestamptz | Set when the player opens the report (the bell's notification) |
+
+Indexes: partial unique `(account_id, period_start) WHERE kind = 'weekly'` (one weekly report per
+week); `(account_id, created_at DESC)`.
 
 ### review_requests (V17)
 An account's request for one game's review (ADR 0020). Its status is not stored: the API derives
