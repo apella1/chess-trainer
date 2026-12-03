@@ -167,7 +167,7 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 
 | Unit | Status | Blocked on |
 |---|---|---|
-| 13 | Pending | ADR (§4) |
+| 13 | Done (2026-12-03, ADR 0033) | — |
 | 14 | Pending | ADR (§4) |
 | 15 | Pending | 13, 14 |
 | 16 | Pending | ADR (§4) |
@@ -178,6 +178,15 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-03: Phase 13 done** (`9d891d0` ADR 0033, `533f757` V22, `4706b15` API, `9352618`
+  web). Closes C1, C2, C4, C19, C29.
+  - Mistakes are priced in expected points and ranked by type, phase and opening, with
+    result-turning games.
+  - Adds a clock profile, conversion and save rates, rating and accuracy trends, and stored
+    weekly reports with movement and priorities.
+  - Verified on a clean-clone stack and deployed live after a backup.
+  - The save rate replaces the "drawn-or-better" rate (every game starts drawn).
 
 - **2026-12-03: roadmap written.** Gap analysis against the owner's recommended feature set, with
   phases 13–19 and extensions 12g–12j. Documentation only.

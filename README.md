@@ -295,6 +295,20 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 13
+1. Open **Weaknesses** (`g` then `w`). **Costing you the most** ranks your mistakes by the points
+   they lose per game in your last 50 rapid and daily games ("costs you about a win every 8
+   games"). It shows how many games each one turned and links to the costliest moves. Switch to
+   **Phase** or **Opening**, then use **Practise it**. Below the ranking: your clock (time trouble,
+   losses on time, with a time-pressure drill) and how often you convert won positions.
+2. Open **Progress**: **Over time** charts your rating and accuracy per time control and lists
+   conversion by month.
+3. Open **Reports** (`g` then `e`). Last week's report is created on your first visit after the
+   week ends, and the bell shows it. It lists next week's three priorities, each linked to its
+   practice, plus the week's games, ratings, practice, and top costs with how each moved.
+   **Report on the last 7 days** saves another one; earlier reports are kept.
+4. Reports are stored snapshots: `SELECT kind, period_start, model_version FROM weekly_reports;`
+
 ### Phase 9b (local production mode)
 1. `make prod-up`. `docker compose ps` shows postgres, api, and web healthy; open
    http://localhost:5176 as before.

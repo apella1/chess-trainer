@@ -251,7 +251,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 12c | [Lichess account sync](plan/phase-12c-lichess-sync.md) | Done |
 | 12f | [GPL-3.0 distribution audit](plan/phase-12f-gpl-distribution-audit.md) | Done |
 | 12b | [Rating-band opening explorer](plan/phase-12b-opening-explorer.md) | Done |
-| 13 | [Rating-cost diagnosis and weekly report](plan/phase-13-rating-cost-diagnosis.md) | Planned (needs ADR) |
+| 13 | [Rating-cost diagnosis and weekly report](plan/phase-13-rating-cost-diagnosis.md) | Done (2026-12-03, ADR 0033) |
 | 14 | [Tactics rating and calculation training](plan/phase-14-tactics-calculation.md) | Planned (needs ADR) |
 | 15 | [Goals, adaptive training plan and motivation](plan/phase-15-training-plan-goals.md) | Planned (after 13, 14) |
 | 16 | [Game review that trains](plan/phase-16-review-that-trains.md) | Planned (needs ADR) |

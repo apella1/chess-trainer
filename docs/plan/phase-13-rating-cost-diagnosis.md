@@ -4,7 +4,7 @@
 phase, opening, clock use and conversion), and a weekly report shows how those priorities moved.
 **Depends on:** Phases 5 (mistake types, phases, `time_pressure`), 11 (progress baselines), 9c
 (notifications), 12c (Lichess games).
-**Status:** planned. Gaps C1, C2, C4, C19, C29 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** Done (2026-12-03). Decisions: [ADR 0033](../adr/0033_rating_cost_diagnosis_and_weekly_reports.md). Gaps C1, C2, C4, C19, C29 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Rating-cost model (C1):** for each of the player's recent rated games (window a named
@@ -20,9 +20,10 @@ phase, opening, clock use and conversion), and a weekly report shows how those p
   is shown with its cost in the same units as C1. Games without clock data are counted and left
   out.
 - **Conversion rate (C19):** the share of games where the player reached a winning position
-  (above a named win-percentage threshold, consistent with the `conversion` type) and won. Also
-  the share where they reached a drawn-or-better position and did not lose. Both are shown with
-  their sample size and over time.
+  (75% or more, the `conversion` type's threshold) and won. Also the **save rate**: the share
+  where they reached a losing position (25% or less) and did not lose. "Drawn-or-better and did
+  not lose" was dropped because every game starts drawn (ADR 0033 §4). Both are shown with their
+  sample size and by month.
 - **Trends (C29):** the player's rating per time class over time (from `games.user_rating`), and
   accuracy per game (average win-percentage loss per move) over time.
 - **Weekly report (C4):** a dated snapshot per account and player, created once a week and on
@@ -42,13 +43,11 @@ phase, opening, clock use and conversion), and a weekly report shows how those p
 - Population comparisons (other players' costs).
 
 ## Contract changes
-- To be fixed by an ADR before work starts (next free number). The expected changes are:
-  - a table for weekly report snapshots (additive migration, `data_model.md`);
-  - possibly a job kind for the weekly snapshot (`job_queue.md`);
-  - endpoints for rating cost, clock profile, trends and reports (`api_design.md`);
-  - routes (`frontend.md`).
-- No new env var unless the ADR decides the schedule is configurable (then `.env.example` and
-  `docs/worker.md` with the same default).
+- V22: table `weekly_reports` (`data_model.md`).
+- Endpoints `GET /api/diagnosis`, `GET /api/diagnosis/trends`, `GET`/`POST /api/reports/weekly`,
+  `GET /api/reports/weekly/{id}`, `POST /api/reports/weekly/{id}/seen` (`api_design.md`).
+- Route `/reports` (sidebar `g` then `e`); the bell counts unseen reports (`frontend.md`).
+- No job kind, env var, scheduler, or dependency (ADR 0033 §6).
 
 ## Tests
 - API: cost ranking on fixture games with known win-percentage losses (a result-turning blunder
@@ -67,11 +66,25 @@ phase, opening, clock use and conversion), and a weekly report shows how those p
    and next week's priorities, each with a link to the drill.
 
 ## Acceptance checks
-- [ ] The ranking is by rating cost (expected points lost), and every row links to the games and
-  moves behind it.
-- [ ] Clock profile and conversion rate state their sample sizes and exclude games without the
-  data.
-- [ ] Weekly reports are kept as dated snapshots; regenerating keeps the earlier one (AGENTS
-  rule 11).
-- [ ] Derived numbers record the classifier and model versions that produced them.
-- [ ] No live network calls; works on a cold `docker compose up` with the fixture games.
+- [x] The ranking is by rating cost (expected points lost), and every row links to the games and
+  moves behind it. *`DiagnosisIntegrationTest`: a result-turning blunder (0.6 points) outranks
+  four inaccuracies (0.2), the opponent's move is never counted, evidence names the game and ply;
+  web `CostingYouMost.test` (links to the move and to a focused session). Clean-clone stack, 5
+  uploaded fixture games: `opening_error` 0.5 points with 1 result-turning game, ranked first,
+  evidence at ply 23.*
+- [x] Clock profile and conversion rate state their sample sizes and exclude games without the
+  data. *Integration tests: a daily game and a game without clocks are excluded and counted; time
+  per move from consecutive clocks; loss on time. Clean-clone stack: 1 game with clocks, 4
+  excluded; save rate 1 of 2.*
+- [x] Weekly reports are kept as dated snapshots; regenerating keeps the earlier one (AGENTS
+  rule 11). *Integration test: listing twice creates one weekly report; two on-demand reports are
+  both kept and the second shows movement `same`; another account gets 404. Clean-clone stack:
+  the week of 2026-11-23 created on first listing, then an on-demand report beside it, seen
+  204.*
+- [x] Derived numbers record the classifier and model versions that produced them.
+  *`modelVersion` and `classifierVersion` on every diagnosis and report row.*
+- [x] No live network calls; works on a cold `docker compose up` with the fixture games. *Fresh
+  clone, isolated stack (prod mode): `/reports`, `/weaknesses`, `/progress` served; diagnosis
+  401 without a session. Live: backup `chess_trainer_20261203_125935.dump`, V22 applied, games
+  49,268 and attempts unchanged; the trends query took 0.87 s and the window query 0.13 s on the
+  owner's data.*
