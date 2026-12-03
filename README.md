@@ -295,6 +295,18 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 14
+1. Solve puzzles on **Train** (`g` then `t`) without a hint. After each first try, the result
+   shows your tactics rating and how it moved, the motif's rating, and the puzzle's rating. The
+   badge at the top links to **Progress → Tactics rating**: find-the-move and calculation
+   ratings, the rating over time per motif, and each motif's practice link.
+2. Use **Calculate a whole line** (Train) or open **Training → Themes → Mate in two**. Switch to
+   **Calculate the line**, enter both of your moves and the reply on the board (the pieces stay
+   where they are), then **Submit line**. A wrong continuation is marked next to the engine
+   line, and the coach can explain the difference.
+3. Ratings are versioned and kept as history:
+   `SELECT mode, motif, rating_after, system_version FROM tactics_rating_history;`
+
 ### Phase 13
 1. Open **Weaknesses** (`g` then `w`). **Costing you the most** ranks your mistakes by the points
    they lose per game in your last 50 rapid and daily games ("costs you about a win every 8

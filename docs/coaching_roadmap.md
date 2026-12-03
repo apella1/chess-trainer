@@ -168,7 +168,7 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | Unit | Status | Blocked on |
 |---|---|---|
 | 13 | Done (2026-12-03, ADR 0033) | — |
-| 14 | Pending | ADR (§4) |
+| 14 | Done (2026-12-03, ADR 0034) | — |
 | 15 | Pending | 13, 14 |
 | 16 | Pending | ADR (§4) |
 | 17 | Pending | ADR (§4) |
@@ -178,6 +178,15 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-03: Phase 14 done** (`b227cce` ADR 0034, `d8f275f` V23, `3ce1507` API, `9d9c4eb`
+  pool, `587cda5` web, `815b342` fix). Closes C5, C6, C7.
+  - Glicko-2 ratings for the player (per mode and motif) and every puzzle, with history.
+    Selection aims at the motif rating inside the 70–80% band.
+  - **Calculate the line** judges a whole line entered without moving the pieces.
+  - The Lichess pool grew from 680 to 2,015 puzzles across 800–2199.
+  - The clean-clone check found unseeded imports and a 588-point swing for one miss. The import
+    now seeds puzzles, and one attempt moves a rating by at most 100 points.
 
 - **2026-12-03: Phase 13 done** (`9d891d0` ADR 0033, `533f757` V22, `4706b15` API, `9352618`
   web). Closes C1, C2, C4, C19, C29.
