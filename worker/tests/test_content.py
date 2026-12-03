@@ -178,14 +178,17 @@ def test_supplementary_puzzles_record_their_source_and_are_playable():
     assert doc["license"] == "CC0-1.0"
     assert doc["source"].startswith("Lichess puzzle database") and doc["sha256"] and doc["fileDate"]
     catalogue = _themes()
-    levels = {lv["id"]: lv for lv in catalogue["levels"]}
     themes = {t["id"]: t for t in catalogue["themes"]}
     ids = [p["id"] for p in doc["puzzles"]]
     assert len(ids) == len(set(ids))
     assert {p["theme"] for p in doc["puzzles"]} == set(themes)
+    # ADR 0034 §8: every theme has at least 15 puzzles in each 200-point slice from 800 to 2199.
+    for theme in themes:
+        ratings = [p["rating"] for p in doc["puzzles"] if p["theme"] == theme]
+        for low in range(800, 2200, 200):
+            assert sum(low <= r < low + 200 for r in ratings) >= 15, (theme, low)
     for p in doc["puzzles"]:
-        level = levels[themes[p["theme"]]["level"]]
-        assert level["minRating"] <= p["rating"] <= level["maxRating"], p["id"]
+        assert isinstance(p["rating"], int), p["id"]
         assert p["url"] == f"https://lichess.org/training/{p['id']}"
         board = chess.Board(p["fen"])
         assert board.is_valid(), p["id"]

@@ -134,6 +134,7 @@ class TrainingIntegrationTest : IntegrationTestBase() {
     @Test
     fun `themes have a level and a learn-next order that moves on once a theme is mastered`() {
         val learner = username()
+        val bundled = content.lichess.puzzles.count { it.theme == "hanging-piece" }
         mockMvc
             .perform(get("/api/training/themes").with(signedIn(learner)))
             .andExpect(status().isOk)
@@ -142,7 +143,7 @@ class TrainingIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.license").value("CC0-1.0"))
             .andExpect(jsonPath("$.themes[0].level").value("beginner"))
             .andExpect(jsonPath("$.themes[0].mastery").value("new"))
-            .andExpect(jsonPath("$.themes[0].puzzleCount").value(40))
+            .andExpect(jsonPath("$.themes[0].puzzleCount").value(bundled))
 
         val first =
             mockMvc
@@ -150,7 +151,7 @@ class TrainingIntegrationTest : IntegrationTestBase() {
                 .andExpect(jsonPath("$.puzzles.length()").value(THEME_PRACTICE_BATCH))
                 .andExpect(jsonPath("$.puzzles[0].source").value("lichess"))
                 .andExpect(jsonPath("$.puzzles[0].license").value("CC0-1.0"))
-                .andExpect(jsonPath("$.total").value(40))
+                .andExpect(jsonPath("$.total").value(bundled))
                 .andReturn()
         assertTrue(first.response.contentAsString.contains("https://lichess.org/training/"))
 

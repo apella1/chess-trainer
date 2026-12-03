@@ -6,6 +6,9 @@ document each phase's decisions ("make optimal decisions … with the decisions 
 documented", Phase 10b; "proceed", Phase 10c). The owner can revise any of it; content is plain
 files in the repository.
 
+The size of the Lichess subset was amended by [ADR 0034](0034_tactics_rating_and_calculation_mode.md) §8
+(every earlier puzzle kept, at least 15 per 200-point slice from 800 to 2199 per theme).
+
 ## Context
 Phase 10c adds study beyond the player's own games: opening courses (first: the Ruy Lopez),
 themes by level, and master games, with progress kept and resumed. The phase file left three
