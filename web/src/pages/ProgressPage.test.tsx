@@ -5,12 +5,15 @@ import { MemoryRouter } from "react-router-dom";
 import ProgressPage from "@/pages/ProgressPage";
 import * as progressApi from "@/api/progress";
 import * as diagnosisApi from "@/api/diagnosis";
+import * as tacticsApi from "@/api/tactics";
 import type { ProgressReport, WeaknessProgress } from "@/types/progress";
 
 vi.mock("@/api/progress", () => ({ fetchProgress: vi.fn(), fetchRecommendations: vi.fn() }));
 vi.mock("@/api/diagnosis", () => ({ fetchTrends: vi.fn() }));
+vi.mock("@/api/tactics", () => ({ fetchTacticsRating: vi.fn() }));
 const api = vi.mocked(progressApi);
 const trendsApi = vi.mocked(diagnosisApi);
+const ratingApi = vi.mocked(tacticsApi);
 
 const gates = { minGames: 10, minMoves: 300, windowGames: 50, recentGames: 20, minPractice: 5, strugglingAccuracy: 0.6, zThreshold: 1.96 };
 const win = (games: number, moves: number, mistakes: number) => ({
@@ -37,6 +40,18 @@ describe("ProgressPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     api.fetchProgress.mockResolvedValue(report);
+    ratingApi.fetchTacticsRating.mockResolvedValue({
+      systemVersion: "glicko2-v1", minAttempts: 5,
+      ratings: [
+        { mode: "move", motif: "*", rating: 1512, rd: 90, attempts: 30, provisional: false },
+        { mode: "move", motif: "hanging_piece", rating: 1430, rd: 150, attempts: 9, provisional: true },
+        { mode: "move", motif: "discovered-attack", rating: 1600, rd: 200, attempts: 3, provisional: true },
+      ],
+      history: [
+        { mode: "move", motif: "*", rating: 1490, solved: false, at: "2026-12-01T10:00:00Z" },
+        { mode: "move", motif: "*", rating: 1512, solved: true, at: "2026-12-02T10:00:00Z" },
+      ],
+    });
     trendsApi.fetchTrends.mockResolvedValue({
       ratings: [
         { playedAt: "2026-11-01T10:00:00Z", timeClass: "rapid", rating: 1150 },
@@ -97,5 +112,15 @@ describe("ProgressPage", () => {
     expect(await screen.findByText("1150 → 1190 (+40) over 2 games")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "rapid (2)" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("row", { name: /2026-11 3 of 4 1 of 2/ })).toBeInTheDocument();
+  });
+
+  it("shows the tactics rating per mode and motif, each motif linked to its practice (ADR 0034)", async () => {
+    renderPage();
+    expect(await screen.findByText("1512")).toBeInTheDocument();
+    expect(screen.getByText("30 rated puzzles")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Calculate a mate in two →" })).toHaveAttribute("href", "/training/themes/mate-in-two");
+    expect(screen.getByText("1430?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Practise Hanging Piece" })).toHaveAttribute("href", "/sessions?focus=hanging_piece");
+    expect(screen.getByRole("link", { name: "Practise Discovered attack" })).toHaveAttribute("href", "/training/themes/discovered-attack");
   });
 });

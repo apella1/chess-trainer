@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor, act, fireEvent } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MemoryRouter } from "react-router-dom";
 import PuzzleBoard from "@/components/PuzzleBoard";
 import * as puzzlesApi from "@/api/puzzles";
 import * as coachApi from "@/api/coach";
@@ -26,6 +27,9 @@ vi.mock("react-chessboard", () => ({
     <>
       <button onClick={() => options.onPieceDrop({ sourceSquare: "e2", targetSquare: "e4" })}>play e2e4</button>
       <button onClick={() => options.onPieceDrop({ sourceSquare: "e7", targetSquare: "e8" })}>play e7e8</button>
+      <button onClick={() => options.onPieceDrop({ sourceSquare: "e7", targetSquare: "e5" })}>play e7e5</button>
+      <button onClick={() => options.onPieceDrop({ sourceSquare: "f1", targetSquare: "c4" })}>play f1c4</button>
+      <span data-testid="position">{(options as { position?: string }).position}</span>
       <span data-testid="highlighted">{Object.keys(options.squareStyles ?? {}).sort().join(",")}</span>
     </>
   ),
@@ -59,7 +63,9 @@ function renderBoard(props: Partial<Parameters<typeof PuzzleBoard>[0]> = {}) {
   const onResult = vi.fn();
   render(
     <QueryClientProvider client={client}>
-      <PuzzleBoard puzzle={puzzle} onResult={onResult} {...props} />
+      <MemoryRouter>
+        <PuzzleBoard puzzle={puzzle} onResult={onResult} {...props} />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
   return { onResult };
@@ -208,5 +214,59 @@ describe("PuzzleBoard judging (ADR 0023)", () => {
     expect(onResult).not.toHaveBeenCalled();
     fireEvent.click(screen.getByText("play e2e4")); // the move can be played again
     expect(await screen.findByText("✓ Correct!")).toBeInTheDocument();
+  });
+});
+
+describe("PuzzleBoard calculation mode (ADR 0034)", () => {
+  const longer: PuzzleDto = { ...puzzle, id: "p2", solutionLength: 3, source: "lichess", themes: ["mate-in-two"] };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    coach.fetchCoachThread.mockResolvedValue(emptyThread);
+  });
+
+  it("is offered only for a line of at least three moves", () => {
+    renderBoard();
+    expect(screen.queryByRole("button", { name: "Calculate the line" })).not.toBeInTheDocument();
+  });
+
+  it("enters the whole line without moving the pieces, then shows where it differs", async () => {
+    api.submitAttempt.mockResolvedValueOnce({
+      id: "a1", puzzleId: "p2", attemptedAt: "", solved: false, solutionUci: ["e2e4", "e7e5", "g1f3"],
+      mode: "line", lineResult: "first_move", differsAt: 2,
+      rating: { mode: "line", motif: "missed_mate", before: 1500, after: 1440, motifRating: 1440, provisional: true, puzzleRating: 1400 },
+    });
+    const { onResult } = renderBoard({ puzzle: longer });
+
+    fireEvent.click(screen.getByRole("button", { name: "Calculate the line" }));
+    expect(screen.getByRole("button", { name: "Calculate the line" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByText("play e2e4"));
+    fireEvent.click(screen.getByText("play e7e5"));
+    fireEvent.click(screen.getByText("play f1c4"));
+    // The board still shows the puzzle's position.
+    expect(screen.getByTestId("position")).toHaveTextContent(puzzle.fen);
+    expect(screen.getByRole("list", { name: "Your line" })).toHaveTextContent("1.e4e52.Bc4");
+    expect(api.submitAttempt).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Undo" }));
+    expect(screen.getByRole("list", { name: "Your line" })).toHaveTextContent("1.e4e5");
+    fireEvent.click(screen.getByText("play f1c4"));
+    fireEvent.click(screen.getByRole("button", { name: "Submit line" }));
+
+    expect(await screen.findByText("Right first move, but the line went wrong later.")).toBeInTheDocument();
+    expect(api.submitAttempt.mock.calls[0][1]).toMatchObject({ mode: "line", movesTried: ["e2e4", "e7e5", "f1c4"] });
+    expect(screen.getByText("Bc4")).toHaveClass("font-semibold");
+    expect(screen.getByText(/Engine line/)).toHaveTextContent("e4 e5 Nf3");
+    expect(screen.getByText(/Calculation rating 1440\? \(−60\)/)).toBeInTheDocument();
+    expect(onResult).toHaveBeenCalledWith(false);
+  });
+
+  it("find the move stays the default and sends no mode", async () => {
+    serverJudges();
+    renderBoard({ puzzle: longer });
+    fireEvent.click(screen.getByText("play e2e4"));
+    expect(await screen.findByText("✓ Correct!")).toBeInTheDocument();
+    expect(api.submitAttempt.mock.calls[0][1].mode).toBeUndefined();
+    expect(screen.queryByRole("button", { name: "Calculate the line" })).not.toBeInTheDocument();
   });
 });

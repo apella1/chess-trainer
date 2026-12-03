@@ -4,6 +4,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { TRAINING_KEY, useThemePractice, useThemes } from "@/hooks/useTraining";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import PuzzleBoard from "@/components/PuzzleBoard";
+import TacticsRatingBadge from "@/components/TacticsRatingBadge";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { LEVEL_LABEL, MASTERY_LABEL } from "@/lib/training";
 import { cn } from "@/lib/utils";
@@ -49,6 +50,7 @@ export default function ThemePracticePage() {
         <h1 className="text-2xl font-bold">{theme.title}</h1>
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{LEVEL_LABEL[theme.level]}</span>
         <span className={cn("rounded-full px-2 py-0.5 text-xs", mastery.className)}>{mastery.label}</span>
+        <span className="ml-auto"><TacticsRatingBadge /></span>
       </div>
       <p className="text-sm text-muted-foreground">{theme.description}</p>
       <p className="mt-2 text-xs text-muted-foreground">
@@ -85,7 +87,7 @@ export default function ThemePracticePage() {
             footer={
               <>
                 Supplementary puzzle {index + 1} of {puzzles.length}
-                {puzzle.rating ? `, rated ${puzzle.rating}` : ""}. From the Lichess puzzle database ({puzzle.license ?? "CC0-1.0"});
+                {puzzle.rating ? `, Lichess rating ${puzzle.rating}` : ""}. From the Lichess puzzle database ({puzzle.license ?? "CC0-1.0"});
                 not counted in your weaknesses.{" "}
                 {puzzle.sourceUrl && (
                   <a href={puzzle.sourceUrl} target="_blank" rel="noreferrer" className="underline underline-offset-2">Source</a>

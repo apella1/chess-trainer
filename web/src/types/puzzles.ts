@@ -1,3 +1,5 @@
+import type { RatingChange } from "@/types/tactics";
+
 export interface PuzzleDto {
   id: string;
   fen: string;
@@ -13,6 +15,8 @@ export interface PuzzleDto {
   rating?: number | null;
   sourceUrl?: string | null;
   license?: string | null;
+  /** The puzzle's tactics rating (ADR 0034); null for course positions. */
+  tacticsRating?: number | null;
 }
 
 /** The server judges the attempt from movesTried (ADR 0023). */
@@ -23,6 +27,8 @@ export interface AttemptRequest {
   hintsUsed: number;
   /** Timed drills: the server stores the attempt as failed if timeMs exceeds this. */
   timeLimitMs?: number;
+  /** "line": calculation mode, movesTried is the whole line with the replies (ADR 0034). */
+  mode?: "move" | "line";
 }
 
 export interface AttemptResponse {
@@ -32,6 +38,13 @@ export interface AttemptResponse {
   attemptedAt: string;
   /** The solution, sent once the attempt is recorded. */
   solutionUci: string[];
+  mode?: "move" | "line";
+  /** Calculation mode: "correct", "first_move", or "wrong". */
+  lineResult?: "correct" | "first_move" | "wrong" | null;
+  /** Calculation mode: the first ply (0-based) where the line differs. */
+  differsAt?: number | null;
+  /** How the attempt moved the tactics rating; null when it was not rated. */
+  rating?: RatingChange | null;
 }
 
 /** The square of the piece to move (ADR 0023). */

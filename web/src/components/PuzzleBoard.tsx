@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
@@ -15,6 +15,10 @@ import CoachPanel from "@/components/CoachPanel";
 import { COACH } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 import { lineToSan } from "@/lib/lines";
+import { TACTICS_KEY } from "@/hooks/useTacticsRating";
+import { signed } from "@/lib/diagnosis";
+import { CALCULATION_MIN_PLIES, LINE_RESULT_TEXT, motifLabel } from "@/lib/tactics";
+import type { RatingChange } from "@/types/tactics";
 
 export type BoardStatus = "playing" | "solved" | "failed";
 
@@ -65,8 +69,13 @@ function buildSquareStyles(
 
 /**
  * The Train board: one puzzle, judged on the first move by the server (ADR 0023), with hints and
- * the solution shown afterwards. Records each attempt (which also moves the Leitner schedule).
- * Once the attempt is judged, the coach can be asked about the puzzle (ADR 0022).
+ * the solution shown afterwards. Records each attempt (which also moves the Leitner schedule and,
+ * when it counts, the tactics rating, ADR 0034). Once the attempt is judged, the coach can be
+ * asked about the puzzle (ADR 0022).
+ *
+ * Puzzles with a longer solution can be played in **Calculate the line** mode: the pieces stay
+ * where they are, the player enters the whole line (their moves and the replies), then submits it
+ * to be judged in full.
  */
 export default function PuzzleBoard({
   puzzle, allowRetry = true, onResult, actions, footer, timeLimitMs,
@@ -96,6 +105,15 @@ export default function PuzzleBoard({
    */
   const [practice, setPractice] = useState(false);
   const startTimeRef = useRef<number>(Date.now());
+  /** Find the move (default) or calculate the whole line (ADR 0034 §7). */
+  const [mode, setMode] = useState<"move" | "line">("move");
+  /** Calculation mode: the line entered so far (UCI), played on a hidden board. */
+  const [line, setLine] = useState<string[]>([]);
+  const lineChessRef = useRef<Chess>(new Chess(puzzle.fen));
+  const [lineResult, setLineResult] = useState<{ result: string; differsAt: number | null } | null>(null);
+  const [ratingChange, setRatingChange] = useState<RatingChange | null>(null);
+  const queryClient = useQueryClient();
+  const canCalculate = puzzle.solutionLength >= CALCULATION_MIN_PLIES && !timeLimitMs;
 
   const { settings } = useTheme();
   const boardTheme = getBoardTheme(settings.boardThemeId);
@@ -103,11 +121,16 @@ export default function PuzzleBoard({
   const { coordinates } = usePreferences();
 
   const attemptMutation = useMutation({
-    mutationFn: (p: { moves: string[]; hints: number; timeMs: number }) =>
+    mutationFn: (p: { moves: string[]; hints: number; timeMs: number; mode?: "move" | "line" }) =>
       submitAttempt(puzzle.id, {
         movesTried: p.moves, timeMs: p.timeMs, hintsUsed: p.hints,
         ...(timeLimitMs ? { timeLimitMs } : {}),
+        ...(p.mode === "line" ? { mode: "line" as const } : {}),
       }),
+    onSuccess: (res) => {
+      setRatingChange(res.rating ?? null);
+      if (res.rating) queryClient.invalidateQueries({ queryKey: TACTICS_KEY });
+    },
   });
 
   const { mutateAsync: submitResult } = attemptMutation;
@@ -115,7 +138,7 @@ export default function PuzzleBoard({
   /** Apply a move. Returns true if legal. */
   const applyMove = useCallback((sourceSquare: string, targetSquare: string): boolean => {
     const chess = chessRef.current;
-    if (status !== "playing" || judgedRef.current) return false;
+    if (status !== "playing" || judgedRef.current || mode === "line") return false;
     let promotion: string | undefined;
     try {
       const result = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
@@ -166,7 +189,60 @@ export default function PuzzleBoard({
       })
       .finally(() => setChecking(false));
     return true;
-  }, [status, movesTried, hintsUsed, submitResult, onResult, practice, solution]);
+  }, [status, movesTried, hintsUsed, submitResult, onResult, practice, solution, mode]);
+
+  /** Calculation mode: add a move to the line on the hidden board; the shown pieces never move. */
+  const enterLineMove = useCallback((sourceSquare: string, targetSquare: string) => {
+    if (status !== "playing" || judgedRef.current) return;
+    const chess = lineChessRef.current;
+    try {
+      const result = chess.move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+      if (!result) return;
+      setLine((l) => [...l, `${sourceSquare}${targetSquare}${result.promotion ?? ""}`]);
+      setSelectedSquare(null);
+      setValidMoves([]);
+      setError(null);
+      playSound("move");
+    } catch {
+      // Illegal in the imagined position: ignored.
+    }
+  }, [status]);
+
+  const undoLineMove = () => {
+    lineChessRef.current.undo();
+    setLine((l) => l.slice(0, -1));
+    setSelectedSquare(null);
+    setValidMoves([]);
+  };
+
+  const submitLine = () => {
+    if (line.length === 0 || judgedRef.current) return;
+    judgedRef.current = true;
+    setChecking(true);
+    setMovesTried(line);
+    submitResult({ moves: line, hints: hintsUsed, timeMs: Date.now() - startTimeRef.current, mode: "line" })
+      .then((res) => {
+        playSound(res.solved ? "correct" : "wrong");
+        setStatus(res.solved ? "solved" : "failed");
+        setSolution(res.solutionUci);
+        setLineResult({ result: res.lineResult ?? (res.solved ? "correct" : "wrong"), differsAt: res.differsAt ?? null });
+        setAttempted(true);
+        onResult?.(res.solved);
+      })
+      .catch((e: Error) => {
+        judgedRef.current = false;
+        setError(`Your line could not be checked. ${e.message}`);
+      })
+      .finally(() => setChecking(false));
+  };
+
+  const switchMode = (next: "move" | "line") => {
+    setMode(next);
+    setLine([]);
+    lineChessRef.current = new Chess(initialFen);
+    setSelectedSquare(null);
+    setValidMoves([]);
+  };
 
   // Timed drill countdown. Running out is a failed attempt with timeMs = the limit.
   useEffect(() => {
@@ -199,19 +275,25 @@ export default function PuzzleBoard({
 
   /** Handle drag-and-drop */
   const handlePieceDrop = useCallback(({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
+    if (mode === "line") {
+      enterLineMove(sourceSquare, targetSquare ?? "");
+      return false; // The pieces stay where they are.
+    }
     return applyMove(sourceSquare, targetSquare ?? "");
-  }, [applyMove]);
+  }, [applyMove, enterLineMove, mode]);
 
   /** Handle click-to-move (chess.com style) */
   const handleSquareClick = useCallback(({ square }: { piece: { pieceType: string } | null; square: string }) => {
-    const chess = chessRef.current;
+    // In calculation mode, squares are read from the imagined position after the line so far.
+    const chess = mode === "line" ? lineChessRef.current : chessRef.current;
     if (status !== "playing" || judgedRef.current) return;
 
     // If a piece is already selected
     if (selectedSquare) {
       // Clicking a valid target square → try to move
       if (validMoves.includes(square)) {
-        applyMove(selectedSquare, square);
+        if (mode === "line") enterLineMove(selectedSquare, square);
+        else applyMove(selectedSquare, square);
         return;
       }
       // Clicking the same square → deselect
@@ -242,7 +324,7 @@ export default function PuzzleBoard({
     const moves = chess.moves({ square: square as Square, verbose: true });
     setSelectedSquare(square);
     setValidMoves(moves.map((m) => (m as { to: string }).to));
-  }, [status, selectedSquare, validMoves, applyMove]);
+  }, [status, selectedSquare, validMoves, applyMove, enterLineMove, mode]);
 
   /** Restart the current puzzle (reset board to initial FEN) */
   const handleRestart = useCallback((asPractice = false) => {
@@ -256,6 +338,10 @@ export default function PuzzleBoard({
     setStatus("playing");
     setTimedOut(false);
     setError(null);
+    setLine([]);
+    lineChessRef.current = new Chess(initialFen);
+    setLineResult(null);
+    setRatingChange(null);
     setRemainingMs(asPractice ? null : timeLimitMs ?? null);
     judgedRef.current = false;
     startTimeRef.current = Date.now();
@@ -277,6 +363,8 @@ export default function PuzzleBoard({
   const solutionText = solutionSan && solutionSan.length > 0 ? solutionSan.join(" ") : solution?.join(" ");
 
   const squareStyles = buildSquareStyles(selectedSquare, validMoves, hintSquares);
+  const lineSan = lineToSan(initialFen, line);
+  const triedSan = lineResult ? lineToSan(initialFen, movesTried) : [];
   const visibleThemes = puzzle.themes.filter((t) => t !== "other");
 
   return (
@@ -326,10 +414,49 @@ export default function PuzzleBoard({
           <div role="status" className="mb-4 rounded-lg border p-4 text-sm text-muted-foreground">Checking your move…</div>
         )}
 
+        {status === "playing" && !checking && canCalculate && !practice && movesTried.length === 0 && (
+          <div role="group" aria-label="Puzzle mode" className="mb-3 grid grid-cols-2 gap-1 rounded-lg bg-muted p-1">
+            {(["move", "line"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                aria-pressed={mode === m}
+                onClick={() => switchMode(m)}
+                className={cn(
+                  "rounded-md px-2 py-1 text-xs font-medium transition",
+                  mode === m ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                {m === "move" ? "Find the move" : "Calculate the line"}
+              </button>
+            ))}
+          </div>
+        )}
+
         {status === "playing" && !checking && (
           <div className="mb-4 rounded-lg border p-4">
             <p className="font-medium capitalize">{puzzle.sideToMove} to move</p>
-            <p className="mt-1 text-xs text-muted-foreground">Click a piece or drag to move</p>
+            <p className="mt-1 text-xs text-muted-foreground">
+              {mode === "line"
+                ? `Enter the whole line, ${puzzle.solutionLength} moves with the replies, without the pieces moving. Then submit it.`
+                : "Click a piece or drag to move"}
+            </p>
+            {mode === "line" && (
+              <div className="mt-3">
+                <ol aria-label="Your line" className="flex min-h-6 flex-wrap gap-x-2 gap-y-1 font-mono text-sm">
+                  {lineSan.map((san, i) => (
+                    <li key={i}>{i % 2 === 0 ? `${i / 2 + 1}.` : ""}{san}</li>
+                  ))}
+                </ol>
+                {line.length === 0 && <p className="text-xs text-muted-foreground">No moves yet.</p>}
+                <div className="mt-2 flex gap-2">
+                  <button type="button" onClick={undoLineMove} disabled={line.length === 0}
+                    className={buttonVariants({ variant: "secondary", size: "sm" })}>Undo</button>
+                  <button type="button" onClick={submitLine} disabled={line.length === 0}
+                    className={buttonVariants({ size: "sm" })}>Submit line</button>
+                </div>
+              </div>
+            )}
             {visibleThemes.length > 0 && (
               <div className="mt-3 flex flex-wrap gap-1">
                 {visibleThemes.map((t) => (
@@ -345,6 +472,7 @@ export default function PuzzleBoard({
         {status === "solved" && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4">
             <p className="font-semibold text-green-700">✓ Correct!</p>
+            {lineResult && <p className="text-xs text-green-700">{LINE_RESULT_TEXT[lineResult.result]}</p>}
             {practice && <p className="text-xs text-green-700">Practice: not recorded.</p>}
             {solutionText && <p className="mt-2 font-mono text-sm text-green-600">{solutionText}</p>}
           </div>
@@ -353,18 +481,46 @@ export default function PuzzleBoard({
         {status === "failed" && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
             <p className="font-semibold text-red-700">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
+            {lineResult && <p className="text-xs text-red-700">{LINE_RESULT_TEXT[lineResult.result]}</p>}
             {practice && <p className="text-xs text-red-700">Practice: not recorded.</p>}
+            {lineResult && lineResult.differsAt !== null && (
+              <p className="mt-2 text-sm text-red-600">
+                Your line:{" "}
+                <span className="font-mono">
+                  {triedSan.map((san, i) => (
+                    <span key={i} className={i === lineResult.differsAt ? "rounded bg-red-200 px-0.5 font-semibold dark:bg-red-900" : undefined}>
+                      {san}{" "}
+                    </span>
+                  ))}
+                </span>
+                {lineResult.differsAt >= triedSan.length && <span> (stopped short)</span>}
+              </p>
+            )}
             {solutionText && (
               <p className="mt-2 text-sm text-red-600">
-                Best: <span className="font-mono">{solutionText}</span>
+                {lineResult ? "Engine line" : "Best"}: <span className="font-mono">{solutionText}</span>
+              </p>
+            )}
+            {lineResult && lineResult.differsAt !== null && (
+              <p className="mt-1 text-xs text-red-700">
+                The lines part at move {Math.floor(lineResult.differsAt / 2) + 1}. {COACH.TITLE} below to see why.
               </p>
             )}
           </div>
         )}
 
+        {ratingChange && status !== "playing" && (
+          <p className="mb-4 text-xs text-muted-foreground" aria-live="polite">
+            {ratingChange.mode === "line" ? "Calculation rating" : "Tactics rating"} {ratingChange.after}
+            {ratingChange.provisional ? "?" : ""} ({signed(ratingChange.after - ratingChange.before)}) ·{" "}
+            {motifLabel(ratingChange.motif)} {ratingChange.motifRating} · puzzle rated {ratingChange.puzzleRating}.{" "}
+            <Link to="/progress#tactics" className="underline underline-offset-2">Your ratings</Link>
+          </p>
+        )}
+
         <div className="flex flex-col gap-2">
           {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-          {status === "playing" && !checking && (
+          {status === "playing" && !checking && mode === "move" && (
             <button onClick={handleHint}
               className={buttonVariants({ variant: "secondary", size: "md" })}>
               💡 Hint {hintsUsed > 0 && <span className="text-muted-foreground">({hintsUsed})</span>}

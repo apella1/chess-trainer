@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { fetchNextPuzzle, fetchPuzzleThemes } from "@/api/puzzles";
 import PlayerContext from "@/components/PlayerContext";
 import PuzzleBoard from "@/components/PuzzleBoard";
+import TacticsRatingBadge from "@/components/TacticsRatingBadge";
 import { useCurrentPlayer } from "@/hooks/usePlayer";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 
@@ -134,7 +135,13 @@ export default function TrainPage() {
             </Link>
           )}
         </div>
-        <span className="text-xs text-muted-foreground">{username}</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <TacticsRatingBadge />
+          <Link to="/training/themes/mate-in-two" className="rounded-full border px-3 py-1 text-xs font-medium hover:bg-muted">
+            Calculate a whole line →
+          </Link>
+          <span className="text-xs text-muted-foreground">{username}</span>
+        </div>
       </div>
 
       <PlayerContext />

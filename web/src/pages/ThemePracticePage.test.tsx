@@ -9,6 +9,7 @@ import type { Theme, ThemePractice } from "@/types/training";
 import type { PuzzleDto } from "@/types/puzzles";
 
 vi.mock("@/api/training", () => ({ fetchThemePractice: vi.fn(), fetchThemes: vi.fn() }));
+vi.mock("@/api/tactics", () => ({ fetchTacticsRating: vi.fn().mockResolvedValue({ systemVersion: "glicko2-v1", minAttempts: 5, ratings: [], history: [] }) }));
 vi.mock("@/components/PuzzleBoard", () => ({
   default: ({ puzzle, footer }: { puzzle: PuzzleDto; footer?: ReactNode }) => <div data-testid="puzzle" data-id={puzzle.id}>{footer}</div>,
 }));
@@ -46,7 +47,7 @@ describe("ThemePracticePage", () => {
     renderAt({ theme: forks, puzzles: [lichessPuzzle], solved: 3, total: 40 });
     expect(await screen.findByText(/From the Lichess puzzle database \(CC0-1.0\)/)).toBeInTheDocument();
     expect(screen.getByText(/not counted in your weaknesses/)).toBeInTheDocument();
-    expect(screen.getByText(/rated 812/)).toBeInTheDocument();
+    expect(screen.getByText(/Lichess rating 812/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Source" })).toHaveAttribute("href", "https://lichess.org/training/00008");
     expect(screen.getByRole("link", { name: "Train your own →" })).toHaveAttribute("href", "/train?theme=missed_fork");
   });
