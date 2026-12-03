@@ -56,7 +56,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V23 | `V23__tactics_ratings.sql` | `puzzles.tactics_rating`, `tactics_rd`, `tactics_volatility`, `tactics_rating_version` (seeded); `puzzle_attempts.mode`, `line_result`, `rated`; `tactics_ratings`, `tactics_rating_history` (ADR 0034) |
 
-Next migration: **V24**. Name it `V{n}__snake_case_description.sql`.
+| V24 | `V24__goals_and_daily_plans.sql` | `training_goals`, `training_plan_settings`, `daily_plans`, `weakness_closures` (ADR 0035) |
+
+Next migration: **V25**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -388,6 +390,68 @@ One row per rating a rated attempt moved (overall and motif), never updated.
 | created_at           | timestamptz      | NOT NULL, default `now()` |
 
 Index: `(account_id, created_at)`.
+
+### training_goals (V24)
+
+The player's rating goal (ADR 0035 §1). A new goal sets `replaced_at` on the old one; rows are never deleted.
+
+| Column        | Type        | Notes |
+|---------------|-------------|-------|
+| id            | uuid        | PK |
+| account_id    | uuid        | NOT NULL, FK `accounts`, cascade |
+| time_class    | text        | NOT NULL. `rapid`, `blitz`, `bullet` or `daily` |
+| target_rating | integer     | NOT NULL, 400–3200 |
+| target_date   | date        | NOT NULL. In the future, within 5 years, when set |
+| start_rating  | integer     | Nullable. The latest rating in that time class when the goal was set |
+| created_at    | timestamptz | NOT NULL, default `now()` |
+| replaced_at   | timestamptz | Nullable. Set when replaced or cleared |
+
+Index: unique `(account_id) WHERE replaced_at IS NULL` (one active goal).
+
+### training_plan_settings (V24)
+
+| Column        | Type        | Notes |
+|---------------|-------------|-------|
+| account_id    | uuid        | PK, FK `accounts`, cascade |
+| daily_minutes | integer     | NOT NULL, one of 15, 30, 60. No row means 30 |
+| updated_at    | timestamptz | NOT NULL, default `now()` |
+
+### daily_plans (V24)
+
+Each UTC day's plan, made on the first request of the day and kept as it was made (ADR 0035 §1).
+Changing the daily minutes adds the next revision; the newest revision is the day's plan.
+
+| Column        | Type        | Notes |
+|---------------|-------------|-------|
+| id            | uuid        | PK |
+| account_id    | uuid        | NOT NULL, FK `accounts`, cascade |
+| day           | date        | NOT NULL. UTC day |
+| revision      | integer     | NOT NULL, default 1 |
+| minutes       | integer     | NOT NULL. The daily minutes it was made for |
+| model_version | text        | NOT NULL. `plan.PLAN_MODEL_VERSION` |
+| payload       | jsonb       | NOT NULL. `{ items[], weights[], rating, dueReviews, closedTypes[], measures }` (`PlanPayload`) |
+| created_at    | timestamptz | NOT NULL, default `now()` |
+
+Unique: `(account_id, day, revision)`. Done counts are not stored: they are read from `puzzle_attempts` of the day.
+
+### weakness_closures (V24)
+
+A mistake type closed for an account (ADR 0035 §5): at most 0.3 per 100 own moves over the last 20
+games. It reopens at 0.6 or more; a later closing is a new row.
+
+| Column         | Type             | Notes |
+|----------------|------------------|-------|
+| id             | uuid             | PK |
+| account_id     | uuid             | NOT NULL, FK `accounts`, cascade |
+| type           | text             | NOT NULL. Mistake type |
+| closed_at      | timestamptz      | NOT NULL, default `now()` |
+| close_rate     | double precision | NOT NULL. Rate per 100 moves when closed |
+| reopened_at    | timestamptz      | Nullable |
+| reopen_rate    | double precision | Nullable |
+| seen_at        | timestamptz      | Nullable. The player dismissed the closing |
+| reopen_seen_at | timestamptz      | Nullable. The player dismissed the reopening |
+
+Index: unique `(account_id, type) WHERE reopened_at IS NULL`.
 
 ### weekly_reports (V22)
 
