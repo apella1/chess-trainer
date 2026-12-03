@@ -71,6 +71,15 @@ data class DiagnosisDto(
     val byOpening: List<CostGroupDto>,
     val clock: ClockProfileDto,
     val conversion: ConversionDto,
+    /** Own moves with an evaluation in the window, and those losing [BLUNDER_PCT] or more (ADR 0035 §6). */
+    val blunders: BlunderRateDto = BlunderRateDto(0, 0, null),
+)
+
+data class BlunderRateDto(
+    val moves: Int,
+    val blunders: Int,
+    /** Per 100 evaluated own moves; null with no moves. */
+    val ratePerHundred: Double?,
 )
 
 data class RatingPointDto(

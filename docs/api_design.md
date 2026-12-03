@@ -417,7 +417,7 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 | POST | `/api/reports/weekly/{id}/seen` | none | `204`; 404 for another account's report |
 
 - `DiagnosisDto` is `{ username, scope, games, classifierVersion, modelVersion, byType[],
-  byPhase[], byOpening[], clock, conversion }`.
+  byPhase[], byOpening[], clock, conversion, blunders }`.
   - `scope` is `serious` (the last 50 analyzed `rapid`/`daily` games) or `all` (fewer than 10
     serious games: the last 50 of any time class). Only the newest classifier version counts.
   - Each group is `{ key, mistakes, games, pointsLost, pointsPerGame, resultTurningGames,
@@ -431,6 +431,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 - `conversion` is `{ winningGames, converted, conversionPct, losingGames, saved, savePct }`:
   - winning: an own move left the player at 75% or more, and converted means the game was won;
   - losing: an own move left the player at 25% or less, and saved means the game was not lost.
+- `blunders` is `{ moves, blunders, ratePerHundred }`: the player's evaluated own moves in scope,
+  those losing 15 or more win-percentage points, and the rate per 100 (null without moves; ADR 0035 §7).
 - `TrendsDto` is `{ ratings[], accuracy[], conversionByMonth[] }`:
   - `ratings`: every rated game, `{ playedAt, timeClass, rating }`;
   - `accuracy`: the last 300 analyzed games, oldest first, `{ gameId, playedAt, timeClass,
@@ -447,6 +449,39 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
     `movement` is `new`, `worse`, `better` or `same`, against the account's previous report.
   - `priorities[]` is `{ type, pointsPerGame, themeId, themeTitle }`, the 3 costliest types
     excluding `other`.
+
+### Plan and goal (ADR 0035)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/plan` | none | `PlanDto`: today's plan (UTC day), made on the first request of the day |
+| PUT | `/api/plan/settings` | body `{ dailyMinutes }` (15, 30 or 60) | `PlanDto` of today's next revision; 400 for other minutes |
+| POST | `/api/plan/closures/{id}/seen` | none | `204`; 404 for another account's closure |
+| GET | `/api/goal` | none | `GoalDto` |
+| PUT | `/api/goal` | body `{ timeClass, targetRating, targetDate }` | `GoalDto`; the previous goal is kept as replaced. 400 for an unknown time class, a rating outside 400–3200, or a date not in the next 5 years |
+| DELETE | `/api/goal` | none | `204` |
+
+- `PlanDto` is `{ day, revision, minutes, minutesChoices, modelVersion, items[], completedItems,
+  complete, planStreak, week[], weights[], closures[] }`.
+  - `items[]` is `{ key, area, kind, title, reason, minutes, target, done, complete, link }`.
+    `area` is `reviews`, `tactics`, `endgame`, `openings` or `clock`; `kind` is `reviews`,
+    `tactics`, `theme`, `course` or `clock`. `done` counts the day's distinct puzzles attempted that
+    match the item (ADR 0035 §3).
+  - `week[]` is `{ day, minutes, items, completedItems, complete }` for the last 7 days with a plan.
+  - `planStreak` counts consecutive complete days ending today or yesterday.
+  - `weights[]` is `{ area, weight }`, the expected points per game behind each area's time.
+  - `closures[]` is `{ id, type, closedAt, closeRate, reopenedAt, reopenRate, unseen }`: open
+    closures and reopenings not yet seen.
+- `GoalDto` is `{ goal, timeClass, currentRating, forecast, minForecastGames, minForecastSpanDays,
+  forecastWindowDays, milestones[], skills[] }`.
+  - `goal` is `{ id, timeClass, targetRating, targetDate, startRating, createdAt }` or null.
+  - `forecast` (null without a goal) is `{ status, games, spanDays, currentRating, trendPer30Days,
+    trendLow, trendHigh, projected, projectedLow, projectedHigh, neededPer30Days, daysLeft }`.
+    `status` is `on_pace`, `behind`, `uncertain` or `not_enough_games` (below 20 rated games over
+    14 days in the last 120); the low and high values are 80% intervals.
+  - `milestones[]` is `{ rating, tacticsRating, blundersPer100, conversionPct, current, reached }`.
+  - `skills[]` is `{ key, label, value, target, unit, higherIsBetter, progress, met, sample, link,
+    linkText }`. `value` is null without data, and then `link` says where to start.
 
 ### Practice sessions
 
@@ -512,6 +547,7 @@ export/    the account's data export as a streamed zip (ADR 0027)
 progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
 diagnosis/ rating-cost diagnosis, clock profile, conversion, trends, and weekly report snapshots (ADR 0033)
 tactics/   Glicko-2 tactics ratings of accounts and puzzles, calculation-mode judging (ADR 0034)
+plan/      goals and forecasts, the daily training plan, milestones, skill bars, closed weaknesses (ADR 0035)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```

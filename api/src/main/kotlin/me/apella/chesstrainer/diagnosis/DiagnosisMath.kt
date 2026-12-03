@@ -43,6 +43,9 @@ const val REPORT_PRIORITIES = 3
 /** Games an accuracy or conversion trend reads (newest first). */
 const val TREND_GAMES = 300
 
+/** An own move losing this many win-percentage points or more is a blunder (the standard threshold, winprob.py). */
+const val BLUNDER_PCT = 15.0
+
 /** The catch-all mistake type: reported, never ranked first. */
 const val OTHER_COST_TYPE = "other"
 

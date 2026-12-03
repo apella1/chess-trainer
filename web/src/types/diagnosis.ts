@@ -58,6 +58,14 @@ export interface Diagnosis {
   byOpening: CostGroup[];
   clock: ClockProfile;
   conversion: Conversion;
+  /** Own evaluated moves losing 15+ win-percentage points (ADR 0035 §7). */
+  blunders: BlunderRate;
+}
+
+export interface BlunderRate {
+  moves: number;
+  blunders: number;
+  ratePerHundred: number | null;
 }
 
 export interface RatingPoint {

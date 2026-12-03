@@ -80,7 +80,15 @@ class DiagnosisService(
             byOpening = rank(groups(mistakes, byId, window.size) { _, g -> g.openingName?.let { ExplorerRules.family(it) } }),
             clock = clock(window, moves),
             conversion = conversion(window, moves),
+            blunders = blunders(moves.values.flatten()),
         )
+    }
+
+    private fun blunders(moves: List<OwnMove>): BlunderRateDto {
+        val evaluated = moves.filter { it.winPctLoss != null }
+        val blunders = evaluated.count { it.winPctLoss!! >= BLUNDER_PCT }
+        val rate = if (evaluated.isEmpty()) null else DiagnosisMath.round2(blunders * 100.0 / evaluated.size)
+        return BlunderRateDto(evaluated.size, blunders, rate)
     }
 
     fun trends(trainer: Trainer): TrendsDto {

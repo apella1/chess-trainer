@@ -34,6 +34,7 @@ const diagnosis: Diagnosis = {
     timeTroubleMovesPct: 8.2, timeTroublePointsPerGame: 0.05, lossesOnTime: 3, lossesInTimeTrouble: 5, losses: 20,
   },
   conversion: { winningGames: 20, converted: 14, conversionPct: 70, losingGames: 15, saved: 3, savePct: 20 },
+  blunders: { moves: 900, blunders: 27, ratePerHundred: 3 },
 };
 
 function renderIt() {

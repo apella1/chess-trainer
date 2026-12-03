@@ -156,6 +156,10 @@ class DiagnosisIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.byType", hasSize<Any>(2)))
             .andExpect(jsonPath("$.byPhase[0].key").value("middlegame"))
             .andExpect(jsonPath("$.byOpening[0].key").value("Italian Game"))
+            // ADR 0035 §7: five own evaluated moves, one losing 15+ points (ply 22's 40 is the opponent's).
+            .andExpect(jsonPath("$.blunders.moves").value(5))
+            .andExpect(jsonPath("$.blunders.blunders").value(1))
+            .andExpect(jsonPath("$.blunders.ratePerHundred").value(20.0))
     }
 
     @Test
