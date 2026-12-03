@@ -300,7 +300,7 @@ boxes, calibration, and statistics use only `own_game` puzzles.
 | source_url        | text             | Nullable (V20). The Lichess puzzle page |
 | license           | text             | Nullable (V20). `CC0-1.0` (Lichess) or `GPL-3.0-or-later` (course) |
 | rating            | integer          | Nullable (V20). The Lichess puzzle rating, as published |
-| tactics_rating    | double precision | Nullable (V23). Glicko-2 rating (ADR 0034). Seeded by V23: Lichess from `rating`, own from `difficulty_prior` as `1500 + 400·log10(p/(1−p))`, p in 0.05–0.95. Later puzzles are seeded by the API when first rated. Null for course positions. Moves only with rated find-the-move attempts |
+| tactics_rating    | double precision | Nullable (V23). Glicko-2 rating (ADR 0034). Seeded by V23: Lichess from `rating`, own from `difficulty_prior` as `1500 + 400·log10(p/(1−p))`, p in 0.05–0.95. The startup import seeds the Lichess puzzles it adds; own puzzles made later are stored when first rated (shown and selected with the seed until then). Null for course positions. Moves only with rated find-the-move attempts |
 | tactics_rd        | double precision | Nullable (V23). Its deviation: seeded 80 (Lichess) or 200 (own) |
 | tactics_volatility | double precision | Nullable (V23). Seeded 0.06 |
 | tactics_rating_version | text        | Nullable (V23). `glicko2-v1` |

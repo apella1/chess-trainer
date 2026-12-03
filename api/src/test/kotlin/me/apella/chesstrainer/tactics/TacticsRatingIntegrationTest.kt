@@ -213,6 +213,8 @@ class TacticsRatingIntegrationTest : IntegrationTestBase() {
     fun `an unseeded own puzzle is seeded from its prior when rated`() {
         val (userId, name) = user()
         val puzzle = ownPuzzle(userId, rating = null, prior = 0.8)
+        // Shown with its seed before it is stored.
+        mockMvc.perform(get("/api/puzzles/next").with(signedIn(name))).andExpect(jsonPath("$.tacticsRating").value(1741))
         attempt(puzzle, name, """{"movesTried": ["e2e4"]}""").andExpect(jsonPath("$.rating.puzzleRating").value(1741))
         val before =
             jdbc.queryForObject(

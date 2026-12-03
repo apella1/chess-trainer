@@ -1,6 +1,9 @@
 package me.apella.chesstrainer.training
 
 import me.apella.chesstrainer.jobs.JobService
+import me.apella.chesstrainer.tactics.INITIAL_VOLATILITY
+import me.apella.chesstrainer.tactics.LICHESS_SEED_RD
+import me.apella.chesstrainer.tactics.RATING_SYSTEM_VERSION
 import org.slf4j.LoggerFactory
 import org.springframework.boot.ApplicationArguments
 import org.springframework.boot.ApplicationRunner
@@ -53,6 +56,11 @@ class TrainingContentImporter(
                             null,
                             COURSE_LICENSE,
                             null,
+                            // Course positions are not tactics: no rating (ADR 0034 §2).
+                            null,
+                            null,
+                            null,
+                            null,
                         )
                     }
                 }
@@ -74,6 +82,11 @@ class TrainingContentImporter(
                     p.url,
                     content.lichess.license,
                     p.rating,
+                    // Seeded from the published rating (ADR 0034 §2).
+                    p.rating.toDouble(),
+                    LICHESS_SEED_RD,
+                    INITIAL_VOLATILITY,
+                    RATING_SYSTEM_VERSION,
                 )
             }
         return insertPuzzles(rows)
@@ -118,8 +131,9 @@ class TrainingContentImporter(
         jdbc
             .batchUpdate(
                 """
-                INSERT INTO puzzles (external_id, fen, side_to_move, solution_uci, themes, source, source_url, license, rating)
-                VALUES (?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), ?, ?, ?, ?)
+                INSERT INTO puzzles (external_id, fen, side_to_move, solution_uci, themes, source, source_url, license, rating,
+                    tactics_rating, tactics_rd, tactics_volatility, tactics_rating_version)
+                VALUES (?, ?, ?, CAST(? AS jsonb), CAST(? AS jsonb), ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (external_id) WHERE external_id IS NOT NULL DO NOTHING
                 """,
                 rows,

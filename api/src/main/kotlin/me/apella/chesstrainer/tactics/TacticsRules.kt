@@ -19,6 +19,9 @@ const val TAU = 0.5
 const val MIN_RD = 45.0
 const val MAX_RD = 350.0
 
+/** No single attempt moves a rating by more than this (ADR 0034 §1). */
+const val MAX_RATING_CHANGE = 100.0
+
 /** A rating is provisional while its deviation is above this (Lichess's threshold). */
 const val PROVISIONAL_RD = 110.0
 
@@ -80,12 +83,32 @@ object TacticsRules {
     /** Clamps the deviation to [MIN_RD]–[MAX_RD]. */
     fun clamp(g: Glicko) = g.copy(rd = g.rd.coerceIn(MIN_RD, MAX_RD))
 
-    /** One rated game: the new rating of [player] after scoring [solved] against [opponent]. */
+    /**
+     * One rated game: the new rating of [player] after scoring [solved] against [opponent]. The
+     * change is capped at [MAX_RATING_CHANGE], so one puzzle never swings a provisional rating by
+     * hundreds of points.
+     */
     fun rate(
         player: Glicko,
         opponent: Glicko,
         solved: Boolean,
-    ): Glicko = clamp(Glicko2.update(player, listOf(GlickoResult(opponent, if (solved) 1.0 else 0.0)), TAU))
+    ): Glicko {
+        val next = clamp(Glicko2.update(player, listOf(GlickoResult(opponent, if (solved) 1.0 else 0.0)), TAU))
+        val change = (next.rating - player.rating).coerceIn(-MAX_RATING_CHANGE, MAX_RATING_CHANGE)
+        return next.copy(rating = player.rating + change)
+    }
+
+    /** The seed of a puzzle without a stored rating (§2), or null for unrated sources. */
+    fun seed(
+        source: String,
+        prior: Double?,
+        lichessRating: Int?,
+    ): Double? =
+        when (source) {
+            "own_game" -> seedFromPrior(prior)
+            "lichess" -> lichessRating?.toDouble()
+            else -> null
+        }
 
     /** The band guard of 6b: the target moves down below 70% recent success and up above 80%. */
     fun bandOffset(recentSuccessRate: Double?): Double =

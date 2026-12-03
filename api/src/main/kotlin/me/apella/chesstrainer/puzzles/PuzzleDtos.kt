@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.puzzles
 
 import me.apella.chesstrainer.tactics.RatingChangeDto
+import me.apella.chesstrainer.tactics.TacticsRules
 import java.time.Instant
 import java.util.UUID
 import kotlin.math.roundToInt
@@ -83,7 +84,7 @@ fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
         rating = rating,
         sourceUrl = sourceUrl,
         license = license,
-        tacticsRating = tacticsRating?.roundToInt(),
+        tacticsRating = (tacticsRating ?: TacticsRules.seed(this.source, difficultyPrior, rating))?.roundToInt(),
     )
 
 fun PuzzleAttemptEntity.toResponse(

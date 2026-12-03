@@ -36,6 +36,23 @@ class TacticsRulesTest {
     }
 
     @Test
+    fun `one attempt moves a rating by at most the cap`() {
+        // Pure Glicko-2 takes a new player from 1500 to about 912 for missing an 899 puzzle.
+        val raw = Glicko2.update(Glicko(1500.0, 350.0, 0.06), listOf(GlickoResult(Glicko(899.0, 80.0, 0.06), 0.0)), TAU)
+        assertTrue(raw.rating < 1000, "${raw.rating}")
+        val capped = TacticsRules.rate(Glicko(1500.0, 350.0, 0.06), Glicko(899.0, 80.0, 0.06), solved = false)
+        assertEquals(1500.0 - MAX_RATING_CHANGE, capped.rating)
+        assertEquals(raw.rd, capped.rd)
+    }
+
+    @Test
+    fun `puzzles without a stored rating are seeded by source`() {
+        assertEquals(1740.8, TacticsRules.seed("own_game", 0.8, null))
+        assertEquals(1234.0, TacticsRules.seed("lichess", null, 1234))
+        assertEquals(null, TacticsRules.seed("course", null, null))
+    }
+
+    @Test
     fun `the deviation stays within its bounds`() {
         var g = Glicko(INITIAL_RATING, INITIAL_RD, INITIAL_VOLATILITY)
         repeat(300) { g = TacticsRules.rate(g, Glicko(1500.0, 50.0, 0.06), solved = it % 2 == 0) }

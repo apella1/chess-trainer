@@ -61,7 +61,9 @@ class TrainingIntegrationTest : IntegrationTestBase() {
                 SELECT count(*) FILTER (WHERE source = 'course') AS course,
                        count(*) FILTER (WHERE source = 'lichess') AS lichess,
                        count(*) FILTER (WHERE source IN ('course', 'lichess') AND (license IS NULL OR external_id IS NULL OR user_id IS NOT NULL)) AS unrecorded,
-                       count(*) FILTER (WHERE source = 'lichess' AND (source_url IS NULL OR rating IS NULL OR license <> 'CC0-1.0')) AS lichess_unrecorded
+                       count(*) FILTER (WHERE source = 'lichess' AND (source_url IS NULL OR rating IS NULL OR license <> 'CC0-1.0'
+                           OR tactics_rating IS NULL OR tactics_rating_version IS NULL)) AS lichess_unrecorded,
+                       count(*) FILTER (WHERE source = 'course' AND tactics_rating IS NOT NULL) AS course_rated
                 FROM puzzles
                 """,
             )
@@ -69,6 +71,8 @@ class TrainingIntegrationTest : IntegrationTestBase() {
         assertEquals(content.lichess.puzzles.size.toLong(), (counts["lichess"] as Number).toLong())
         assertEquals(0L, (counts["unrecorded"] as Number).toLong())
         assertEquals(0L, (counts["lichess_unrecorded"] as Number).toLong())
+        // ADR 0034 §2: Lichess puzzles are imported with their seed rating; course positions have none.
+        assertEquals(0L, (counts["course_rated"] as Number).toLong())
 
         val games =
             jdbc.queryForList(

@@ -20,6 +20,10 @@ Lichess puzzles (53 one-move, 627 longer); 108 course positions; 23 attempts.
    is a rating period with one game between the player and the puzzle.
    - Player start: 1500, deviation 350, volatility 0.06. τ = 0.5. Deviation stays within
      45–350. No inflation for idle time.
+   - One attempt moves a rating by at most 100 points (`MAX_RATING_CHANGE`). Pure Glicko-2 takes
+     a new player from 1500 to about 912 for missing an 899 puzzle (seen on the verification
+     stack); the cap keeps a single puzzle from swinging a provisional rating that far. The
+     deviation and volatility still update as Glicko-2 says.
    - The version is `glicko2-v1` (`tactics.RATING_SYSTEM_VERSION`), stored on every rating row,
      history row and seeded puzzle.
    - A rating is **provisional** while its deviation is above 110 (Lichess's threshold).
@@ -29,8 +33,9 @@ Lichess puzzles (53 one-move, 627 longer); 108 course positions; 23 attempts.
    - Own puzzles start from the difficulty prior `p` (ADR 0015): `1500 + 400·log10(p / (1 − p))`
      with `p` clamped to 0.05–0.95 and 0.5 when there is no prior. So a 1500 player is expected
      to fail as often as the prior says. Deviation 200.
-   - Existing rows are seeded by V23. Later puzzles are seeded by the API, with the same formula,
-     the first time they are rated or selected.
+   - Existing rows are seeded by V23. The startup import seeds the Lichess puzzles it adds. Own
+     puzzles made later are shown and selected with the same formula and stored the first time
+     they are rated.
    - Course positions are not tactics and get no rating.
    - A puzzle's rating moves only with rated **find-the-move** attempts.
 3. **Player ratings** are kept per account, per mode (`move`, `line`) and per motif, plus an
