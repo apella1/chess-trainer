@@ -37,11 +37,12 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /games         | Games         | 1; Lichess games marked and the linked account named (12c) |
 | /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
 | /train         | Train         | 3     |
-| /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player |
+| /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player. Since 13: **Over time** (`DiagnosisTrends`): rating and accuracy (10-game rolling mean) charts per time class, rapid first, and conversion by month |
 | /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Master games (`?tab=master`), with today's suggestion (ADR 0024) |
 | /training/courses/:courseId | Course | 10c. Steps with text, lines on a board (`LineViewer`), and practice positions; `?step=<id>`, else resumes at the first incomplete step |
 | /training/themes/:themeId | Theme practice | 10c. Supplementary Lichess puzzles (CC0), labelled with source and license; not counted in weaknesses |
-| /weaknesses    | Weaknesses    | 5     |
+| /weaknesses    | Weaknesses    | 5. Since 13: **Costing you the most** leads for the account's own player (`CostingYouMost`, ADR 0033): mistakes ranked by points lost per game, by type, phase or opening, each with its costliest moves and a practice link; clock profile with a time-pressure drill link; conversion and save rates |
+| /reports       | Weekly reports | 13. Stored weekly snapshots (ADR 0033): list, the selected report (`?id=`, else the newest; opening it marks it seen), next week's priorities linked to a theme or focused session, the week's games, ratings, practice, conversion, and top costs with their movement; **Report on the last 7 days** saves one on demand. Sidebar `g` then `e` |
 | /explorer      | Openings      | 12b. Common opening mistakes of 1000–1399 movers in the account's players' analyzed chess.com games: families and variations (gated at 10 games), common mistakes on a board (played and best move), each linked to the game at that move, "How this is made" notes (ADR 0030). Sidebar `g` then `o` |
 | /sessions      | Sessions      | 6a. `?focus=a,b`, `?game=<id>` or `?tag=<tag>` start a session directly (7). The app's home: an account not yet onboarded is sent to `/welcome` (`OnboardingGate`, 10) |
 | /welcome       | Welcome       | 10. First-login wizard (ADR 0021): fetching, first-pass analysis with estimate, the first review (9c's request flow), then the most instructive game and its puzzle. Empty states (no games, no mistakes) offer "Check again" or the games, and the landing page's static sample game. **Skip for now** or any way forward marks the account onboarded |
@@ -85,8 +86,8 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
   trapped, Esc closes it, and the page behind is inert. Any navigation closes it. The project has
   no Radix packages installed, and the native element gives the same keyboard and ARIA behavior
   without a new dependency.
-- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `l`, `r`, `w`, `o`, `p`, `h` or `,` (Sessions,
-  Games, Train, Training, Progress, Weaknesses, Openings, Players, Status, Settings; `NAV_ITEMS` in
+- **Keyboard shortcuts:** `g` then `s`, `g`, `t`, `l`, `r`, `w`, `e`, `o`, `p`, `h` or `,` (Sessions,
+  Games, Train, Training, Progress, Weaknesses, Reports, Openings, Players, Status, Settings; `NAV_ITEMS` in
   `lib/navigation.ts`). `?` lists them. Ignored while typing or with a modifier key.
 - **Move keys** (`useMoveNavigation`, every game view): ← / → previous and next move, ↑ / ↓ first
   and last. Window-wide in the game view; on the landing page only while the sample replay has
@@ -169,7 +170,7 @@ The puzzle board is the `PuzzleBoard` component, shared by `/train` and practice
 | `RedirectIfSignedIn` | Sends a signed-in browser from `/`, `/login`, `/register` to the app (tested in `RedirectIfSignedIn.test.tsx`) |
 | `EvalChart`    | Win probability per ply (Recharts), flipped to White's view for display (ADR 0004) |
 | `ReviewPanel`  | LLM review, model/prompt tag, regenerate (asks first in a `ConfirmDialog`; the earlier review is kept). Nothing is requested on load: **Get an AI review** asks, then the panel shows the request's queue position and estimate, writing, failed (Try again), or the review, and marks a finished request seen (ADR 0020; tested in `ReviewPanel.test.tsx`). On the game page it sits full width below the board: the summary, then key moments in a grid of cards (each with **Show on board**, which moves the board to that ply and scrolls it into view), then strengths beside the habit to fix |
-| `ReviewBell`   | Header notifications for requested reviews: badge of finished, unseen requests; the menu links each to its game (marking it seen), shows running ones, and can dismiss (tested in `ReviewBell.test.tsx`) |
+| `ReviewBell`   | Header notifications ("Notifications"): badge of finished, unseen review requests and unseen weekly reports (ADR 0033, polled every 5 minutes, `POLLING.WEEKLY_REPORTS`); the menu links each report to `/reports?id=` and each request to its game (marking it seen), shows running ones, and can dismiss (tested in `ReviewBell.test.tsx`) |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running (Games page) |
 | `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`) |
 | `ActivityPill` | Header indicator for the player's own work: a sync and their review requests. No engine counts or failed badge (ADR 0020; tested in `ActivityPill.test.tsx`) |

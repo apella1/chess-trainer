@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
 import { fetchWeaknesses } from "@/api/stats";
+import CostingYouMost from "@/components/CostingYouMost";
 import PlayerContext from "@/components/PlayerContext";
 import { useCurrentPlayer } from "@/hooks/usePlayer";
 import type { WeaknessEntry } from "@/types/stats";
@@ -134,6 +135,11 @@ export default function WeaknessesPage() {
       </div>
 
       <PlayerContext />
+
+      {/* Rating cost is about the account's own games (ADR 0033). */}
+      {player?.relation !== "following" && <CostingYouMost />}
+
+      <h2 className="mb-2 text-lg font-semibold">How often each mistake happens</h2>
 
       {/* Phase Filters */}
       <div className="mb-6 flex flex-wrap items-center gap-1.5 border-b pb-3">

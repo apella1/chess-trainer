@@ -4,10 +4,13 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import ProgressPage from "@/pages/ProgressPage";
 import * as progressApi from "@/api/progress";
+import * as diagnosisApi from "@/api/diagnosis";
 import type { ProgressReport, WeaknessProgress } from "@/types/progress";
 
 vi.mock("@/api/progress", () => ({ fetchProgress: vi.fn(), fetchRecommendations: vi.fn() }));
+vi.mock("@/api/diagnosis", () => ({ fetchTrends: vi.fn() }));
 const api = vi.mocked(progressApi);
+const trendsApi = vi.mocked(diagnosisApi);
 
 const gates = { minGames: 10, minMoves: 300, windowGames: 50, recentGames: 20, minPractice: 5, strugglingAccuracy: 0.6, zThreshold: 1.96 };
 const win = (games: number, moves: number, mistakes: number) => ({
@@ -34,6 +37,15 @@ describe("ProgressPage", () => {
   beforeEach(() => {
     vi.resetAllMocks();
     api.fetchProgress.mockResolvedValue(report);
+    trendsApi.fetchTrends.mockResolvedValue({
+      ratings: [
+        { playedAt: "2026-11-01T10:00:00Z", timeClass: "rapid", rating: 1150 },
+        { playedAt: "2026-11-20T10:00:00Z", timeClass: "rapid", rating: 1190 },
+        { playedAt: "2026-11-21T10:00:00Z", timeClass: "blitz", rating: 1000 },
+      ],
+      accuracy: [{ gameId: "g1", playedAt: "2026-11-20T10:00:00Z", timeClass: "rapid", avgLossPct: 3.2 }],
+      conversionByMonth: [{ month: "2026-11", winningGames: 4, converted: 3, losingGames: 2, saved: 1 }],
+    });
     api.fetchRecommendations.mockResolvedValue({
       username: "me",
       recommendations: [{
@@ -78,5 +90,12 @@ describe("ProgressPage", () => {
     api.fetchRecommendations.mockResolvedValue({ username: "me", recommendations: [] });
     renderPage();
     expect(await screen.findByText(/each one needs evidence from your games or puzzles/)).toBeInTheDocument();
+  });
+
+  it("shows rating, accuracy, and conversion over time, rapid first (ADR 0033)", async () => {
+    renderPage();
+    expect(await screen.findByText("1150 → 1190 (+40) over 2 games")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "rapid (2)" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("row", { name: /2026-11 3 of 4 1 of 2/ })).toBeInTheDocument();
   });
 });

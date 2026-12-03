@@ -1,4 +1,4 @@
-import { Activity, BookOpen, CalendarCheck, GraduationCap, LineChart, List, Settings, Target, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookOpen, CalendarCheck, FileText, GraduationCap, LineChart, List, Settings, Target, TrendingDown, Users, type LucideIcon } from "lucide-react";
 
 /** The app's main sections, in sidebar order. `key` is the second key of the "g" shortcut. */
 export interface NavItem {
@@ -15,6 +15,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/training", label: "Training", key: "l", icon: GraduationCap },
   { to: "/progress", label: "Progress", key: "r", icon: LineChart },
   { to: "/weaknesses", label: "Weaknesses", key: "w", icon: TrendingDown },
+  { to: "/reports", label: "Reports", key: "e", icon: FileText },
   { to: "/explorer", label: "Openings", key: "o", icon: BookOpen },
   { to: "/players", label: "Players", key: "p", icon: Users },
   { to: "/status", label: "Status", key: "h", icon: Activity },

@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import DiagnosisTrends from "@/components/DiagnosisTrends";
 import { useProgress, useRecommendations } from "@/hooks/useProgress";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { typeLabel } from "@/lib/mistakeTypes";
@@ -226,6 +227,8 @@ export default function ProgressPage() {
             </p>
 
             <RecommendationsSection />
+
+            <DiagnosisTrends />
 
             <section aria-labelledby="practised-title" className="mb-8">
               <h2 id="practised-title" className="mb-3 font-semibold">Since you started practising</h2>

@@ -21,4 +21,6 @@ export const POLLING = {
   COACH: 2_000,
   /** The same while the tab is hidden */
   COACH_HIDDEN: 15_000,
+  /** Weekly reports in the bell; listing them creates last week's report when due (ADR 0033) */
+  WEEKLY_REPORTS: 300_000,
 } as const;

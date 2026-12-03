@@ -13,6 +13,7 @@ import ExplorerPage from "@/pages/ExplorerPage";
 import CoursePage from "@/pages/CoursePage";
 import ThemePracticePage from "@/pages/ThemePracticePage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
+import WeeklyReportsPage from "@/pages/WeeklyReportsPage";
 import SessionsPage from "@/pages/SessionsPage";
 import WelcomePage from "@/pages/WelcomePage";
 import OnboardingGate from "@/components/OnboardingGate";
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="/training/courses/:courseId" element={<CoursePage />} />
           <Route path="/training/themes/:themeId" element={<ThemePracticePage />} />
           <Route path="/weaknesses" element={<WeaknessesPage />} />
+          <Route path="/reports" element={<WeeklyReportsPage />} />
           <Route path="/status" element={<StatusPage />} />
           <Route path="/players" element={<PlayersPage />} />
           <Route path="/settings" element={<SettingsPage />} />

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Bell, X } from "lucide-react";
+import { useWeeklyReports } from "@/hooks/useDiagnosis";
 import { useMarkRequestSeen, useReviewRequests } from "@/hooks/useReviewRequests";
+import { periodLabel } from "@/lib/diagnosis";
 import { describeRequest, isFinished, isOpen } from "@/lib/reviewRequests";
 import type { ReviewRequest } from "@/types/reviews";
 
@@ -11,12 +13,14 @@ function gameLabel(r: ReviewRequest) {
 }
 
 /**
- * In-app notifications for requested reviews (ADR 0020): the badge counts finished, unseen
- * requests; the menu lists them (and the ones still running) with a link to each game. Opening a
- * finished one, or dismissing it, marks it seen. A disclosure menu: Esc and outside clicks close it.
+ * In-app notifications: finished review requests (ADR 0020) and new weekly reports (ADR 0033).
+ * The badge counts finished, unseen requests and unseen reports; the menu lists them (and the
+ * requests still running) with a link to each. Opening a finished request, or dismissing it, marks
+ * it seen; a report is marked seen when it is opened. Esc and outside clicks close the menu.
  */
 export default function ReviewBell() {
   const requests = useReviewRequests().data ?? [];
+  const reports = (useWeeklyReports().data ?? []).filter((r) => !r.seen);
   const markSeen = useMarkRequestSeen();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -43,7 +47,8 @@ export default function ReviewBell() {
 
   const finished = requests.filter(isFinished);
   const running = requests.filter(isOpen);
-  const label = finished.length === 0 ? "Review notifications" : `Review notifications: ${finished.length} new`;
+  const unread = finished.length + reports.length;
+  const label = unread === 0 ? "Notifications" : `Notifications: ${unread} new`;
 
   return (
     <div ref={ref} className="relative">
@@ -57,17 +62,32 @@ export default function ReviewBell() {
         className="relative rounded-md p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
       >
         <Bell size={18} aria-hidden />
-        {finished.length > 0 && (
+        {unread > 0 && (
           <span
             aria-hidden
             className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] font-semibold leading-4 text-primary-foreground"
           >
-            {finished.length}
+            {unread}
           </span>
         )}
       </button>
       {open && (
         <div className="absolute right-0 z-30 mt-2 w-[min(20rem,calc(100vw-2rem))] rounded-lg border bg-background p-2 shadow-lg">
+          {reports.length > 0 && (
+            <>
+              <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Weekly report</p>
+              <ul className="mb-2 space-y-1">
+                {reports.map((r) => (
+                  <li key={r.id} className="rounded-md hover:bg-muted">
+                    <Link to={`/reports?id=${r.id}`} onClick={() => setOpen(false)} className="block px-2 py-1.5 text-sm">
+                      <span className="block font-medium">Your report is ready</span>
+                      <span className="block text-xs text-muted-foreground">{periodLabel(r.periodStart, r.periodEnd)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
           <p className="px-2 pb-1 pt-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Reviews</p>
           {requests.length === 0 ? (
             <p className="px-2 py-3 text-sm text-muted-foreground">
