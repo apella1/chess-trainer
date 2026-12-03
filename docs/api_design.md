@@ -383,6 +383,49 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   `{ gameId, ply, playedAt, player, opponent }`. Rules for each kind: ADR 0026 §6
   (`followed_position`: one move per game, from followed players' 500 most recent analyzed games).
 
+### Diagnosis and weekly reports (ADR 0033)
+
+| Method | Path | Params | Response |
+|---|---|---|---|
+| GET | `/api/diagnosis` | none | `DiagnosisDto` of the signed-in account's own player |
+| GET | `/api/diagnosis/trends` | none | `TrendsDto` |
+| GET | `/api/reports/weekly` | none | `WeeklyReportSummaryDto[]`, newest period first. Creates the last completed week's report first when it is due and the player has analyzed games before that week ended |
+| GET | `/api/reports/weekly/{id}` | none | `WeeklyReportDto`, or 404 for another account's report |
+| POST | `/api/reports/weekly` | none | `201` `WeeklyReportDto` of the last 7 days (`kind = on_demand`); earlier reports are kept |
+| POST | `/api/reports/weekly/{id}/seen` | none | `204`; 404 for another account's report |
+
+- `DiagnosisDto` is `{ username, scope, games, classifierVersion, modelVersion, byType[],
+  byPhase[], byOpening[], clock, conversion }`.
+  - `scope` is `serious` (the last 50 analyzed `rapid`/`daily` games) or `all` (fewer than 10
+    serious games: the last 50 of any time class). Only the newest classifier version counts.
+  - Each group is `{ key, mistakes, games, pointsLost, pointsPerGame, resultTurningGames,
+    evidence[] }`, ranked by `pointsLost`. `byType` puts `other` last.
+  - Points are expected points: win-percentage loss / 100 of the player's own moves.
+  - Evidence is the 3 costliest moves (one per game): `{ gameId, ply, playedAt, opponent,
+    pointsLost }`.
+- `clock` is `{ games, excludedGames, moves, medianSecondsPerMove { opening, middlegame, endgame },
+  timeTroubleMovesPct, timeTroublePointsPerGame, lossesOnTime, lossesInTimeTrouble, losses }`.
+  Games without a parsable time control or clocks are excluded and counted.
+- `conversion` is `{ winningGames, converted, conversionPct, losingGames, saved, savePct }`:
+  - winning: an own move left the player at 75% or more, and converted means the game was won;
+  - losing: an own move left the player at 25% or less, and saved means the game was not lost.
+- `TrendsDto` is `{ ratings[], accuracy[], conversionByMonth[] }`:
+  - `ratings`: every rated game, `{ playedAt, timeClass, rating }`;
+  - `accuracy`: the last 300 analyzed games, oldest first, `{ gameId, playedAt, timeClass,
+    avgLossPct }`;
+  - `conversionByMonth`: `{ month, winningGames, converted, losingGames, saved }`, in the same
+    scope rule.
+- `WeeklyReportSummaryDto` is `{ id, kind, periodStart, periodEnd, createdAt, seen, games,
+  topCost }`.
+- `WeeklyReportDto` is `{ id, kind, periodStart, periodEnd, createdAt, seen, modelVersion,
+  classifierVersion, report }`.
+  - `report` is the stored payload `{ scope, windowGames, gamesByTimeClass, ratings[], topCosts[],
+    practice { attempts, solved }, conversion, timeTroubleMovesPct, priorities[] }`.
+  - `topCosts[]` is `{ key, pointsPerGame, resultTurningGames, previousPointsPerGame, movement }`.
+    `movement` is `new`, `worse`, `better` or `same`, against the account's previous report.
+  - `priorities[]` is `{ type, pointsPerGame, themeId, themeTitle }`, the 3 costliest types
+    excluding `other`.
+
 ### Practice sessions
 
 | Method | Path | Params / body | Response |
@@ -445,6 +488,7 @@ onboarding/ welcome wizard progress and completion (ADR 0021)
 explorer/  the rating-band opening explorer (ADR 0030)
 export/    the account's data export as a streamed zip (ADR 0027)
 progress/  progress report, priority types, and recommendations, derived from games and attempts (ADR 0026)
+diagnosis/ rating-cost diagnosis, clock profile, conversion, trends, and weekly report snapshots (ADR 0033)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```
