@@ -148,7 +148,7 @@ describe("WelcomePage (ADR 0021)", () => {
     renderAt("/welcome");
 
     fireEvent.click(await screen.findByRole("button", { name: "Skip for now" }));
-    expect(await screen.findByTestId("where")).toHaveTextContent("/sessions");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/plan");
     expect(api.completeOnboarding).toHaveBeenCalledTimes(1);
   });
 

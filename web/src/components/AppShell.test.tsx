@@ -141,7 +141,7 @@ describe("AppShell", () => {
   it("the logo stays inside the app", () => {
     renderShell("/train");
     for (const logo of screen.getAllByRole("link", { name: /Chess Trainer/ })) {
-      expect(logo).toHaveAttribute("href", "/sessions");
+      expect(logo).toHaveAttribute("href", "/plan");
     }
   });
 

@@ -165,7 +165,7 @@ export default function WelcomePage() {
   };
 
   const skip = (
-    <Button variant="ghost" size="sm" onClick={() => go("/sessions")} disabled={complete.isPending}>
+    <Button variant="ghost" size="sm" onClick={() => go("/plan")} disabled={complete.isPending}>
       Skip for now
     </Button>
   );

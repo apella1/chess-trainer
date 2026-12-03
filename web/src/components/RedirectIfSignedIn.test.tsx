@@ -49,7 +49,7 @@ describe("RedirectIfSignedIn (S7, item 1.1)", () => {
     auth.fetchMe.mockResolvedValue({ onboarded: true, email: "a@b.c", displayName: "A", players: [] });
     renderAt(path);
     expect(await screen.findByText("the app")).toBeInTheDocument();
-    expect(screen.getByTestId("where")).toHaveTextContent("/sessions");
+    expect(screen.getByTestId("where")).toHaveTextContent("/plan");
   });
 
   it("honours ?next= on the sign-in page", async () => {

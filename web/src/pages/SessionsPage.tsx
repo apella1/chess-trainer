@@ -10,6 +10,7 @@ import {
 import { fetchWeaknesses } from "@/api/stats";
 import SessionRunner from "@/components/SessionRunner";
 import TrainingTodayCard from "@/components/TrainingTodayCard";
+import PlanProgressBanner from "@/components/PlanProgressBanner";
 import PlayerContext from "@/components/PlayerContext";
 import { usePlayer } from "@/hooks/usePlayer";
 import { runFromParams, type Run } from "@/lib/sessionRuns";
@@ -261,6 +262,7 @@ export default function SessionsPage() {
       )}
 
       {/* Beyond your own games: the training ground's suggestion (ADR 0024) */}
+      {username && <PlanProgressBanner className="mb-4" />}
       {username && <TrainingTodayCard className="mb-6" />}
 
       {/* Timed drills */}

@@ -8,7 +8,7 @@ describe("safeNext", () => {
 
   it("refuses other origins and auth pages", () => {
     for (const bad of [null, "", "https://evil.example", "//evil.example", "/\\evil.example", "/login", "/register?next=/x"]) {
-      expect(safeNext(bad)).toBe("/sessions");
+      expect(safeNext(bad)).toBe("/plan");
     }
   });
 });

@@ -67,7 +67,7 @@ describe("sign-in and registration", () => {
     fireEvent.change(screen.getByLabelText("Your chess.com username"), { target: { value: "Alice_1" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct horse battery" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByTestId("where")).toHaveTextContent("/sessions");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/plan");
     expect(auth.register.mock.calls[0][0]).toMatchObject({ chesscomUsername: "Alice_1", password: "correct horse battery" });
     expect(sync.startSync).toHaveBeenCalledWith("alice_1");
     await waitFor(() => expect(sessionStorage.getItem("chess-trainer-active-sync")).toBe("s9"));
@@ -84,6 +84,6 @@ describe("sign-in and registration", () => {
     fireEvent.change(screen.getByLabelText("Your chess.com username"), { target: { value: "Alice_1" } });
     fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct horse battery" } });
     fireEvent.click(screen.getByRole("button", { name: "Create account" }));
-    expect(await screen.findByTestId("where")).toHaveTextContent("/sessions");
+    expect(await screen.findByTestId("where")).toHaveTextContent("/plan");
   });
 });

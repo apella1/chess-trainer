@@ -15,6 +15,7 @@ import ThemePracticePage from "@/pages/ThemePracticePage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
 import WeeklyReportsPage from "@/pages/WeeklyReportsPage";
 import SessionsPage from "@/pages/SessionsPage";
+import PlanPage from "@/pages/PlanPage";
 import WelcomePage from "@/pages/WelcomePage";
 import OnboardingGate from "@/components/OnboardingGate";
 import SettingsPage from "@/pages/SettingsPage";
@@ -35,6 +36,7 @@ export default function App() {
         <Route path="/register" element={<RedirectIfSignedIn><PublicLayout><RegisterPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route element={<RequireAuth><AppShell /></RequireAuth>}>
           <Route path="/welcome" element={<WelcomePage />} />
+          <Route path="/plan" element={<OnboardingGate><PlanPage /></OnboardingGate>} />
           <Route path="/sessions" element={<OnboardingGate><SessionsPage /></OnboardingGate>} />
           <Route path="/games" element={<GamesPage />} />
           <Route path="/games/:id" element={<GameDetailPage />} />

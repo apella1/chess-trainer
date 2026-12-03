@@ -3,8 +3,8 @@ import { useStored, writeStored } from "@/lib/clientStore";
 
 /** Where to go after signing in: only same-app paths, never another origin (open redirect). */
 export function safeNext(next: string | null): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/sessions";
-  if (next.startsWith("/login") || next.startsWith("/register")) return "/sessions";
+  if (!next || !next.startsWith("/") || next.startsWith("//") || next.startsWith("/\\")) return "/plan";
+  if (next.startsWith("/login") || next.startsWith("/register")) return "/plan";
   return next;
 }
 

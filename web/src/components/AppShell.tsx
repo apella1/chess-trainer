@@ -82,7 +82,7 @@ function NavList({ collapsed = false, due, onNavigate }: {
 
 function Brand({ collapsed = false }: { collapsed?: boolean }) {
   return (
-    <Link to="/sessions" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
+    <Link to="/plan" className="flex items-center gap-2 text-base font-semibold transition hover:opacity-80" title={APP.name}>
       <span aria-hidden className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-sidebar-primary text-lg text-sidebar-primary-foreground shadow">{APP.icon}</span>
       {!collapsed && <span>{APP.name}</span>}
     </Link>
