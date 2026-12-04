@@ -60,7 +60,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V25 | `V25__self_reviews_and_player_drills.sql` | `self_reviews`; `puzzles.origin`, `source_game_id`, `source_ply`, `source_run_id`; index `puzzles (user_id, fen)` for own puzzles (ADR 0036) |
 
-Next migration: **V26**. Name it `V{n}__snake_case_description.sql`.
+| V26 | `V26__endgame_playouts.sql` | `endgame_attempts`, `endgame_schedule` (ADR 0037) |
+
+Next migration: **V27**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -380,6 +382,53 @@ stored as computed at submit, so a later re-analysis or `TURNING_POINTS_VERSION`
 
 Indexes: unique `(account_id, game_id, run_id)` (one attempt per run), `(account_id, created_at
 DESC)`, `(game_id)`.
+
+### endgame_attempts (V26)
+One play-out of an endgame position against the engine (ADR 0037). Library positions live in
+`content/endgames.json` and game positions are derived from analyzed games, so neither has a table:
+`position_key` names them (`lib:<lesson>:<position>` or `game:<gameId>:<ply>`). Rows are never
+deleted; restarting a position sets the open attempt to `abandoned`.
+
+| Column       | Type        | Notes |
+|--------------|-------------|-------|
+| id           | uuid PK     | |
+| account_id   | uuid        | NOT NULL → `accounts.id`, cascade (tenant key) |
+| user_id      | uuid        | NOT NULL → `users.id`, cascade. The account's own player |
+| position_key | text        | NOT NULL |
+| source       | text        | NOT NULL. `library` or `game`. CHECK |
+| game_id      | uuid        | → `games.id`, `ON DELETE SET NULL`. Game positions only |
+| ply          | integer     | ≥ 1. The decisive own move of a game position |
+| start_fen    | text        | NOT NULL. The player is to move |
+| goal         | text        | NOT NULL. `mate`, `promote`, `win` or `draw`. CHECK |
+| move_limit   | integer     | NOT NULL, ≥ 1. The player's moves |
+| moves        | jsonb       | NOT NULL, default `[]`. `[{ uci, san, by, fen, playerWinPct }]`, both sides |
+| status       | text        | NOT NULL, default `playing`. `playing`, `success`, `failed`, `abandoned`. CHECK |
+| end_reason   | text        | `goal`, `impossible`, `move_limit`, `draw_rule`, `mated`, `resigned`, `restarted`. CHECK |
+| engine       | text        | The engine service's engine name, from the first reply |
+| depth        | integer     | Its search depth |
+| created_at   | timestamptz | NOT NULL, default `now()` |
+| finished_at  | timestamptz | Set when the attempt ends |
+
+Indexes: unique `(account_id, position_key) WHERE status = 'playing'` (one open attempt),
+`(account_id, finished_at DESC)`.
+
+### endgame_schedule (V26)
+The spaced repetition of endgame positions, one row per account and position (ADR 0037 §5). It uses
+the practice Leitner intervals: a success moves up a box, a failure returns to box 1, due now.
+Abandoned attempts do not count.
+
+| Column       | Type        | Notes |
+|--------------|-------------|-------|
+| account_id   | uuid        | PK part, NOT NULL → `accounts.id`, cascade |
+| position_key | text        | PK part |
+| box          | integer     | NOT NULL, default 1, 1–5 |
+| due_at       | timestamptz | NOT NULL, default `now()` |
+| last_result  | text        | `success` or `failed`. CHECK |
+| attempts     | integer     | NOT NULL, default 0, ≥ 0. Finished attempts |
+| successes    | integer     | NOT NULL, default 0, ≤ `attempts` |
+| updated_at   | timestamptz | NOT NULL, default `now()` |
+
+Index: `(account_id, due_at)`.
 
 ### tactics_ratings (V23)
 
