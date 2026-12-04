@@ -43,9 +43,10 @@ export const MASTERY_LABEL: Record<Mastery, { label: string; className: string }
   mastered: { label: "Mastered", className: "bg-green-100 text-green-800 dark:bg-green-950 dark:text-green-300" },
 };
 
-export type TrainingTab = "openings" | "themes" | "master";
+export type TrainingTab = "openings" | "themes" | "endgames" | "master";
 export const TRAINING_TABS: { id: TrainingTab; label: string }[] = [
   { id: "openings", label: "Openings" },
   { id: "themes", label: "Themes" },
+  { id: "endgames", label: "Endgames" },
   { id: "master", label: "Master games" },
 ];

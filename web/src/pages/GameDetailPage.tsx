@@ -20,6 +20,7 @@ import { useMoveNavigation } from "@/hooks/useMoveNavigation";
 import { useRequestReview } from "@/hooks/useReviewRequests";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import DrillButton from "@/components/DrillButton";
+import { CONVERSION_WIN_PCT, gamePositionKey, playLink } from "@/lib/endgames";
 import TurningPointsList from "@/components/TurningPointsList";
 import SelfReviewPanel from "@/components/SelfReviewPanel";
 import SelfReviewReveal from "@/components/SelfReviewReveal";
@@ -215,6 +216,10 @@ export default function GameDetailPage() {
   const attempt = selfState?.attempt && !selfState.attempt.stale ? selfState.attempt : null;
   // While reviewing yourself, everything the engine says stays hidden until you submit.
   const hideEngine = selfMode && ownGame && !attempt;
+  /** The own move that lost or drew the game, when there is one: a Convert it / Save it position. */
+  const decisive = game.result !== "win"
+    ? game.turningPoints?.points.find((p) => p.ownMove && p.kinds.includes("decisive"))
+    : undefined;
   const showGuide = hasAnalysis && !hideEngine && (!guideSeen || guideOpen);
   const proposing = hideEngine && proposingFor === currentMove && currentMove > 0;
   const proposedArrow = hideEngine && currentMove > 0 && fenBefore
@@ -356,6 +361,21 @@ export default function GameDetailPage() {
             className={cn(buttonVariants({ variant: attempt ? "secondary" : "primary", size: "md" }), "ml-auto")}>
             {attempt ? "See your review" : "Review it yourself"}
           </button>
+        </div>
+      )}
+
+      {/* Bridge: the move that lost or drew it → play the position out again (ADR 0037 §3) */}
+      {hasAnalysis && ownGame && !hideEngine && decisive && id && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          <span>
+            {decisive.playerWinPctBefore >= CONVERSION_WIN_PCT
+              ? `You were winning before ${decisive.san}. Can you convert it now?`
+              : `${decisive.san} lost a playable position. Can you hold it now?`}
+          </span>
+          <Link to={playLink(gamePositionKey(id, decisive.ply))}
+            className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
+            {decisive.playerWinPctBefore >= CONVERSION_WIN_PCT ? "Convert it" : "Save it"} →
+          </Link>
         </div>
       )}
 

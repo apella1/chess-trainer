@@ -11,6 +11,8 @@ import TrainingPage from "@/pages/TrainingPage";
 import ProgressPage from "@/pages/ProgressPage";
 import ExplorerPage from "@/pages/ExplorerPage";
 import CoursePage from "@/pages/CoursePage";
+import EndgameLessonPage from "@/pages/EndgameLessonPage";
+import EndgamePlayPage from "@/pages/EndgamePlayPage";
 import ThemePracticePage from "@/pages/ThemePracticePage";
 import WeaknessesPage from "@/pages/WeaknessesPage";
 import WeeklyReportsPage from "@/pages/WeeklyReportsPage";
@@ -46,6 +48,8 @@ export default function App() {
           <Route path="/explorer" element={<ExplorerPage />} />
           <Route path="/training/courses/:courseId" element={<CoursePage />} />
           <Route path="/training/themes/:themeId" element={<ThemePracticePage />} />
+          <Route path="/training/endgames/play" element={<EndgamePlayPage />} />
+          <Route path="/training/endgames/:lessonId" element={<EndgameLessonPage />} />
           <Route path="/weaknesses" element={<WeaknessesPage />} />
           <Route path="/reports" element={<WeeklyReportsPage />} />
           <Route path="/status" element={<StatusPage />} />

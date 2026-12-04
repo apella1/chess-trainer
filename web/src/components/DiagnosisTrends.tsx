@@ -108,6 +108,10 @@ function Charts({ trends }: { trends: Trends }) {
               ))}
             </tbody>
           </table>
+          <p className="border-t px-3 py-2 text-xs text-muted-foreground">
+            Practise the positions you did not convert or save:{" "}
+            <Link to="/training?tab=endgames" className="underline underline-offset-2">play them out against the engine →</Link>
+          </p>
         </div>
       )}
     </>

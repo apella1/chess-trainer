@@ -384,5 +384,23 @@ describe("GameDetailPage review that trains (Phase 16)", () => {
     await screen.findByRole("region", { name: "Turning points" });
     expect(screen.queryByRole("button", { name: "Review it yourself" })).toBeNull();
     expect(screen.queryByRole("button", { name: "🎯 Drill this" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /Save it|Convert it/ })).toBeNull();
+  });
+
+  it("links the move that lost the game to a Save it play-out (Phase 17)", async () => {
+    sr.fetchSelfReview.mockResolvedValue({ canReview: true, reason: null, attempt: null });
+    renderAt("/games/g1");
+    expect(await screen.findByText("Nf3 lost a playable position. Can you hold it now?")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Save it →" })).toHaveAttribute("href", "/training/endgames/play?key=game%3Ag1%3A3");
+  });
+
+  it("calls a thrown-away win Convert it (Phase 17)", async () => {
+    sr.fetchSelfReview.mockResolvedValue({ canReview: true, reason: null, attempt: null });
+    api.fetchGame.mockResolvedValue({
+      ...withPoints(), result: "draw",
+      turningPoints: { runId: "r1", version: "1", points: [{ ...turningPoint, playerWinPctBefore: 85 }] },
+    } as GameDetail);
+    renderAt("/games/g1");
+    expect(await screen.findByRole("link", { name: "Convert it →" })).toBeInTheDocument();
   });
 });

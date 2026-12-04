@@ -1,6 +1,7 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useCourses, useMasterGames, useThemes } from "@/hooks/useTraining";
 import TrainingTodayCard from "@/components/TrainingTodayCard";
+import EndgamesTab from "@/components/EndgamesTab";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { LEVEL_LABEL, MASTERY_LABEL, TRAINING_TABS, type TrainingTab } from "@/lib/training";
 import { cn } from "@/lib/utils";
@@ -128,7 +129,7 @@ function MasterGames() {
   );
 }
 
-/** The training ground (Phase 10c, ADR 0024): openings, themes, and master games. */
+/** The training ground (Phase 10c, ADR 0024): openings, themes, endgames (ADR 0037), and master games. */
 export default function TrainingPage() {
   const [params, setParams] = useSearchParams();
   const tab: TrainingTab = TRAINING_TABS.some((t) => t.id === params.get("tab")) ? (params.get("tab") as TrainingTab) : "openings";
@@ -137,7 +138,7 @@ export default function TrainingPage() {
     <div className="mx-auto max-w-4xl px-4 py-8">
       <div className="mb-6">
         <h1 className="text-2xl font-bold">Training</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Study beyond your own games: opening courses, themes by level, and master games</p>
+        <p className="mt-1 text-sm text-muted-foreground">Study beyond your own games: opening courses, themes by level, endgames, and master games</p>
       </div>
 
       <TrainingTodayCard className="mb-6" />
@@ -164,6 +165,7 @@ export default function TrainingPage() {
       <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`}>
         {tab === "openings" && <Openings />}
         {tab === "themes" && <Themes />}
+        {tab === "endgames" && <EndgamesTab />}
         {tab === "master" && <MasterGames />}
       </div>
     </div>
