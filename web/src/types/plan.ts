@@ -9,7 +9,7 @@ export interface AreaWeight {
 export interface PlanItem {
   key: string;
   area: string;
-  kind: "reviews" | "tactics" | "theme" | "course" | "clock" | string;
+  kind: "reviews" | "tactics" | "theme" | "course" | "clock" | "game_review" | "playout" | "repertoire" | string;
   title: string;
   reason: string;
   minutes: number;

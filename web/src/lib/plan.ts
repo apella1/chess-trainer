@@ -9,6 +9,15 @@ export const AREA_LABEL: Record<string, string> = {
   game_review: "Game review",
 };
 
+/** What an item's done/target counts, by kind (puzzles unless listed). */
+const ITEM_UNIT: Record<string, string> = {
+  course: "positions",
+  game_review: "game reviewed yourself",
+  playout: "endgames played out",
+  repertoire: "repertoire positions drilled",
+};
+export const itemUnit = (kind: string) => ITEM_UNIT[kind] ?? "puzzles";
+
 export const TIME_CLASS_CHOICES = ["rapid", "blitz", "bullet", "daily"] as const;
 
 const signedNumber = (n: number) => `${n >= 0 ? "+" : ""}${Math.round(n)}`;

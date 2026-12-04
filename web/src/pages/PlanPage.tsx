@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { CheckCircle2, Circle } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useClearGoal, useGoal, useMarkClosureSeen, usePlan, useSetDailyMinutes, useSetGoal } from "@/hooks/usePlan";
-import { AREA_LABEL, FORECAST_LABEL, TIME_CLASS_CHOICES, forecastText, skillTarget, skillValue, tomorrow } from "@/lib/plan";
+import { AREA_LABEL, FORECAST_LABEL, TIME_CLASS_CHOICES, forecastText, itemUnit, skillTarget, skillValue, tomorrow } from "@/lib/plan";
 import { typeLabel } from "@/lib/mistakeTypes";
 import { cn } from "@/lib/utils";
 import type { Closure, Goal, Plan } from "@/types/plan";
@@ -87,7 +87,7 @@ function TodayPlan({ plan }: { plan: Plan }) {
                 {AREA_LABEL[item.area] ?? item.area} · {item.minutes} min · {item.reason}
               </p>
               <p className="text-xs text-muted-foreground">
-                {Math.min(item.done, item.target)} of {item.target} {item.kind === "course" ? "positions" : item.kind === "game_review" ? "game reviewed yourself" : "puzzles"}
+                {Math.min(item.done, item.target)} of {item.target} {itemUnit(item.kind)}
               </p>
             </div>
             <Link to={item.link} className={buttonVariants({ variant: item.complete ? "secondary" : "primary", size: "sm" })}>

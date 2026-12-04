@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { forecastText, skillTarget, skillValue, tomorrow } from "@/lib/plan";
+import { forecastText, itemUnit, skillTarget, skillValue, tomorrow } from "@/lib/plan";
 import type { Forecast } from "@/types/plan";
 
 const base: Forecast = {
@@ -31,4 +31,13 @@ describe("skills", () => {
 
 it("tomorrow is the next UTC day", () => {
   expect(tomorrow(new Date("2026-12-31T23:30:00Z"))).toBe("2027-01-01");
+});
+
+describe("itemUnit", () => {
+  it("names what each plan item counts", () => {
+    expect(itemUnit("repertoire")).toBe("repertoire positions drilled");
+    expect(itemUnit("playout")).toBe("endgames played out");
+    expect(itemUnit("course")).toBe("positions");
+    expect(itemUnit("tactics")).toBe("puzzles");
+  });
 });
