@@ -1,0 +1,227 @@
+{
+  "version": 1,
+  "license": "GPL-3.0-or-later",
+  "note": "Written for this project (ADR 0037). Every position is checked by the worker's tests with python-chess and Stockfish: legal, the player to move, the goal confirmed by the engine, and the key move keeping it.",
+  "lessons": [
+    {
+      "id": "opposition",
+      "title": "King and pawn against king: the opposition",
+      "summary": "Whether one pawn wins often depends only on where the two kings stand.",
+      "paragraphs": [
+        "The kings stand in opposition when they face each other with one square between them. The side that does not have to move holds the opposition: the other king must step aside and let it through.",
+        "With a king and a pawn against a lone king, the attacker wins by getting the king in front of the pawn and taking the opposition. When the attacking king reaches the sixth rank in front of its pawn (except a rook's pawn), the win no longer depends on whose move it is.",
+        "The defender draws by staying in front of the pawn and answering the attacking king's moves so that it, not the attacker, keeps the opposition."
+      ],
+      "positions": [
+        {
+          "id": "win",
+          "title": "Win with the king in front",
+          "prompt": "White to play and win. Your king is on the sixth rank in front of the pawn: step to the side, then escort the pawn home. Promote and keep the win.",
+          "fen": "4k3/8/4K3/4P3/8/8/8/8 w - - 0 1",
+          "goal": "promote",
+          "moveLimit": 25,
+          "keyMove": "e6d6",
+          "keyMoveSan": "Kd6"
+        },
+        {
+          "id": "hold",
+          "title": "Hold with the opposition",
+          "prompt": "Black to play and draw. Take the opposition against White's king and keep it as the pawn advances.",
+          "fen": "8/8/4k3/8/4PK2/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "moveLimit": 25,
+          "keyMove": "e6f6",
+          "keyMoveSan": "Kf6"
+        }
+      ]
+    },
+    {
+      "id": "square",
+      "title": "The square of the pawn",
+      "summary": "Can the king catch a passed pawn on its own? Draw the square and see.",
+      "paragraphs": [
+        "Draw a square with one side from the pawn to its promotion square. If the defending king can step into that square, it catches the pawn. If it cannot, the pawn queens.",
+        "When the pawn is still on its starting rank, count from the square in front of it, because its first move can be two squares."
+      ],
+      "positions": [
+        {
+          "id": "run",
+          "title": "Outside the square: run",
+          "prompt": "White to play and win. Black's king is outside the square of the a-pawn. Push and promote.",
+          "fen": "8/8/8/P3k3/8/8/8/7K w - - 0 1",
+          "goal": "promote",
+          "moveLimit": 10,
+          "keyMove": "a5a6",
+          "keyMoveSan": "a6"
+        },
+        {
+          "id": "catch",
+          "title": "Inside the square: catch it",
+          "prompt": "Black to play and draw. Step into the square of the a-pawn and win it or stop it.",
+          "fen": "8/8/8/8/P3k3/8/8/7K b - - 0 1",
+          "goal": "draw",
+          "moveLimit": 15,
+          "keyMove": "e4d5",
+          "keyMoveSan": "Kd5"
+        }
+      ]
+    },
+    {
+      "id": "lucena",
+      "title": "Lucena: building a bridge",
+      "summary": "The winning method with a rook and a pawn on the seventh rank.",
+      "paragraphs": [
+        "In the Lucena position the attacker's king stands on the promotion square in front of its pawn, the defending king is cut off by at least one file, and the defending rook gives checks from behind.",
+        "First drive the defending king one more file away with a check. Then bring your rook to the fourth rank, the bridge, so that when your king steps out, the rook can block the checks and the pawn promotes."
+      ],
+      "positions": [
+        {
+          "id": "bridge",
+          "title": "Win the Lucena position",
+          "prompt": "White to play and win. Push Black's king away with a check, build the bridge, and promote while keeping the win.",
+          "fen": "1K6/1P1k4/8/8/8/8/r7/2R5 w - - 0 1",
+          "goal": "promote",
+          "moveLimit": 25,
+          "keyMove": "c1d1",
+          "keyMoveSan": "Rd1+"
+        }
+      ]
+    },
+    {
+      "id": "philidor",
+      "title": "Philidor: the third-rank defence",
+      "summary": "How to draw a rook ending a pawn down.",
+      "paragraphs": [
+        "With the defending king in front of the pawn, keep your rook on your third rank (the sixth for White's pawn). The attacking king cannot advance to the sixth without stepping in front of its own pawn.",
+        "When the pawn advances to the sixth rank, the king loses its shelter from behind: swing your rook to the back rank and check the king from behind until it gives up."
+      ],
+      "positions": [
+        {
+          "id": "third-rank",
+          "title": "Hold with the rook on the sixth",
+          "prompt": "Black to play and draw. Keep your rook on the sixth rank, and check from behind once the pawn advances.",
+          "fen": "4k3/R7/7r/3KP3/8/8/8/8 b - - 0 1",
+          "goal": "draw",
+          "moveLimit": 30,
+          "keyMove": "h6b6",
+          "keyMoveSan": "Rb6"
+        }
+      ]
+    },
+    {
+      "id": "rook-pawn",
+      "title": "Rook against pawn",
+      "summary": "A rook beats a pawn only if your king arrives in time.",
+      "paragraphs": [
+        "A rook alone cannot always stop a pawn supported by its king. Bring your own king towards the pawn at once, and use the rook to cut off the defending king or to stand behind the pawn.",
+        "Every tempo counts: count the moves your king needs against the moves the pawn needs."
+      ],
+      "positions": [
+        {
+          "id": "king-comes",
+          "title": "Bring the king",
+          "prompt": "White to play and win. Bring your king towards the pawn and win it, then mate with the rook.",
+          "fen": "8/8/8/8/4k3/4p3/8/K5R1 w - - 0 1",
+          "goal": "win",
+          "moveLimit": 30,
+          "keyMove": "a1b2",
+          "keyMoveSan": "Kb2"
+        }
+      ]
+    },
+    {
+      "id": "queen-pawn",
+      "title": "Queen against pawn on the seventh",
+      "summary": "Check, force the king in front of its pawn, and bring your king closer.",
+      "paragraphs": [
+        "Against a centre or knight's pawn on the seventh rank, the queen wins: with checks and pins, force the defending king onto the promotion square in front of its pawn. That gains a tempo for your king to approach. Repeat until your king helps win the pawn.",
+        "Rook's and bishop's pawns are different, because the defender can sometimes hide in stalemate. This position has a centre pawn."
+      ],
+      "positions": [
+        {
+          "id": "approach",
+          "title": "Win the pawn, then mate",
+          "prompt": "White to play and win. Use checks to force Black's king in front of the pawn, approach with your king, win the pawn, and mate.",
+          "fen": "8/8/8/1K6/8/8/3pk3/7Q w - - 0 1",
+          "goal": "mate",
+          "moveLimit": 35,
+          "keyMove": "h1e4",
+          "keyMoveSan": "Qe4+"
+        }
+      ]
+    },
+    {
+      "id": "minor-pieces",
+      "title": "Bishop and knight basics",
+      "summary": "When a minor piece cannot win, and when it can stop a pawn.",
+      "paragraphs": [
+        "A bishop and a rook's pawn cannot win if the bishop does not control the promotion square and the defending king reaches that corner. The wrong bishop: the defender just walks between the corner squares.",
+        "A knight against a rook's pawn is awkward, but your king in front of the pawn makes the draw simple."
+      ],
+      "positions": [
+        {
+          "id": "wrong-bishop",
+          "title": "The wrong bishop",
+          "prompt": "Black to play and draw. White's bishop does not control h8: stay in the corner.",
+          "fen": "7k/8/5K1P/8/8/8/4B3/8 b - - 0 1",
+          "goal": "draw",
+          "moveLimit": 25,
+          "keyMove": "h8g8",
+          "keyMoveSan": "Kg8"
+        },
+        {
+          "id": "knight-blockade",
+          "title": "King in front, knight beside",
+          "prompt": "White to play and draw. Put your king in front of the a-pawn and keep the knight safe.",
+          "fen": "8/8/8/8/1k6/8/p7/2K1N3 w - - 0 1",
+          "goal": "draw",
+          "moveLimit": 25,
+          "keyMove": "c1b2",
+          "keyMoveSan": "Kb2"
+        }
+      ]
+    },
+    {
+      "id": "mate-queen",
+      "title": "Mating with the queen",
+      "summary": "Box the king in with the queen, then bring your own king.",
+      "paragraphs": [
+        "Use the queen to shrink the box the enemy king can move in, a knight's move away from it, until the king is on the edge. Then bring your king up and mate.",
+        "Watch for stalemate: when the king is on the edge with few squares, make sure it always has a move until you give mate."
+      ],
+      "positions": [
+        {
+          "id": "box",
+          "title": "Mate with king and queen",
+          "prompt": "White to play and mate. Bring your king up and drive Black's king to the edge.",
+          "fen": "8/8/8/4k3/8/8/8/3QK3 w - - 0 1",
+          "goal": "mate",
+          "moveLimit": 25,
+          "keyMove": "e1d2",
+          "keyMoveSan": "Kd2"
+        }
+      ]
+    },
+    {
+      "id": "mate-rook",
+      "title": "Mating with the rook",
+      "summary": "Cut the king off rank by rank, using your king to take the opposition.",
+      "paragraphs": [
+        "The rook cuts the enemy king off along a rank or file. Your king takes the opposition, and the rook then checks the enemy king back one more line. When the kings are not in opposition, make a waiting move with the rook.",
+        "Keep the rook far from the enemy king so it cannot be attacked."
+      ],
+      "positions": [
+        {
+          "id": "cut-off",
+          "title": "Mate with king and rook",
+          "prompt": "White to play and mate. Cut Black's king off with the rook and push it to the edge.",
+          "fen": "8/8/8/4k3/8/8/8/R3K3 w - - 0 1",
+          "goal": "mate",
+          "moveLimit": 35,
+          "keyMove": "a1d1",
+          "keyMoveSan": "Rd1"
+        }
+      ]
+    }
+  ]
+}
