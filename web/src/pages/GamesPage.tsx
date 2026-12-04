@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { fetchGames } from "@/api/games";
 import { startSync, fetchSyncProgress } from "@/api/sync";
 import { POLLING } from "@/lib/polling";
@@ -9,6 +9,9 @@ import { useCurrentPlayer } from "@/hooks/usePlayer";
 import { setActiveSyncId } from "@/lib/activeSync";
 import JobProgress from "@/components/JobProgress";
 import Pagination from "@/components/Pagination";
+import ReviewQueue from "@/components/ReviewQueue";
+import { usePlan } from "@/hooks/usePlan";
+import { cn } from "@/lib/utils";
 import type { GameSummary, PagedGames } from "@/types/games";
 import type { SyncProgress } from "@/types/sync";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -91,6 +94,11 @@ export default function GamesPage() {
   const [syncId, setSyncId] = useState<string | null>(null);
   const [filters, setFilters] = useState({ result: "", color: "", timeClass: "" });
   const [page, setPage] = useState(0);
+  // To review (ADR 0036) is your own player's queue; followed players only have All games.
+  const [params, setParams] = useSearchParams();
+  const own = player?.relation === "self";
+  const tab = own && params.get("tab") === "review" ? "review" : "all";
+  const toReview = usePlan().data?.reviewQueue;
 
   const gamesQuery = useQuery({
     queryKey: ["games", username, filters, page],
@@ -179,6 +187,30 @@ export default function GamesPage() {
         </div>
       )}
 
+      {own && (
+        <div role="tablist" aria-label="Game lists" className="mb-4 flex gap-1 border-b">
+          {[{ id: "all", label: "All games" }, { id: "review", label: toReview ? `To review (${toReview})` : "To review" }].map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`panel-${t.id}`}
+              onClick={() => setParams(t.id === "all" ? {} : { tab: t.id }, { replace: true })}
+              className={cn(
+                "-mb-px border-b-2 px-3 py-2 text-sm font-medium transition",
+                tab === t.id ? "border-primary text-foreground" : "border-transparent text-muted-foreground hover:text-foreground",
+              )}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {tab === "review" ? (
+        <div role="tabpanel" id="panel-review" aria-labelledby="tab-review"><ReviewQueue /></div>
+      ) : (<>
       {/* Filters */}
       {username && (
         <div className="mb-4 flex flex-wrap gap-2 text-sm">
@@ -291,6 +323,7 @@ export default function GamesPage() {
           onPage={setPage}
         />
       )}
+      </>)}
     </div>
   );
 }

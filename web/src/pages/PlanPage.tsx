@@ -64,7 +64,13 @@ function TodayPlan({ plan }: { plan: Plan }) {
       {setMinutes.isError && <p role="alert" className="mb-2 text-sm text-red-600">{setMinutes.error.message}</p>}
       {plan.complete && (
         <p role="status" className="mb-3 rounded-lg border border-green-600/40 p-3 text-sm">
-          Today&apos;s plan is done. Review a <Link to="/games" className="text-primary hover:underline">recent game</Link> or come back tomorrow.
+          Today&apos;s plan is done. Review a <Link to="/games?tab=review" className="text-primary hover:underline">recent game</Link> or come back tomorrow.
+        </p>
+      )}
+      {plan.reviewQueue > 0 && !plan.items.some((i) => i.kind === "game_review") && (
+        <p className="mb-3 text-sm text-muted-foreground">
+          {plan.reviewQueue} serious {plan.reviewQueue === 1 ? "game is" : "games are"} waiting for your own review.{" "}
+          <Link to="/games?tab=review" className="text-primary hover:underline">Review one →</Link>
         </p>
       )}
       <ol className="space-y-2">
@@ -81,7 +87,7 @@ function TodayPlan({ plan }: { plan: Plan }) {
                 {AREA_LABEL[item.area] ?? item.area} · {item.minutes} min · {item.reason}
               </p>
               <p className="text-xs text-muted-foreground">
-                {Math.min(item.done, item.target)} of {item.target} {item.kind === "course" ? "positions" : "puzzles"}
+                {Math.min(item.done, item.target)} of {item.target} {item.kind === "course" ? "positions" : item.kind === "game_review" ? "game reviewed yourself" : "puzzles"}
               </p>
             </div>
             <Link to={item.link} className={buttonVariants({ variant: item.complete ? "secondary" : "primary", size: "sm" })}>

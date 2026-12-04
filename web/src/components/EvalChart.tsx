@@ -1,4 +1,4 @@
-import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine } from "recharts";
+import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot } from "recharts";
 import type { MoveWithEval } from "@/types/games";
 
 /**
@@ -8,7 +8,8 @@ import type { MoveWithEval } from "@/types/games";
  * The values are from the mover's perspective, so we flip the sign for
  * alternating plies to show a White-perspective chart (positive = White winning).
  */
-export default function EvalChart({ moves }: { moves: MoveWithEval[] }) {
+/** [highlightPlies]: plies drawn as dots on the line, such as the turning points (ADR 0036). */
+export default function EvalChart({ moves, highlightPlies = [] }: { moves: MoveWithEval[]; highlightPlies?: number[] }) {
   // Convert mover-perspective win% to White-perspective for display
   // Even plies (Black to move): show 100 - winPctAfter to flip perspective
   const data = moves.map((m) => {
@@ -51,6 +52,9 @@ export default function EvalChart({ moves }: { moves: MoveWithEval[] }) {
             }}
           />
           <ReferenceLine y={50} stroke="#94a3b8" strokeDasharray="3 3" />
+          {data.filter((d) => highlightPlies.includes(d.ply)).map((d) => (
+            <ReferenceDot key={d.ply} x={d.ply} y={d.winPct} r={4} fill="#ef4444" stroke="none" />
+          ))}
           <Line
             type="monotone"
             dataKey="winPct"

@@ -295,6 +295,20 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 16
+1. Open any analyzed game: **Turning points** lists the biggest swings, the move that lost the
+   game and missed wins (red dots on the eval chart), with no AI review needed.
+2. On your own lost rapid game, click **Review it yourself** (or open **Games → To review** and
+   pick a game). The engine, coach and review are hidden. Mark two moments, and on one of your
+   moves click **Propose a better move** and drag it. **Submit and reveal** shows which turning
+   points you found, which you missed, and the engine's verdict on your moves.
+3. Under **Train what you missed**, or on any of your moves, click **🎯 Drill this**: it is now one
+   of your puzzles, due now in **Sessions**. Doing it twice reuses the same puzzle.
+4. **Games → To review** lists the rapid and daily games of the last 30 days you have not reviewed;
+   **Plan** adds a 10-minute game review on 30- and 60-minute days, **Skills** has a
+   *Serious games reviewed* bar, and the weekly report shows the time-class mix and the share
+   reviewed. Attempts: `SELECT game_id, found, total, created_at FROM self_reviews;`
+
 ### Phase 15
 1. Sign in: you land on **Plan** (`g` then `d`). Pick **15**, **30** or **60** minutes a day.
    Today's items share that time by what costs you the most points per game: due reviews first,

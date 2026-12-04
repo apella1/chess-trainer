@@ -6,6 +6,7 @@ export const AREA_LABEL: Record<string, string> = {
   endgame: "Endgames",
   openings: "Openings",
   clock: "Clock",
+  game_review: "Game review",
 };
 
 export const TIME_CLASS_CHOICES = ["rapid", "blitz", "bullet", "daily"] as const;

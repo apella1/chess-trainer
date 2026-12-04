@@ -19,6 +19,12 @@ import { moveLabel } from "@/lib/moves";
 import { useMoveNavigation } from "@/hooks/useMoveNavigation";
 import { useRequestReview } from "@/hooks/useReviewRequests";
 import Breadcrumbs from "@/components/Breadcrumbs";
+import DrillButton from "@/components/DrillButton";
+import TurningPointsList from "@/components/TurningPointsList";
+import SelfReviewPanel from "@/components/SelfReviewPanel";
+import SelfReviewReveal from "@/components/SelfReviewReveal";
+import { useSelfReview, useSubmitSelfReview } from "@/hooks/useSelfReview";
+import type { SelfReviewMark } from "@/types/selfReview";
 import { usePreferences } from "@/lib/preferences";
 import type { MoveWithEval } from "@/types/games";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -55,6 +61,8 @@ export default function GameDetailPage() {
   // The move being viewed lives in the URL (?ply=N), so links (a puzzle's "View original game",
   // the breadcrumb) and the board always agree. Stepping through moves replaces the history entry.
   const requestedMove = plyParam(searchParams.get("ply"));
+  // Review it yourself (ADR 0036) is ?self=1, so the review queue can link straight into it.
+  const selfMode = searchParams.get("self") === "1";
   // setSearchParams hands its updater the URL of the last render, so key presses that arrive
   // before a re-render would each step from the same move. The ref holds the latest request.
   const latestMove = useRef(requestedMove);
@@ -64,7 +72,10 @@ export default function GameDetailPage() {
   const setCurrentMove = useCallback((next: number | ((move: number) => number)) => {
     const move = typeof next === "function" ? next(latestMove.current) : next;
     latestMove.current = move;
-    setSearchParams(new URLSearchParams(move > 0 ? { ply: String(move) } : {}), { replace: true });
+    setSearchParams(new URLSearchParams({ ...(move > 0 ? { ply: String(move) } : {}), ...(selfMode ? { self: "1" } : {}) }), { replace: true });
+  }, [setSearchParams, selfMode]);
+  const setSelfMode = useCallback((on: boolean) => {
+    setSearchParams(new URLSearchParams({ ...(latestMove.current > 0 ? { ply: String(latestMove.current) } : {}), ...(on ? { self: "1" } : {}) }), { replace: true });
   }, [setSearchParams]);
   const boardRef = useRef<HTMLDivElement>(null);
   /** From an AI review's key moment: that move on the board, scrolled into view. */
@@ -174,6 +185,13 @@ export default function GameDetailPage() {
   const [tryFor, setTryFor] = useState<number | null>(null);
   const [tryResult, setTryResult] = useState<{ fen: string; found: boolean } | null>(null);
 
+  // Self-review: only for your own analyzed games (the server says why not otherwise).
+  const analyzedOwnCandidate = game?.analysisStatus === "done" && !game?.master;
+  const selfQuery = useSelfReview(id ?? "", analyzedOwnCandidate);
+  const submitReview = useSubmitSelfReview(id ?? "");
+  const [marks, setMarks] = useState<SelfReviewMark[]>([]);
+  const [proposingFor, setProposingFor] = useState<number | null>(null);
+
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Loading game…</div>;
   if (error) return <div className="p-8 text-sm text-red-600">Error loading game.</div>;
   if (!game) return null;
@@ -192,10 +210,39 @@ export default function GameDetailPage() {
   const trying = tryFor === currentMove && !!currentMoveData?.bestUci && !!fenBefore;
   const isPlayersMove = currentMoveData?.color === game.userColor;
   const isError = !!currentMoveData?.classification && ["inaccuracy", "mistake", "blunder"].includes(currentMoveData.classification);
-  const showGuide = hasAnalysis && (!guideSeen || guideOpen);
+  const selfState = selfQuery.data;
+  const ownGame = !!selfState && selfState.reason == null;
+  const attempt = selfState?.attempt && !selfState.attempt.stale ? selfState.attempt : null;
+  // While reviewing yourself, everything the engine says stays hidden until you submit.
+  const hideEngine = selfMode && ownGame && !attempt;
+  const showGuide = hasAnalysis && !hideEngine && (!guideSeen || guideOpen);
+  const proposing = hideEngine && proposingFor === currentMove && currentMove > 0;
+  const proposedArrow = hideEngine && currentMove > 0 && fenBefore
+    ? marks.filter((m) => m.ply === currentMove && m.proposedUci).map((m) => ({
+      startSquare: m.proposedUci!.slice(0, 2), endSquare: m.proposedUci!.slice(2, 4), color: "rgba(59,130,246,0.85)",
+    }))
+    : [];
+
+  const toggleMark = (ply: number) => {
+    setMarks((ms) => ms.some((m) => m.ply === ply) ? ms.filter((m) => m.ply !== ply) : [...ms, { ply }].sort((a, b) => a.ply - b.ply));
+    if (proposingFor === ply) setProposingFor(null);
+  };
+  const onProposeDrop = ({ sourceSquare, targetSquare }: { sourceSquare: string; targetSquare: string | null }) => {
+    if (!proposing || !targetSquare || !fenBefore) return false;
+    try {
+      const move = new Chess(fenBefore).move({ from: sourceSquare, to: targetSquare, promotion: "q" });
+      const uci = `${move.from}${move.to}${move.promotion ?? ""}`;
+      setMarks((ms) => [...ms.filter((m) => m.ply !== currentMove), { ply: currentMove, proposedUci: uci }].sort((a, b) => a.ply - b.ply));
+      setProposingFor(null);
+      return false;
+    } catch {
+      return false;
+    }
+  };
 
   // The board: the game position, or the position before the move when comparing with the engine.
-  const boardFen = trying ? (tryResult?.fen ?? fenBefore!) : showBest && fenBefore ? fenBefore : currentFen;
+  const boardFen = trying ? (tryResult?.fen ?? fenBefore!)
+    : (showBest || proposing || proposedArrow.length > 0) && fenBefore ? fenBefore : currentFen;
   const bestArrow = currentMoveData?.bestUci && (showBest || (trying && tryResult?.found))
     ? [{ startSquare: currentMoveData.bestUci.slice(0, 2), endSquare: currentMoveData.bestUci.slice(2, 4), color: "rgba(34,197,94,0.85)" }]
     : [];
@@ -263,7 +310,7 @@ export default function GameDetailPage() {
         {hasAnalysis && (
           <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Analyzed</span>
         )}
-        {hasAnalysis && !showGuide && (
+        {hasAnalysis && !showGuide && !hideEngine && (
           <button
             type="button"
             onClick={() => setGuideOpen(true)}
@@ -297,8 +344,23 @@ export default function GameDetailPage() {
         </div>
       )}
 
+      {/* Bridge: review it yourself first (ADR 0036) */}
+      {hasAnalysis && ownGame && !selfMode && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border border-primary/30 p-3 text-sm">
+          {attempt ? (
+            <span>You reviewed this game yourself and found {attempt.found} of {attempt.total} turning points.</span>
+          ) : (
+            <span>Try first: find the turning points yourself before you look at the engine.</span>
+          )}
+          <button type="button" onClick={() => setSelfMode(true)}
+            className={cn(buttonVariants({ variant: attempt ? "secondary" : "primary", size: "md" }), "ml-auto")}>
+            {attempt ? "See your review" : "Review it yourself"}
+          </button>
+        </div>
+      )}
+
       {/* Bridge: Game → train this game's mistakes */}
-      {hasAnalysis && !master && (
+      {hasAnalysis && !master && !hideEngine && (
         <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
           {userMistakes > 0 ? (
             <>
@@ -333,9 +395,9 @@ export default function GameDetailPage() {
             <Chessboard options={{
               position: boardFen,
               boardOrientation: game.userColor === "black" ? "black" : "white",
-              allowDragging: trying && !tryResult?.found,
-              onPieceDrop: onTryDrop,
-              arrows: bestArrow,
+              allowDragging: proposing || (trying && !tryResult?.found),
+              onPieceDrop: proposing ? onProposeDrop : onTryDrop,
+              arrows: hideEngine ? proposedArrow : bestArrow,
               showNotation: coordinates,
               darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
               lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
@@ -361,7 +423,7 @@ export default function GameDetailPage() {
               ))}
             </div>
             <p className="mt-1 text-center text-xs text-muted-foreground">Use ← → to step through moves, ↑ ↓ for the first and last.</p>
-            {userMistakes > 0 && (
+            {userMistakes > 0 && !hideEngine && (
               <div className="mt-2 flex justify-center gap-2">
                 <button type="button" disabled={prevMistake == null} onClick={() => prevMistake != null && setCurrentMove(prevMistake)}
                   className={buttonVariants({ variant: "ghost", size: "sm" })}>◀ Previous mistake</button>
@@ -393,7 +455,32 @@ export default function GameDetailPage() {
             )}
 
             {/* The selected move next to the engine's view (Phase 10b, 2.3) */}
-            {currentMoveData && fenBefore && !trying && (
+            {hideEngine && game.moves && (
+              <SelfReviewPanel
+                moves={game.moves}
+                currentMove={currentMove}
+                userColor={game.userColor}
+                marks={marks}
+                proposingFor={proposingFor}
+                onToggleMark={toggleMark}
+                onPropose={setProposingFor}
+                onShow={setCurrentMove}
+                onSubmit={() => submitReview.mutate(marks, { onSuccess: () => { setMarks([]); setProposingFor(null); } })}
+                onCancel={() => { setMarks([]); setProposingFor(null); setSelfMode(false); }}
+                submitting={submitReview.isPending}
+                error={submitReview.isError ? submitReview.error.message : null}
+              />
+            )}
+            {selfMode && attempt && id && (
+              <>
+                <SelfReviewReveal gameId={id} review={attempt} onShow={setCurrentMove} />
+                <button type="button" onClick={() => setSelfMode(false)} className={cn(buttonVariants({ variant: "ghost", size: "sm" }), "mt-2")}>
+                  Close your review
+                </button>
+              </>
+            )}
+
+            {currentMoveData && fenBefore && !trying && !hideEngine && (
               <MoveInsight
                 move={currentMoveData}
                 fenBefore={fenBefore}
@@ -404,9 +491,12 @@ export default function GameDetailPage() {
                 onTryBetter={startTry}
               />
             )}
+            {ownGame && id && isPlayersMove && currentMoveData?.bestUci && !trying && !hideEngine && (
+              <DrillButton key={currentMove} gameId={id} ply={currentMove} className="mt-2" />
+            )}
 
             {/* Ask the coach about the selected move (ADR 0022) */}
-            {hasAnalysis && currentMoveData && (
+            {hasAnalysis && currentMoveData && !hideEngine && (
               <CoachPanel
                 key={currentMove}
                 className="mt-4"
@@ -415,7 +505,7 @@ export default function GameDetailPage() {
                 suggestions={[...(isError ? COACH.MOVE_SUGGESTIONS : COACH.GOOD_MOVE_SUGGESTIONS)]}
               />
             )}
-            {hasAnalysis && currentMove === 0 && (
+            {hasAnalysis && currentMove === 0 && !hideEngine && (
               <div className="mt-4 rounded-lg border p-4 text-sm">
                 <p className="text-muted-foreground">Select a move to see the engine&apos;s view and ask the coach about it.</p>
                 {mistakePlies.length > 0 && (
@@ -437,7 +527,10 @@ export default function GameDetailPage() {
         {/* Right column: eval chart + move list + review */}
         <div className="md:w-72">
           {/* Eval chart (only when analysis is done) */}
-          {hasAnalysis && <EvalChart moves={game.moves} />}
+          {hasAnalysis && !hideEngine && <EvalChart moves={game.moves} highlightPlies={game.turningPoints?.points.map((p) => p.ply)} />}
+          {hasAnalysis && !hideEngine && game.turningPoints && (
+            <TurningPointsList points={game.turningPoints.points} currentPly={currentMove} onShow={showMoveOnBoard} />
+          )}
 
           {/* Move list */}
           <h2 className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Moves</h2>
@@ -453,17 +546,19 @@ export default function GameDetailPage() {
                       onClick={() => setCurrentMove(whiteIdx)}
                       className={`flex-1 py-1.5 px-2 text-left text-sm transition hover:bg-muted ${
                         currentMove === whiteIdx ? "bg-primary/10 font-medium" : ""
-                      } ${pair.white?.isMistake ? "text-red-600" : ""}`}
+                      } ${pair.white?.isMistake && !hideEngine ? "text-red-600" : ""}`}
                     >
-                      {pair.white?.san}{pair.white && <MoveBadge classification={pair.white.classification} />}
+                      {pair.white?.san}{pair.white && !hideEngine && <MoveBadge classification={pair.white.classification} />}
+                      {pair.white && hideEngine && marks.some((m) => m.ply === whiteIdx) && <span aria-label="marked" className="ml-1 text-primary">★</span>}
                     </button>
                     <button
                       onClick={() => pair.black && setCurrentMove(blackIdx)}
                       className={`flex-1 py-1.5 px-2 text-left text-sm transition hover:bg-muted ${
                         currentMove === blackIdx ? "bg-primary/10 font-medium" : ""
-                      } ${pair.black?.isMistake ? "text-red-600" : ""}`}
+                      } ${pair.black?.isMistake && !hideEngine ? "text-red-600" : ""}`}
                     >
-                      {pair.black?.san}{pair.black && <MoveBadge classification={pair.black.classification} />}
+                      {pair.black?.san}{pair.black && !hideEngine && <MoveBadge classification={pair.black.classification} />}
+                      {pair.black && hideEngine && marks.some((m) => m.ply === blackIdx) && <span aria-label="marked" className="ml-1 text-primary">★</span>}
                     </button>
                   </div>
                 );
@@ -489,7 +584,7 @@ export default function GameDetailPage() {
       </div>
 
       {/* AI review, full width below the board: reviews are about the player's own games (ADR 0024) */}
-      {id && !master && (
+      {id && !master && !hideEngine && (
         <section className="mt-8" aria-labelledby="ai-review-title">
           <h2 id="ai-review-title" className="mb-3 flex items-center gap-2 text-lg font-semibold">
             <span aria-hidden className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-linear-to-br from-primary to-fuchsia-500 text-sm text-white">✦</span>

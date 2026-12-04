@@ -6,6 +6,8 @@ import GameDetailPage from "@/pages/GameDetailPage";
 import * as gamesApi from "@/api/games";
 import * as reviewsApi from "@/api/reviews";
 import * as coachApi from "@/api/coach";
+import * as selfReviewApi from "@/api/selfReview";
+import type { SelfReview, TurningPoint } from "@/types/selfReview";
 import { Chess } from "chess.js";
 import type { GameDetail } from "@/types/games";
 
@@ -30,6 +32,7 @@ vi.mock("react-chessboard", () => ({
 vi.mock("@/api/coach", () => ({ fetchCoachThread: vi.fn(), askCoach: vi.fn() }));
 vi.mock("@/components/ReviewPanel", () => ({ default: () => null }));
 vi.mock("@/api/reviews", () => ({ requestReview: vi.fn(), fetchReviewRequests: vi.fn() }));
+vi.mock("@/api/selfReview", () => ({ fetchSelfReview: vi.fn(), submitSelfReview: vi.fn(), createDrill: vi.fn(), fetchReviewQueue: vi.fn() }));
 
 const api = vi.mocked(gamesApi);
 
@@ -307,5 +310,79 @@ describe("GameDetailPage for a master game (ADR 0024)", () => {
     expect(screen.getByRole("link", { name: "More master games →" })).toHaveAttribute("href", "/training?tab=master");
     expect(screen.queryByText("AI Review")).not.toBeInTheDocument();
     expect(screen.queryByText(/as White|as Black/)).not.toBeInTheDocument();
+  });
+});
+
+// ADR 0036: turning points, review it yourself, and Drill this.
+describe("GameDetailPage review that trains (Phase 16)", () => {
+  const sr = vi.mocked(selfReviewApi);
+  const turningPoint: TurningPoint = {
+    ply: 3, color: "white", san: "Nf3", kinds: ["swing", "decisive"], winPctLoss: 15,
+    playerWinPctBefore: 55, playerWinPctAfter: 40, ownMove: true,
+  };
+  const withPoints = () => ({ ...analyzedGame(), turningPoints: { runId: "r1", version: "1", points: [turningPoint] } }) as GameDetail;
+  const attempt: SelfReview = {
+    id: "s1", gameId: "g1", runId: "r1", turningPointsVersion: "1", createdAt: "2026-12-04T10:00:00Z", found: 1, total: 1,
+    turningPoints: [{ point: { ...turningPoint, kinds: ["swing", "decisive"] }, found: true, foundBy: 3 }],
+    marks: [{ ply: 3, san: "Nf3", color: "white", ownMove: true, turningPointPly: 3, playedClassification: "mistake", playedLoss: 15,
+      bestUci: "d2d4", proposal: { uci: "d2d4", verdict: "best", loss: 0, atLeastLoss: null, bestUci: "d2d4" } }],
+    stale: false,
+  };
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    window.localStorage.setItem("chess-trainer-analysis-guide-seen", "1");
+    api.fetchGame.mockResolvedValue(withPoints());
+    vi.mocked(coachApi).fetchCoachThread.mockResolvedValue({ id: null, gameId: "g1", ply: 3, puzzleId: null, messages: [], pending: false });
+  });
+
+  it("lists the engine's turning points without a review", async () => {
+    sr.fetchSelfReview.mockResolvedValue({ canReview: true, reason: null, attempt: null });
+    renderAt("/games/g1");
+    const list = await screen.findByRole("region", { name: "Turning points" });
+    expect(within(list).getByText(/Lost it here · Big swing/)).toBeInTheDocument();
+    fireEvent.click(within(list).getByRole("button", { name: /Nf3/ }));
+    expect(screen.getByTestId("where")).toHaveTextContent("/games/g1?ply=3");
+  });
+
+  it("hides the engine until you submit, then reveals what you found", async () => {
+    sr.fetchSelfReview.mockResolvedValueOnce({ canReview: true, reason: null, attempt: null })
+      .mockResolvedValue({ canReview: false, reason: null, attempt });
+    sr.submitSelfReview.mockResolvedValue(attempt);
+    renderAt("/games/g1?ply=3");
+    fireEvent.click(await screen.findByRole("button", { name: "Review it yourself" }));
+    expect(screen.getByTestId("where")).toHaveTextContent("self=1");
+    expect(screen.queryByRole("region", { name: "Turning points" })).toBeNull();
+    expect(screen.queryByText("Win Probability")).toBeNull();
+    expect(screen.queryByText(/Engine.s best/)).toBeNull();
+    expect(screen.queryByRole("link", { name: /Train this game/ })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Propose a better move" }));
+    expect(screen.getByTestId("board")).toHaveAttribute("data-draggable", "true");
+    fireEvent.click(screen.getByText("drag d2d4"));
+    expect(screen.getByText(/you propose d2d4/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Submit and reveal" }));
+    await waitFor(() => expect(sr.submitSelfReview).toHaveBeenCalledWith("g1", [{ ply: 3, proposedUci: "d2d4" }]));
+    expect(await screen.findByText("Your review: you found 1 of 1 turning points")).toBeInTheDocument();
+    expect(screen.getByText("The engine's best move")).toBeInTheDocument();
+    expect(screen.getByText("Win Probability")).toBeInTheDocument();
+  });
+
+  it("offers Drill this on your own moves of your own games", async () => {
+    sr.fetchSelfReview.mockResolvedValue({ canReview: true, reason: null, attempt: null });
+    sr.createDrill.mockResolvedValue({ puzzleId: "p1", created: true, solutionUci: "d2d4", clearBest: true, gapToSecond: 20, themes: ["drill"] });
+    renderAt("/games/g1?ply=3");
+    fireEvent.click(await screen.findByRole("button", { name: "🎯 Drill this" }));
+    await waitFor(() => expect(sr.createDrill).toHaveBeenCalledWith("g1", 3));
+    expect(await screen.findByText("Added to your puzzles, due now.")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Practise it now →" })).toHaveAttribute("href", "/sessions");
+  });
+
+  it("offers no self-review or drill on a followed player's game", async () => {
+    sr.fetchSelfReview.mockResolvedValue({ canReview: false, reason: "Only your own games can be reviewed and drilled.", attempt: null });
+    renderAt("/games/g1?ply=3");
+    await screen.findByRole("region", { name: "Turning points" });
+    expect(screen.queryByRole("button", { name: "Review it yourself" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "🎯 Drill this" })).toBeNull();
   });
 });

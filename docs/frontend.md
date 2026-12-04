@@ -34,8 +34,8 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /              | Landing       | 1; redesigned in 9: hero, demo puzzle, pillars, showcase, footer. Public, static data only (`lib/landingSamples.ts`) |
 | /licenses      | Licenses      | 9. Public. Licenses (ADR 0019) and the privacy disclosure (`#privacy`) |
 | /status        | Status        | 0. Failed jobs and retry since 7 (`#failed-jobs`) |
-| /games         | Games         | 1; Lichess games marked and the linked account named (12c) |
-| /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7) |
+| /games         | Games         | 1; Lichess games marked and the linked account named (12c). Since 16: tabs **All games** and **To review** (`?tab=review`, own player only, `ReviewQueue`, ADR 0036) |
+| /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7). Since 16: turning points (`TurningPointsList`, dots on the eval chart), **Drill this** on own moves (`DrillButton`), and **Review it yourself** (`?self=1`, `SelfReviewPanel`, then `SelfReviewReveal`): the eval chart, classifications, engine view, coach, turning points and AI review stay hidden until submit |
 | /train         | Train         | 3. Since 14: the tactics rating badge (links to `/progress#tactics`) and **Calculate a whole line** (to the mate-in-two theme) |
 | /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player. Since 13: **Over time** (`DiagnosisTrends`): rating and accuracy (10-game rolling mean) charts per time class, rapid first, and conversion by month. Since 14: **Tactics rating** (`TacticsRatingSection`, `#tactics`, ADR 0034): find-the-move and calculation ratings, the rating over time per motif, and each motif's rating linked to its practice |
 | /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Master games (`?tab=master`), with today's suggestion (ADR 0024) |

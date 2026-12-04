@@ -62,9 +62,24 @@ function ReportView({ report }: { report: WeeklyReport }) {
           <li className="rounded-lg border p-3">
             <p className="font-medium">{games} {games === 1 ? "game" : "games"}</p>
             <p className="text-muted-foreground">
-              {Object.entries(r.gamesByTimeClass).map(([tc, n]) => `${n} ${tc}`).join(", ") || "No games played."}
+              {Object.entries(r.gamesByTimeClass).map(([tc, n]) => `${n} ${tc} (${Math.round((100 * n) / games)}%)`).join(", ") || "No games played."}
             </p>
           </li>
+          {r.review && (
+            <li className="rounded-lg border p-3">
+              <p className="font-medium">
+                Serious games reviewed: {r.review.seriousReviewed} of {r.review.seriousGames}
+              </p>
+              <p className="text-muted-foreground">
+                {r.review.selfReviews === 0
+                  ? "No self-reviews this week."
+                  : `${r.review.selfReviews} self-review${r.review.selfReviews === 1 ? "" : "s"}: you found ${r.review.turningPointsFound} of ${r.review.turningPointsTotal} turning points.`}
+                {r.review.seriousGames > r.review.seriousReviewed && (
+                  <> <Link to="/games?tab=review" className="text-primary hover:underline">Review the rest →</Link></>
+                )}
+              </p>
+            </li>
+          )}
           <li className="rounded-lg border p-3">
             <p className="font-medium">{r.practice.attempts} puzzles practised</p>
             <p className="text-muted-foreground">{r.practice.solved} solved</p>
