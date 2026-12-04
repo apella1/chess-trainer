@@ -175,6 +175,39 @@ class PlanIntegrationTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `due repertoire positions turn the openings item into the repertoire drill, done by drill answers`() {
+        val (userId, name) = player()
+        repeat(10) { i -> game(userId, daysAgo(1L + i), mapOf(3 to ("opening_error" to 30.0))) }
+        val accountId = accountOf(userId)
+        val key = "start w KQkq -"
+        jdbc.update(
+            """
+            INSERT INTO repertoire_moves (account_id, color, position_key, fen_before, fen_after, uci, san, by_side, source)
+            VALUES (?, 'white', ?, 'start w KQkq - 0 1', 'after b KQkq - 0 1', 'e2e4', 'e4', 'player', 'manual')
+            """,
+            accountId,
+            key,
+        )
+        jdbc.update("INSERT INTO repertoire_drill_schedule (account_id, color, position_key) VALUES (?, 'white', ?)", accountId, key)
+
+        val item = plan(name)["items"].first { it["area"].asText() == AREA_OPENINGS }
+        assertEquals("repertoire", item["kind"].asText())
+        assertEquals("/repertoire?tab=drill", item["link"].asText())
+        assertEquals(PlanRules.target(item["minutes"].asInt(), MINUTES_PER_REPERTOIRE_POSITION), item["target"].asInt())
+        assertTrue(item["reason"].asText().startsWith("1 position is due"), item["reason"].asText())
+
+        mockMvc
+            .perform(
+                post("/api/repertoire/drill/answers")
+                    .with(signedIn(name))
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("""{"color": "white", "positionKey": "$key", "uci": "e2e4"}"""),
+            ).andExpect(status().isOk)
+        assertEquals(1, plan(name)["items"].first { it["area"].asText() == AREA_OPENINGS }["done"].asInt())
+        assertEquals("4", plan(name)["modelVersion"].asText())
+    }
+
+    @Test
     fun `an item is done when today's matching attempts reach its target, and the streak counts the day`() {
         val (_, name) = player()
         mockMvc.perform(
