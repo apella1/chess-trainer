@@ -62,7 +62,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V26 | `V26__endgame_playouts.sql` | `endgame_attempts`, `endgame_schedule` (ADR 0037) |
 
-Next migration: **V27**. Name it `V{n}__snake_case_description.sql`.
+| V27 | `V27__opening_repertoire.sql` | `repertoire_moves`, `repertoire_drill_schedule`, `repertoire_drill_attempts` (ADR 0038) |
+
+Next migration: **V28**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -429,6 +431,63 @@ Abandoned attempts do not count.
 | updated_at   | timestamptz | NOT NULL, default `now()` |
 
 Index: `(account_id, due_at)`.
+
+### repertoire_moves (V27)
+The opening repertoire (ADR 0038): one row per move per account and colour, keyed by the position
+before it (`position_key`, the first four FEN fields, so transpositions meet). A move's children
+are the rows whose `position_key` is its `fen_after`'s key. Removing a move sets `removed_at` on
+it and every move below it; rows are never deleted.
+
+| Column         | Type             | Notes |
+|----------------|------------------|-------|
+| id             | uuid PK          | |
+| account_id     | uuid             | NOT NULL → `accounts.id`, cascade (tenant key) |
+| color          | text             | NOT NULL. The repertoire's colour: `white` or `black`. CHECK |
+| position_key   | text             | NOT NULL |
+| fen_before     | text             | NOT NULL |
+| fen_after      | text             | NOT NULL |
+| uci            | text             | NOT NULL |
+| san            | text             | NOT NULL |
+| by_side        | text             | NOT NULL. `player` (the colour's move) or `opponent` (a prepared reply). CHECK |
+| path_uci       | jsonb            | NOT NULL, default `[]`. UCI moves from the initial position to `fen_before` |
+| source         | text             | NOT NULL. `course`, `explorer`, `game`, `deviation`, `manual`. CHECK |
+| source_ref     | text             | `course:<id>:<step>:<line>`, `game:<id>:<ply>`, `explorer:…`, `deviation:…` |
+| check_loss     | double precision | Player moves: the mover's win-percentage loss (engine service, `CHECK_DEPTH`) |
+| check_best_uci | text             | The engine's best move there |
+| check_best_san | text             | |
+| check_verdict  | text             | `ok`, `inaccuracy` (≥ 6) or `mistake` (≥ 11), the club band's thresholds. CHECK |
+| flagged        | boolean          | NOT NULL, default false. Saved although a mistake (`acceptFlagged`) |
+| engine         | text             | Engine name of the check |
+| check_depth    | integer          | Its depth |
+| created_at     | timestamptz      | NOT NULL, default `now()` |
+| removed_at     | timestamptz      | Set when removed |
+
+Indexes: unique `(account_id, color, position_key, uci) WHERE removed_at IS NULL`; unique
+`(account_id, color, position_key) WHERE removed_at IS NULL AND by_side = 'player'` (one player
+move per position).
+
+### repertoire_drill_schedule (V27)
+Spaced recall per position with a player move (ADR 0038 §3): the practice Leitner intervals; a
+miss returns to box 1, due after 20 hours.
+
+| Column       | Type        | Notes |
+|--------------|-------------|-------|
+| account_id   | uuid        | PK part → `accounts.id`, cascade |
+| color        | text        | PK part. `white` or `black` |
+| position_key | text        | PK part |
+| box          | integer     | NOT NULL, default 1, 1–5 |
+| due_at       | timestamptz | NOT NULL, default `now()` |
+| last_result  | text        | `correct` or `missed`. CHECK |
+| attempts     | integer     | NOT NULL, default 0 |
+| correct      | integer     | NOT NULL, default 0, ≤ `attempts` |
+| updated_at   | timestamptz | NOT NULL, default `now()` |
+
+Index: `(account_id, due_at)`.
+
+### repertoire_drill_attempts (V27)
+Every drill answer, insert-only (ADR 0038 §3): `id`, `account_id` (→ `accounts.id`, cascade),
+`color`, `position_key`, `expected_uci`, `played_uci`, `correct` (boolean), `created_at`. Index
+`(account_id, created_at DESC)`. The plan's `repertoire` item counts a day's rows.
 
 ### tactics_ratings (V23)
 
