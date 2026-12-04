@@ -146,6 +146,9 @@ export default function CoursePage() {
         </div>
         <p className="mt-1 text-sm text-muted-foreground">{c.summary}</p>
         <p className="mt-1 text-xs text-muted-foreground">{done} of {c.steps.length} steps complete</p>
+        <p className="mt-1 text-xs">
+          <Link to="/repertoire?tab=tree" className="underline underline-offset-2">Keep this course's lines in your repertoire and drill them →</Link>
+        </p>
       </div>
 
       <div className="flex flex-col gap-8 md:flex-row">

@@ -6,6 +6,7 @@ import PublicLayout from "@/components/PublicLayout";
 import StatusPage from "@/pages/StatusPage";
 import GamesPage from "@/pages/GamesPage";
 import GameDetailPage from "@/pages/GameDetailPage";
+import RepertoirePage from "@/pages/RepertoirePage";
 import TrainPage from "@/pages/TrainPage";
 import TrainingPage from "@/pages/TrainingPage";
 import ProgressPage from "@/pages/ProgressPage";
@@ -46,6 +47,7 @@ export default function App() {
           <Route path="/training" element={<TrainingPage />} />
           <Route path="/progress" element={<ProgressPage />} />
           <Route path="/explorer" element={<ExplorerPage />} />
+          <Route path="/repertoire" element={<RepertoirePage />} />
           <Route path="/training/courses/:courseId" element={<CoursePage />} />
           <Route path="/training/themes/:themeId" element={<ThemePracticePage />} />
           <Route path="/training/endgames/play" element={<EndgamePlayPage />} />

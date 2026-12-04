@@ -21,6 +21,7 @@ import { useRequestReview } from "@/hooks/useReviewRequests";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import DrillButton from "@/components/DrillButton";
 import { CONVERSION_WIN_PCT, gamePositionKey, playLink } from "@/lib/endgames";
+import { addFromGameLink, OPENING_PLIES } from "@/lib/repertoire";
 import TurningPointsList from "@/components/TurningPointsList";
 import SelfReviewPanel from "@/components/SelfReviewPanel";
 import SelfReviewReveal from "@/components/SelfReviewReveal";
@@ -375,6 +376,17 @@ export default function GameDetailPage() {
           <Link to={playLink(gamePositionKey(id, decisive.ply))}
             className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
             {decisive.playerWinPctBefore >= CONVERSION_WIN_PCT ? "Convert it" : "Save it"} →
+          </Link>
+        </div>
+      )}
+
+      {/* Bridge: an opening move of your game → your repertoire (ADR 0038 §2) */}
+      {hasAnalysis && ownGame && !hideEngine && id && currentMove >= 1 && currentMove <= OPENING_PLIES && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          <span>Keep this opening, up to {moveLabel(currentMove, currentMoveData?.san ?? "")}, as a line in your repertoire.</span>
+          <Link to={addFromGameLink("game", game.userColor === "black" ? "black" : "white", id, currentMove)}
+            className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
+            Add to repertoire →
           </Link>
         </div>
       )}

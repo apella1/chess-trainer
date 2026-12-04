@@ -6,6 +6,7 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useExplorer } from "@/hooks/useExplorer";
 import { useTheme } from "@/hooks/useTheme";
 import { lineToSan } from "@/lib/lines";
+import { addFromGameLink } from "@/lib/repertoire";
 import { getBoardTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { CommonMistake, ExplorerReport, OpeningFamily } from "@/types/explorer";
@@ -61,9 +62,17 @@ function MistakeCard({ mistake }: { mistake: CommonMistake }) {
           Played as a mistake in {mistake.times} of the {mistake.reached} games that reached this position; it cost
           {" "}{mistake.avgWinPctLoss}% winning chances on average.
         </p>
-        <Link to={`/games/${mistake.exampleGameId}?ply=${mistake.ply}`} className={cn(LINK, "mt-2 inline-block")}>
-          See it in a game →
-        </Link>
+        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+          <Link to={`/games/${mistake.exampleGameId}?ply=${mistake.ply}`} className={LINK}>
+            See it in a game →
+          </Link>
+          {mistake.bestUci && (
+            <Link to={addFromGameLink("explorer", mistake.fen.split(" ")[1] === "b" ? "black" : "white", mistake.exampleGameId, mistake.ply)}
+              className={LINK}>
+              Add the better move to your repertoire →
+            </Link>
+          )}
+        </div>
       </div>
     </li>
   );
