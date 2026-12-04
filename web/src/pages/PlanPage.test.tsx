@@ -17,7 +17,7 @@ vi.mock("@/api/plan", () => ({
 const api = vi.mocked(planApi);
 
 const plan: Plan = {
-  day: "2026-12-03", revision: 1, minutes: 30, minutesChoices: [15, 30, 60], modelVersion: "1",
+  day: "2026-12-03", revision: 1, minutes: 30, minutesChoices: [15, 30, 60], modelVersion: "1", reviewQueue: 0,
   items: [
     { key: "tactics", area: "tactics", kind: "tactics", title: "Puzzles from your games: hanging piece", reason: "Costs you 0.30 points per game",
       minutes: 20, target: 13, done: 13, complete: true, link: "/sessions?focus=hanging_piece" },

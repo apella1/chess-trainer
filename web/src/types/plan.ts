@@ -50,6 +50,8 @@ export interface Plan {
   week: PlanDay[];
   weights: AreaWeight[];
   closures: Closure[];
+  /** Serious games waiting for a self-review (ADR 0036). */
+  reviewQueue: number;
 }
 
 export interface GoalSetting {

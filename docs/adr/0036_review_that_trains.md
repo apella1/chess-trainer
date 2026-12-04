@@ -20,7 +20,7 @@ Facts that shape the design:
   (`CONVERSION_WIN_PCT` 75, `SAVE_WIN_PCT` 25) already exist (ADR 0033).
 
 ## Decision
-1. **Turning points are derived on read** in the API (`review/TurningPoints.kt`, pure, with
+1. **Turning points are derived on read** in the API (`selfreview/TurningPoints.kt`, pure, with
    `TURNING_POINTS_VERSION = "1"`) from the game's current run. Nothing is stored for them, so
    re-analysis changes them with the run and never rewrites history. They come back in
    `GameDetailDto.turningPoints` with the run id and version. The player's win percentage after a

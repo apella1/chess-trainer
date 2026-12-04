@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  */
 
 /** Stored on every daily plan. */
-const val PLAN_MODEL_VERSION = "1"
+const val PLAN_MODEL_VERSION = "2"
 
 val DAILY_MINUTES_CHOICES = listOf(15, 30, 60)
 const val DEFAULT_DAILY_MINUTES = 30
@@ -64,6 +64,14 @@ const val AREA_TACTICS = "tactics"
 const val AREA_ENDGAME = "endgame"
 const val AREA_OPENINGS = "openings"
 const val AREA_CLOCK = "clock"
+const val AREA_GAME_REVIEW = "game_review"
+
+/** ADR 0036 §5: reviewing one queued game takes this many minutes, on days of at least [GAME_REVIEW_MIN_DAY]. */
+const val REVIEW_GAME_MINUTES = 10
+const val GAME_REVIEW_MIN_DAY = 30
+
+/** ADR 0036 §5: the share of recent serious games to review yourself. */
+const val REVIEW_SHARE_TARGET_PCT = 80.0
 
 /** Mistake types trained by tactics puzzles (§2). */
 val TACTICAL_TYPES =
@@ -151,7 +159,8 @@ object PlanRules {
     }
 
     /**
-     * Splits the day (§3): reviews first, then the rest in blocks by weight (largest remainder),
+     * Splits the day (§3): reviews first, then a queued game to review yourself (ADR 0036 §5),
+     * then the rest in blocks by weight (largest remainder),
      * so an area too small for a block gets none. Tactics take everything when nothing weighs.
      * The result never exceeds [minutes].
      */
@@ -159,9 +168,11 @@ object PlanRules {
         minutes: Int,
         dueReviews: Int,
         areas: List<AreaWeight>,
+        gamesToReview: Int = 0,
     ): List<Allocation> {
         val reviews = reviewMinutes(dueReviews, minutes)
-        val blocks = (minutes - reviews) / BLOCK_MINUTES
+        val gameReview = if (gamesToReview > 0 && minutes >= GAME_REVIEW_MIN_DAY) REVIEW_GAME_MINUTES else 0
+        val blocks = (minutes - reviews - gameReview) / BLOCK_MINUTES
         val weighted = areas.filter { it.weight > 0 }
         val total = weighted.sumOf { it.weight }
         val shares =
@@ -181,6 +192,7 @@ object PlanRules {
             }
         return buildList {
             if (reviews > 0) add(Allocation(AREA_REVIEWS, reviews))
+            if (gameReview > 0) add(Allocation(AREA_GAME_REVIEW, gameReview))
             shares.filter { it.second > 0 }.sortedByDescending { it.second }.forEach {
                 add(
                     Allocation(

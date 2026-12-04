@@ -13,7 +13,7 @@ data class PuzzleDto(
     val solutionLength: Int,
     val themes: List<String>,
     val source: String,
-    /** The game the puzzle came from, or null when it has no source mistake. */
+    /** The game the puzzle came from (its source mistake's, or a player-made puzzle's), else null. */
     val gameId: UUID? = null,
     /** The ply of the source mistake in that game (1-based), or null. */
     val ply: Int? = null,
@@ -23,6 +23,8 @@ data class PuzzleDto(
     val license: String? = null,
     /** The puzzle's tactics rating (ADR 0034); null for course positions and unseeded puzzles. */
     val tacticsRating: Int? = null,
+    /** `generated`, or `player` for a puzzle made with Drill this (ADR 0036). */
+    val origin: String = "generated",
 )
 
 data class AttemptRequest(
@@ -85,6 +87,7 @@ fun PuzzleEntity.toDto(source: PuzzleSourceRow? = null) =
         sourceUrl = sourceUrl,
         license = license,
         tacticsRating = (tacticsRating ?: TacticsRules.seed(this.source, difficultyPrior, rating))?.roundToInt(),
+        origin = origin,
     )
 
 fun PuzzleAttemptEntity.toResponse(

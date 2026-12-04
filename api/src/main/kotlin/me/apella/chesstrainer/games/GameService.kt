@@ -4,6 +4,10 @@ import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.common.PagedResponse
 import me.apella.chesstrainer.common.PgnHeaders
 import me.apella.chesstrainer.jobs.JobService
+import me.apella.chesstrainer.selfreview.PlyFacts
+import me.apella.chesstrainer.selfreview.TURNING_POINTS_VERSION
+import me.apella.chesstrainer.selfreview.TurningPoints
+import me.apella.chesstrainer.selfreview.TurningPointsDto
 import me.apella.chesstrainer.users.UserService
 import org.slf4j.LoggerFactory
 import org.springframework.data.domain.PageRequest
@@ -62,7 +66,19 @@ class GameService(
             } else {
                 emptyList()
             }
-        return game.toDetail(moves, if (game.source == "library") masterInfo(game) else null)
+        val turningPoints =
+            runId?.let {
+                TurningPointsDto(
+                    it,
+                    TURNING_POINTS_VERSION,
+                    TurningPoints.of(
+                        moves.map { m -> PlyFacts(m.ply, m.color, m.san, m.winPctBefore, m.winPctAfter, m.winPctLoss) },
+                        game.userColor,
+                        game.result,
+                    ),
+                )
+            }
+        return game.toDetail(moves, if (game.source == "library") masterInfo(game) else null, turningPoints)
     }
 
     private fun masterInfo(game: GameEntity): MasterGameInfo {

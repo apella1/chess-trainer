@@ -7,7 +7,7 @@ export interface PuzzleDto {
   solutionLength: number;
   themes: string[];
   source: string;
-  /** The game the puzzle came from, or null when it has no source mistake. */
+  /** The game the puzzle came from (its source mistake's, or a player-made puzzle's), else null. */
   gameId: string | null;
   /** The ply of the source mistake in that game (1-based), or null. */
   ply: number | null;
@@ -17,6 +17,8 @@ export interface PuzzleDto {
   license?: string | null;
   /** The puzzle's tactics rating (ADR 0034); null for course positions. */
   tacticsRating?: number | null;
+  /** "generated", or "player" for a puzzle made with Drill this (ADR 0036). */
+  origin?: "generated" | "player";
 }
 
 /** The server judges the attempt from movesTried (ADR 0023). */

@@ -27,8 +27,8 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
     ): List<String>
 
     /**
-     * Where each puzzle came from: the game and the ply of the source mistake. Puzzles with no
-     * source mistake are absent.
+     * Where each puzzle came from: the game and the ply of the source mistake, or the game and
+     * ply a player-made puzzle records (ADR 0036). Puzzles with neither are absent.
      */
     @Query(
         value = """
@@ -38,6 +38,10 @@ interface PuzzleRepository : JpaRepository<PuzzleEntity, UUID> {
             JOIN move_evals me ON me.id = m.move_eval_id
             JOIN moves mv ON mv.id = me.move_id
             WHERE p.id IN (:ids)
+            UNION ALL
+            SELECT p.id, p.source_game_id, p.source_ply
+            FROM puzzles p
+            WHERE p.id IN (:ids) AND p.source_mistake_id IS NULL AND p.source_game_id IS NOT NULL AND p.source_ply IS NOT NULL
         """,
         nativeQuery = true,
     )

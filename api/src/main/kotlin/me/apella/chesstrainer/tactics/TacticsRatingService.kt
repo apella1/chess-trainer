@@ -2,6 +2,7 @@ package me.apella.chesstrainer.tactics
 
 import me.apella.chesstrainer.puzzles.CalibrationDto
 import me.apella.chesstrainer.puzzles.OWN_GAME_SOURCE
+import me.apella.chesstrainer.puzzles.PLAYER_ORIGIN
 import me.apella.chesstrainer.puzzles.PuzzleEntity
 import me.apella.chesstrainer.training.LICHESS_SOURCE
 import me.apella.chesstrainer.training.TrainingContent
@@ -47,7 +48,8 @@ class TacticsRatingService(
         timed: Boolean,
     ): RatingChangeDto? {
         val motif = motif(puzzle) ?: return null
-        if (hintsUsed > 0 || timed) return null
+        // Player-made puzzles (ADR 0036 §3): the player saw the engine's answer when making them.
+        if (hintsUsed > 0 || timed || puzzle.origin == PLAYER_ORIGIN) return null
         // Lock the account's rows (fixed order), so concurrent first attempts rate once.
         for (m in listOf(OVERALL_MOTIF, motif).sorted()) ensureRow(accountId, mode, m)
         val rows = lockRows(accountId, mode, listOf(OVERALL_MOTIF, motif))

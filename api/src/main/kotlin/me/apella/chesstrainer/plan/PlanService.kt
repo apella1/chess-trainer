@@ -6,6 +6,7 @@ import me.apella.chesstrainer.diagnosis.DiagnosisDto
 import me.apella.chesstrainer.diagnosis.DiagnosisService
 import me.apella.chesstrainer.practice.practiceStreak
 import me.apella.chesstrainer.progress.ProgressService
+import me.apella.chesstrainer.selfreview.SelfReviewService
 import me.apella.chesstrainer.training.TrainingService
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -32,6 +33,7 @@ class PlanService(
     private val diagnosis: DiagnosisService,
     private val progress: ProgressService,
     private val training: TrainingService,
+    private val selfReviews: SelfReviewService,
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -144,8 +146,9 @@ class PlanService(
                 AreaWeight(AREA_OPENINGS, weight("opening_error") * PlanRules.openingWeight(rating)),
                 if (hasClockDrill(trainer)) AreaWeight(AREA_CLOCK, diag.clock.timeTroublePointsPerGame) else null,
             ).map { it.copy(weight = Math.round(it.weight * 1000) / 1000.0) }
-        val allocations = PlanRules.allocate(minutes, due, weights)
-        val items = allocations.flatMap { items(trainer, it, due, cost, closed) }
+        val toReview = selfReviews.queueCount(trainer)
+        val allocations = PlanRules.allocate(minutes, due, weights, toReview)
+        val items = allocations.flatMap { items(trainer, it, due, cost, closed, toReview) }
         val payload = PlanPayload(items, weights, rating, due, closed.sorted(), measures(diag))
         jdbc.update(
             """
@@ -169,6 +172,7 @@ class PlanService(
         due: Int,
         cost: Map<String, Double>,
         closed: Set<String>,
+        toReview: Int,
     ): List<PlanItemSpec> {
         fun costText(points: Double?) =
             if (points == null || points <= 0) "No costly mistakes here yet" else "Costs you %.2f points per game".format(points)
@@ -184,6 +188,19 @@ class PlanService(
                         a.minutes,
                         minOf(due, PlanRules.target(a.minutes, MINUTES_PER_REVIEW)),
                         "/sessions",
+                    ),
+                )
+            AREA_GAME_REVIEW ->
+                listOf(
+                    PlanItemSpec(
+                        "game_review",
+                        a.area,
+                        "game_review",
+                        "Review one of your games yourself",
+                        "$toReview serious ${if (toReview == 1) "game is" else "games are"} waiting for your review",
+                        a.minutes,
+                        1,
+                        "/games?tab=review",
                     ),
                 )
             AREA_TACTICS -> tacticsItems(trainer, a.minutes, cost, closed)
@@ -508,6 +525,7 @@ class PlanService(
             week = week,
             weights = plan.payload.weights,
             closures = closures(trainer.accountId),
+            reviewQueue = selfReviews.queueCount(trainer),
         )
     }
 
@@ -524,6 +542,7 @@ class PlanService(
     ): Int {
         val start = Timestamp.from(day.atStartOfDay(ZoneOffset.UTC).toInstant())
         val end = Timestamp.from(day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant())
+        if (item.kind == "game_review") return selfReviews.submittedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         val earlier =
             "EXISTS (SELECT 1 FROM puzzle_attempts e WHERE e.puzzle_id = a.puzzle_id " +
                 "AND e.account_id = a.account_id AND e.attempted_at < a.attempted_at)"

@@ -128,6 +128,16 @@ export interface WeeklyReportPayload {
   conversion: Conversion;
   timeTroubleMovesPct: number | null;
   priorities: ReportPriority[];
+  /** Serious games reviewed and self-reviews in the period (ADR 0036); absent in earlier reports. */
+  review?: ReviewStats | null;
+}
+
+export interface ReviewStats {
+  seriousGames: number;
+  seriousReviewed: number;
+  selfReviews: number;
+  turningPointsFound: number;
+  turningPointsTotal: number;
 }
 
 export interface WeeklyReportSummary {

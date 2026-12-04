@@ -2,6 +2,8 @@ package me.apella.chesstrainer.diagnosis
 
 import me.apella.chesstrainer.accounts.Trainer
 import me.apella.chesstrainer.common.NotFoundException
+import me.apella.chesstrainer.selfreview.ReviewStats
+import me.apella.chesstrainer.selfreview.SelfReviewService
 import me.apella.chesstrainer.training.TrainingService
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
@@ -60,6 +62,8 @@ data class WeeklyReportPayload(
     val conversion: ConversionDto,
     val timeTroubleMovesPct: Double?,
     val priorities: List<ReportPriorityDto>,
+    /** Serious games reviewed and self-reviews in the period (ADR 0036 §5); null in reports made before. */
+    val review: ReviewStats? = null,
 )
 
 data class WeeklyReportDto(
@@ -95,6 +99,7 @@ class WeeklyReportService(
     private val jdbc: JdbcTemplate,
     private val diagnosis: DiagnosisService,
     private val training: TrainingService,
+    private val selfReviews: SelfReviewService,
 ) {
     /** Replaced in tests to move "now". */
     var clock: Clock = Clock.systemUTC()
@@ -240,6 +245,7 @@ class WeeklyReportService(
                 conversion = d.conversion,
                 timeTroubleMovesPct = d.clock.timeTroubleMovesPct,
                 priorities = priorities,
+                review = selfReviews.stats(trainer, start, end),
             )
         return jdbc
             .query(

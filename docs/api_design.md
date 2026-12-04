@@ -183,6 +183,28 @@ it is derived on each read:
   `{ white, black, event, year, result, theme, sourceUrl, license }` (null for a player's games).
   Reviews (`/api/games/{id}/review`) are for a linked player's games only: a master game is 404.
 - `totalElements` and `totalPages` count only the games that match the filters.
+- `GameDetailDto.turningPoints` (ADR 0036) is `{ runId, version, points[] }`, or null when the game
+  has no current run. Each point is `{ ply, color, san, kinds[], winPctLoss, playerWinPctBefore,
+  playerWinPctAfter, ownMove }`; `kinds` holds `swing`, `decisive` and/or `missed_win`. They are
+  derived on read from the current run, so they need no LLM review.
+
+### Self-review, drills and the review queue (ADR 0036)
+
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/games/{id}/self-review` | | `{ canReview, reason, attempt }`. `attempt` is the account's latest `SelfReviewDto` or null; no turning points are sent before a submit |
+| POST | `/api/games/{id}/self-review` | body `{ marks: [{ ply, proposedUci? }] }` | `SelfReviewDto` (the reveal). 400 for a game that is not your own player's, not analyzed, a ply outside the game, a malformed UCI move, or a proposed move on an opponent's ply; 409 when already reviewed on this analysis run |
+| POST | `/api/games/{id}/drills` | body `{ ply }` | `DrillDto`. 400 unless it is your own player's analyzed game and your own move with a best move; 404 for an unknown ply |
+| GET | `/api/review-queue` | `page`, `size` (1–100) | `PagedResponse<{ game: GameSummaryDto, turningPoints }>`: your own player's analyzed rapid and daily games of the last 30 days with no self-review, newest first |
+
+- `SelfReviewDto` is `{ id, gameId, runId, turningPointsVersion, createdAt, found, total,
+  turningPoints[], marks[], stale }`. `turningPoints[]` is `{ point, found, foundBy }`.
+  `marks[]` is `{ ply, san, color, ownMove, turningPointPly, playedClassification, playedLoss,
+  bestUci, proposal }`. `proposal` is `{ uci, verdict, loss, atLeastLoss, bestUci }`: `verdict` is
+  `best`, `good`, `inaccuracy`, `mistake`, `blunder` or `unchecked` (not in the stored engine lines).
+  `stale` is true when the game was re-analyzed since.
+- `DrillDto` is `{ puzzleId, created, solutionUci, clearBest, gapToSecond, themes }`. `created` is
+  false when an active own puzzle of that position was reused. The puzzle is due now.
 
 ### Jobs
 
@@ -213,11 +235,13 @@ another player is `404`.
 | POST | `/api/puzzles/{id}/attempts` | body `{ movesTried: [], timeMs?, hintsUsed, timeLimitMs?, mode? }` | `{ id, puzzleId, solved, attemptedAt, solutionUci, mode, lineResult, differsAt, rating }`, recorded on the signed-in account |
 
 - `PuzzleDto` is `{ id, fen, sideToMove, solutionLength, themes, source, gameId, ply, rating,
-  sourceUrl, license, tacticsRating }`. `tacticsRating` is the puzzle's Glicko-2 rating, rounded
+  sourceUrl, license, tacticsRating, origin }`. `origin` is `generated`, or `player` for a puzzle
+  made with Drill this (ADR 0036). `tacticsRating` is the puzzle's Glicko-2 rating, rounded
   (ADR 0034); null for course positions. `source` is `own_game`, `course`, or `lichess`; the last three fields are
   set on bundled puzzles (ADR 0024). The
   solution is withheld until the attempt is recorded. `gameId` and `ply` locate the source mistake (the
-  web app links to `/games/{gameId}?ply={ply}`). Both are null for a puzzle with no source mistake.
+  web app links to `/games/{gameId}?ply={ply}`). A player-made puzzle gives its recorded game and
+  ply. Both are null for a puzzle with neither.
 - **The server judges the attempt** (ADR 0023): it is solved when the first move of `movesTried`
   is the solution's first move. A `solved` field in the request is ignored (older clients may
   still send it). The response carries the solution so the board can show it.
@@ -444,7 +468,10 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 - `WeeklyReportDto` is `{ id, kind, periodStart, periodEnd, createdAt, seen, modelVersion,
   classifierVersion, report }`.
   - `report` is the stored payload `{ scope, windowGames, gamesByTimeClass, ratings[], topCosts[],
-    practice { attempts, solved }, conversion, timeTroubleMovesPct, priorities[] }`.
+    practice { attempts, solved }, conversion, timeTroubleMovesPct, priorities[], review }`.
+  - `review` (ADR 0036; null in reports stored before it) is `{ seriousGames, seriousReviewed,
+    selfReviews, turningPointsFound, turningPointsTotal }`: the period's analyzed rapid and daily
+    games, how many of them the account self-reviewed, and the self-reviews submitted in the period.
   - `topCosts[]` is `{ key, pointsPerGame, resultTurningGames, previousPointsPerGame, movement }`.
     `movement` is `new`, `worse`, `better` or `same`, against the account's previous report.
   - `priorities[]` is `{ type, pointsPerGame, themeId, themeTitle }`, the 3 costliest types
@@ -462,11 +489,13 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 | DELETE | `/api/goal` | none | `204` |
 
 - `PlanDto` is `{ day, revision, minutes, minutesChoices, modelVersion, items[], completedItems,
-  complete, planStreak, week[], weights[], closures[] }`.
+  complete, planStreak, week[], weights[], closures[], reviewQueue }`. `reviewQueue` counts the
+  games in `/api/review-queue` (ADR 0036).
   - `items[]` is `{ key, area, kind, title, reason, minutes, target, done, complete, link }`.
-    `area` is `reviews`, `tactics`, `endgame`, `openings` or `clock`; `kind` is `reviews`,
-    `tactics`, `theme`, `course` or `clock`. `done` counts the day's distinct puzzles attempted that
-    match the item (ADR 0035 §3).
+    `area` is `reviews`, `game_review`, `tactics`, `endgame`, `openings` or `clock`; `kind` is
+    `reviews`, `game_review`, `tactics`, `theme`, `course` or `clock`. `done` counts the day's
+    distinct puzzles attempted that match the item (ADR 0035 §3), or for `game_review` the
+    self-reviews submitted that day (ADR 0036 §5).
   - `week[]` is `{ day, minutes, items, completedItems, complete }` for the last 7 days with a plan.
   - `planStreak` counts consecutive complete days ending today or yesterday.
   - `weights[]` is `{ area, weight }`, the expected points per game behind each area's time.
@@ -481,7 +510,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
     14 days in the last 120); the low and high values are 80% intervals.
   - `milestones[]` is `{ rating, tacticsRating, blundersPer100, conversionPct, current, reached }`.
   - `skills[]` is `{ key, label, value, target, unit, higherIsBetter, progress, met, sample, link,
-    linkText }`. `value` is null without data, and then `link` says where to start.
+    linkText }`. `value` is null without data, and then `link` says where to start. Since ADR 0036
+    a `review` bar gives the share of the last 30 days' serious games reviewed yourself (target 80%).
 
 ### Practice sessions
 

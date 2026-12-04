@@ -1,5 +1,6 @@
 package me.apella.chesstrainer.games
 
+import me.apella.chesstrainer.selfreview.TurningPointsDto
 import java.time.Instant
 import java.util.UUID
 
@@ -55,6 +56,8 @@ data class GameDetailDto(
     val moves: List<MoveWithEval> = emptyList(),
     /** Set for a master game of the training library (ADR 0024); null for a player's own game. */
     val master: MasterGameInfo? = null,
+    /** Engine-derived turning points of the current run (ADR 0036); null when not analyzed. */
+    val turningPoints: TurningPointsDto? = null,
 )
 
 /** Who played a master game, where, and under what license, from its PGN headers. */
@@ -95,6 +98,7 @@ fun GameEntity.toSummary() =
 fun GameEntity.toDetail(
     moves: List<MoveWithEval> = emptyList(),
     master: MasterGameInfo? = null,
+    turningPoints: TurningPointsDto? = null,
 ) = GameDetailDto(
     id = id!!,
     playedAt = playedAt,
@@ -112,4 +116,5 @@ fun GameEntity.toDetail(
     analysisStatus = analysisStatus,
     moves = moves,
     master = master,
+    turningPoints = turningPoints,
 )

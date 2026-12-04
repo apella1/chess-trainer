@@ -1,6 +1,8 @@
 package me.apella.chesstrainer.plan
 
 import me.apella.chesstrainer.accounts.Trainer
+import me.apella.chesstrainer.selfreview.REVIEW_QUEUE_DAYS
+import me.apella.chesstrainer.selfreview.SelfReviewService
 import me.apella.chesstrainer.tactics.MODE_LINE
 import me.apella.chesstrainer.tactics.MODE_MOVE
 import me.apella.chesstrainer.tactics.OVERALL_MOTIF
@@ -24,6 +26,7 @@ class GoalService(
     private val jdbc: JdbcTemplate,
     private val plans: PlanService,
     private val tactics: TacticsRatingService,
+    private val selfReviews: SelfReviewService,
 ) {
     fun goal(trainer: Trainer): GoalDto {
         val goal = active(trainer)
@@ -233,6 +236,7 @@ class GoalService(
                     else -> "Drill under time pressure"
                 },
             ),
+            reviewSkill(trainer, ::skill),
             skill(
                 "openings",
                 "Opening points lost per game",
@@ -244,6 +248,27 @@ class GoalService(
                 if (m.openingPointsPerGame == null) "/games" else "/training",
                 if (m.openingPointsPerGame == null) noGames else "Opening courses",
             ),
+        )
+    }
+
+    /** ADR 0036 §5: the share of the last [REVIEW_QUEUE_DAYS] days' serious games reviewed yourself. */
+    private fun reviewSkill(
+        trainer: Trainer,
+        skill: (String, String, Double?, Double, String, Boolean, String?, String, String) -> SkillDto,
+    ): SkillDto {
+        val now = plans.clock.instant()
+        val stats = selfReviews.stats(trainer, now.minus(Duration.ofDays(REVIEW_QUEUE_DAYS)), now)
+        val share = if (stats.seriousGames > 0) Math.round(1000.0 * stats.seriousReviewed / stats.seriousGames) / 10.0 else null
+        return skill(
+            "review",
+            "Serious games reviewed",
+            share,
+            REVIEW_SHARE_TARGET_PCT,
+            "%",
+            true,
+            "${stats.seriousReviewed} of ${stats.seriousGames} rapid and daily games in the last $REVIEW_QUEUE_DAYS days",
+            "/games?tab=review",
+            if (share == null) "Play a rapid game, then review it yourself" else "Review a game yourself",
         )
     }
 }

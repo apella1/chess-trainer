@@ -95,6 +95,8 @@ data class PlanDto(
     val weights: List<AreaWeight>,
     /** Currently closed types, and reopenings not yet seen. */
     val closures: List<ClosureDto>,
+    /** Serious games waiting for a self-review (ADR 0036 §4). */
+    val reviewQueue: Int = 0,
 )
 
 data class PlanSettingsRequest(

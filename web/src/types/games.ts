@@ -1,3 +1,5 @@
+import type { TurningPoints } from "@/types/selfReview";
+
 export interface GameSummary {
   id: string;
   playedAt: string | null;
@@ -36,6 +38,8 @@ export interface GameDetail extends GameSummary {
   moves: MoveWithEval[];
   /** Set for a master game of the training library (ADR 0024); absent or null for a player's game. */
   master?: MasterGameInfo | null;
+  /** Engine-derived turning points of the current run (ADR 0036); null when not analyzed. */
+  turningPoints?: TurningPoints | null;
 }
 
 export interface MasterGameInfo {

@@ -18,6 +18,9 @@ import java.util.UUID
 /** Puzzles generated from the player's own games; the only ones in Train, sessions, and statistics. */
 const val OWN_GAME_SOURCE = "own_game"
 
+/** `puzzles.origin` of a puzzle the player made with Drill this (ADR 0036). */
+const val PLAYER_ORIGIN = "player"
+
 /**
  * Business logic for puzzle retrieval and attempt recording.
  */
