@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  */
 
 /** Stored on every daily plan. */
-const val PLAN_MODEL_VERSION = "2"
+const val PLAN_MODEL_VERSION = "3"
 
 val DAILY_MINUTES_CHOICES = listOf(15, 30, 60)
 const val DEFAULT_DAILY_MINUTES = 30
@@ -26,6 +26,9 @@ const val REVIEW_MAX_SHARE = 0.4
 const val MINUTES_PER_REVIEW = 1.0
 const val MINUTES_PER_PUZZLE = 1.5
 const val MINUTES_PER_COURSE_POSITION = 2.0
+
+/** One endgame played out against the engine (ADR 0037 §6). */
+const val MINUTES_PER_PLAYOUT = 4.0
 
 /** Tactics of at least this many minutes also get a theme item (a third of the time). */
 const val THEME_SPLIT_MINUTES = 15
@@ -86,9 +89,6 @@ val TACTICAL_TYPES =
         "back_rank",
         "ignored_threat",
     )
-
-/** Lichess themes for endgame technique, in the order they are offered. */
-val ENDGAME_THEMES = listOf("rook-endgame", "pawn-endgame", "promotion")
 
 /**
  * A stage on the way to the goal and its targets (§6). Heuristics of this project, not a

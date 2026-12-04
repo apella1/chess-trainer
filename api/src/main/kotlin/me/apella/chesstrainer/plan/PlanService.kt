@@ -4,6 +4,7 @@ import me.apella.chesstrainer.accounts.Trainer
 import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.diagnosis.DiagnosisDto
 import me.apella.chesstrainer.diagnosis.DiagnosisService
+import me.apella.chesstrainer.endgames.EndgameService
 import me.apella.chesstrainer.practice.practiceStreak
 import me.apella.chesstrainer.progress.ProgressService
 import me.apella.chesstrainer.selfreview.SelfReviewService
@@ -34,6 +35,7 @@ class PlanService(
     private val progress: ProgressService,
     private val training: TrainingService,
     private val selfReviews: SelfReviewService,
+    private val endgames: EndgameService,
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -204,22 +206,19 @@ class PlanService(
                     ),
                 )
             AREA_TACTICS -> tacticsItems(trainer, a.minutes, cost, closed)
-            AREA_ENDGAME -> {
-                val theme = endgameTheme(trainer)
+            AREA_ENDGAME ->
                 listOf(
                     PlanItemSpec(
                         "endgame",
                         a.area,
-                        "theme",
-                        "Endgame technique: ${theme.second}",
+                        "playout",
+                        "Endgames: play out positions",
                         "Won positions not converted: ${costText(cost["conversion"]).lowercase()}",
                         a.minutes,
-                        PlanRules.target(a.minutes, MINUTES_PER_PUZZLE),
-                        "/training/themes/${theme.first}",
-                        themeId = theme.first,
+                        PlanRules.target(a.minutes, MINUTES_PER_PLAYOUT),
+                        "/training?tab=endgames",
                     ),
                 )
-            }
             AREA_OPENINGS -> {
                 val course = progress.recommendations(trainer).recommendations.firstOrNull { it.kind == "course" && it.courseId != null }
                 listOf(
@@ -320,12 +319,6 @@ class PlanService(
                 null
             },
         )
-    }
-
-    private fun endgameTheme(trainer: Trainer): Pair<String, String> {
-        val themes = training.themes(trainer).themes.filter { it.id in ENDGAME_THEMES }
-        val pick = themes.firstOrNull { it.mastery != "mastered" } ?: themes.first()
-        return pick.id to pick.title
     }
 
     private fun measures(d: DiagnosisDto) =
@@ -543,6 +536,7 @@ class PlanService(
         val start = Timestamp.from(day.atStartOfDay(ZoneOffset.UTC).toInstant())
         val end = Timestamp.from(day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant())
         if (item.kind == "game_review") return selfReviews.submittedBetween(trainer.accountId, start.toInstant(), end.toInstant())
+        if (item.kind == "playout") return endgames.finishedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         val earlier =
             "EXISTS (SELECT 1 FROM puzzle_attempts e WHERE e.puzzle_id = a.puzzle_id " +
                 "AND e.account_id = a.account_id AND e.attempted_at < a.attempted_at)"

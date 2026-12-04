@@ -66,6 +66,10 @@ logging:
     org.flywaydb: INFO
     org.springframework.security: WARN
 
+# Engine service for endgame play-out (ADR 0037). Internal network only.
+engine:
+  url: ${ENGINE_URL:http://engine:8090}
+
 chesscom:
   user-agent: ${CHESSCOM_USER_AGENT:ChessTrainer/1.0 contact@example.com}
 

@@ -22,7 +22,7 @@ import java.util.UUID
  * Box 1 = same day, Box 2 = 1 day, ..., Box 5 = 16 days.
  * Failed puzzles return to Box 1.
  */
-private val BOX_INTERVALS_HOURS =
+internal val BOX_INTERVALS_HOURS =
     mapOf(
         1 to 0L,
         2 to 24L,
@@ -35,7 +35,7 @@ private val BOX_INTERVALS_HOURS =
 private const val SESSION_SIZE = 10
 
 /** Highest Leitner box. */
-private const val MAX_BOX = 5
+internal const val MAX_BOX = 5
 
 /** How far back practice days are read when computing the streak. */
 private const val STREAK_LOOKBACK_DAYS = 366L

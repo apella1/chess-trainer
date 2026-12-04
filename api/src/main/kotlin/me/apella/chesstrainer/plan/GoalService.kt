@@ -214,11 +214,11 @@ class GoalService(
                 "%",
                 true,
                 "${m.winningGames} winning positions in $games",
-                if (analyzed) "/training/themes/rook-endgame" else "/games",
+                if (analyzed) "/training?tab=endgames" else "/games",
                 when {
                     !analyzed -> noGames
-                    m.conversionPct == null -> "No won positions yet: practise endgame technique"
-                    else -> "Practise endgame technique"
+                    m.conversionPct == null -> "No won positions yet: play out the endgame library"
+                    else -> "Play out the positions you did not convert"
                 },
             ),
             skill(

@@ -26,6 +26,19 @@ const val DRILL_THEME = "drill"
 
 private val UCI = Regex("^[a-h][1-8][a-h][1-8][qrbn]?$")
 
+/** A game's decisive own move and the position before it (ADR 0036 §1, used by ADR 0037 §3). */
+data class DecisiveMove(
+    val gameId: UUID,
+    val runId: UUID,
+    val userId: UUID,
+    val result: String?,
+    val ply: Int,
+    val san: String,
+    val fenBefore: String,
+    val playerWinPctBefore: Double,
+    val playerWinPctAfter: Double,
+)
+
 /** Self-review counts for the weekly report and the plan (ADR 0036 §5). */
 data class ReviewStats(
     val seriousGames: Int,
@@ -157,6 +170,33 @@ class SelfReviewService(
             runId,
             TURNING_POINTS_VERSION,
             TurningPoints.of(plies(gameId, runId).map { it.facts }, g.userColor, g.result),
+        )
+    }
+
+    /**
+     * The own move that lost or drew [gameId] (its `decisive` turning point, ADR 0036 §1) with the
+     * position before it, or null when the game has none (won, unanalyzed, or recovered later).
+     * Endgame play-out starts from it (ADR 0037 §3).
+     */
+    fun decisiveOwnMove(gameId: UUID): DecisiveMove? {
+        val g = game(gameId)
+        val runId = g.runId ?: return null
+        val rows = plies(gameId, runId)
+        val point =
+            TurningPoints
+                .of(rows.map { it.facts }, g.userColor, g.result)
+                .firstOrNull { it.ownMove && KIND_DECISIVE in it.kinds } ?: return null
+        val row = rows.first { it.facts.ply == point.ply }
+        return DecisiveMove(
+            gameId,
+            runId,
+            g.userId,
+            g.result,
+            point.ply,
+            point.san,
+            row.fenBefore,
+            point.playerWinPctBefore,
+            point.playerWinPctAfter,
         )
     }
 

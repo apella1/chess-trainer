@@ -265,7 +265,7 @@ class PlanIntegrationTest : IntegrationTestBase() {
             .andExpect(jsonPath("$.skills[?(@.key == 'tactics')].linkText").value(hasItem("Solve puzzles on Train")))
             // Analyzed games without a won position: the bar says so and links to the practice.
             .andExpect(jsonPath("$.skills[?(@.key == 'conversion')].value").value(hasItem(nullValue())))
-            .andExpect(jsonPath("$.skills[?(@.key == 'conversion')].link").value(hasItem("/training/themes/rook-endgame")))
+            .andExpect(jsonPath("$.skills[?(@.key == 'conversion')].link").value(hasItem("/training?tab=endgames")))
 
         // 30 games over 60 days climbing a point a day.
         repeat(30) { i -> game(userId, daysAgo(6L + 2 * i), rating = 1240 - 2 * i) }

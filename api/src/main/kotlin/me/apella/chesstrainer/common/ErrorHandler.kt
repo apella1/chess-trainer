@@ -1,6 +1,7 @@
 package me.apella.chesstrainer.common
 
 import jakarta.servlet.http.HttpServletRequest
+import me.apella.chesstrainer.endgames.EngineUnavailableException
 import org.slf4j.LoggerFactory
 import org.springframework.http.HttpStatus
 import org.springframework.http.ResponseEntity
@@ -75,6 +76,20 @@ class GlobalExceptionHandler {
                 status = 409,
                 error = "Conflict",
                 message = ex.message ?: "Conflict with current state",
+                path = request.requestURI,
+            ),
+        )
+
+    @ExceptionHandler(EngineUnavailableException::class)
+    fun handleEngineUnavailable(
+        ex: EngineUnavailableException,
+        request: HttpServletRequest,
+    ): ResponseEntity<ApiError> =
+        ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(
+            ApiError(
+                status = 503,
+                error = "Service Unavailable",
+                message = ex.message ?: "The engine service is unavailable",
                 path = request.requestURI,
             ),
         )

@@ -62,6 +62,7 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | `UnauthorizedException` (wrong credentials or current password) | 401 |
 | `ConflictException` | 409 (the request conflicts with current state, for example a review for an unanalyzed game) |
 | `IllegalArgumentException`, malformed JSON body | 400 |
+| `EngineUnavailableException` (the engine service is down or busy, ADR 0037) | 503 |
 | anything else | 500, with the generic message "An unexpected error occurred" |
 
 ## Endpoints
@@ -477,6 +478,39 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   - `priorities[]` is `{ type, pointsPerGame, themeId, themeTitle }`, the 3 costliest types
     excluding `other`.
 
+### Endgames and play-out (ADR 0037)
+
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/endgames` | | `EndgamesDto`: the library with the account's progress |
+| GET | `/api/endgames/conversions` | | `{ positions[], windowDays }`: Convert it / Save it positions from your own player's lost or drawn analyzed games of the last 90 days (not bullet), newest first, at most one per game |
+| POST | `/api/endgames/attempts` | body `{ positionKey }` | `201` `AttemptDto`. An open attempt on the same position becomes `abandoned` (`restarted`). 400 for an unknown key, a game that is not your own player's, or a ply that is not the game's decisive own move; 404 for an unknown game |
+| GET | `/api/endgames/attempts/{id}` | | `AttemptDto`; 404 for another account's attempt |
+| POST | `/api/endgames/attempts/{id}/moves` | body `{ uci }` | `AttemptDto` after the player's move and the engine's reply. 400 for a malformed or illegal move (nothing stored); 409 once the attempt has ended; 503 when the engine service is unavailable |
+| POST | `/api/endgames/attempts/{id}/resign` | | `AttemptDto` (`failed`, `resigned`); 409 once ended |
+
+- Position keys are `lib:<lesson>:<position>` (from `content/endgames.json`) or
+  `game:<gameId>:<ply>`.
+- `EndgamesDto` is `{ lessons[], due[], learned, total }`.
+  - `lessons[]` is `{ id, title, summary, paragraphs, positions[], learned }`; `positions[]` is
+    `{ key, id, title, prompt, fen, goal, moveLimit, keyMoveSan, progress }`.
+  - `due[]` is `{ key, source, title, goal, dueAt, gameId }`: positions whose last play-out failed
+    and that are due again (library or game).
+  - `progress` (null before the first finished attempt) is `{ box, dueAt, due, lastResult,
+    attempts, successes, learned }`. `learned` means at least one success.
+- `goal` is `mate`, `promote`, `win` or `draw`.
+- `positions[]` of conversions is `{ key, gameId, ply, kind, goal, moveLimit, fen, playedSan,
+  playerWinPctBefore, playerWinPctAfter, playedAt, timeClass, opponent, result, progress }`.
+  `kind` is `convert` (goal `win`, 40 moves) or `save` (goal `draw`, 30 moves).
+- `AttemptDto` is `{ id, positionKey, source, title, prompt, gameId, ply, startFen, fen,
+  playerColor, goal, moveLimit, playerMoves, moves[], status, endReason, engine, depth, createdAt,
+  finishedAt, progress }`.
+  - `moves[]` is `{ uci, san, by, fen, playerWinPct }`; `by` is `player` or `engine`.
+  - `status` is `playing`, `success`, `failed` or `abandoned`. `endReason` is `goal`, `impossible`,
+    `move_limit`, `draw_rule`, `mated`, `resigned` or `restarted`. The rules are in
+    `endgames/PlayoutRules.kt` (ADR 0037 §4).
+  - `progress` is the position's schedule after the attempt ended (null while playing).
+
 ### Plan and goal (ADR 0035)
 
 | Method | Path | Params | Response |
@@ -493,9 +527,10 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   games in `/api/review-queue` (ADR 0036).
   - `items[]` is `{ key, area, kind, title, reason, minutes, target, done, complete, link }`.
     `area` is `reviews`, `game_review`, `tactics`, `endgame`, `openings` or `clock`; `kind` is
-    `reviews`, `game_review`, `tactics`, `theme`, `course` or `clock`. `done` counts the day's
-    distinct puzzles attempted that match the item (ADR 0035 §3), or for `game_review` the
-    self-reviews submitted that day (ADR 0036 §5).
+    `reviews`, `game_review`, `tactics`, `theme`, `course`, `clock` or `playout`. `done` counts the
+    day's distinct puzzles attempted that match the item (ADR 0035 §3), for `game_review` the
+    self-reviews submitted that day (ADR 0036 §5), and for `playout` (the endgame item since
+    `modelVersion` 3) the play-outs finished that day (ADR 0037 §6).
   - `week[]` is `{ day, minutes, items, completedItems, complete }` for the last 7 days with a plan.
   - `planStreak` counts consecutive complete days ending today or yesterday.
   - `weights[]` is `{ area, weight }`, the expected points per game behind each area's time.
@@ -578,6 +613,8 @@ progress/  progress report, priority types, and recommendations, derived from ga
 diagnosis/ rating-cost diagnosis, clock profile, conversion, trends, and weekly report snapshots (ADR 0033)
 tactics/   Glicko-2 tactics ratings of accounts and puzzles, calculation-mode judging (ADR 0034)
 plan/      goals and forecasts, the daily training plan, milestones, skill bars, closed weaknesses (ADR 0035)
+selfreview/ turning points, review it yourself, Drill this, the review queue (ADR 0036)
+endgames/  endgame library, Convert it / Save it positions, play-out rules, engine service client (ADR 0037)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)
 ```

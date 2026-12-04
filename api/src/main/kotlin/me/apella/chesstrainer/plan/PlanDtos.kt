@@ -8,7 +8,7 @@ import java.util.UUID
 data class PlanItemSpec(
     val key: String,
     val area: String,
-    /** `reviews`, `tactics`, `theme`, `course`, or `clock`: which attempts count towards it. */
+    /** `reviews`, `tactics`, `theme`, `course`, `clock`, `game_review` or `playout`: which attempts count towards it. */
     val kind: String,
     val title: String,
     val reason: String,
