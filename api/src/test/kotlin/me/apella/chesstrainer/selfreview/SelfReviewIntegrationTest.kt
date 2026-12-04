@@ -45,7 +45,7 @@ class SelfReviewIntegrationTest : IntegrationTestBase() {
     private fun accountOf(userId: UUID) =
         jdbc.queryForObject("SELECT account_id FROM account_players WHERE user_id = ? AND relation = 'self'", UUID::class.java, userId)!!
 
-    /** One ply of the fixture: the player's (or opponent's) win% before/after, the move played, and the engine's lines (UCI, cp). */
+    /** One ply of the fixture: the player's own win% before/after (on every ply), the move played, and the engine's lines (UCI, cp). */
     private data class Ply(
         val before: Double,
         val after: Double,
@@ -63,11 +63,11 @@ class SelfReviewIntegrationTest : IntegrationTestBase() {
             Ply(55.0, 50.0, "d2d4", listOf("e2e4" to 50, "d2d4" to 0, "g1f3" to -20)),
             Ply(50.0, 50.0, "e7e5"),
             Ply(50.0, 45.0, "g1f3", listOf("b1c3" to 0, "g1f3" to -10, "h2h3" to -200)),
-            Ply(55.0, 55.0, "b8c6"),
+            Ply(45.0, 45.0, "b8c6"),
             Ply(45.0, 12.0, "h2h4", listOf("c1g5" to -50, "f1e2" to -80, "a2a3" to -300), "hanging_piece"),
-            Ply(88.0, 88.0, "d8h4"),
+            Ply(12.0, 12.0, "d8h4"),
             Ply(12.0, 10.0, "a2a3", listOf("a2a4" to -500)),
-            Ply(90.0, 90.0, "h4f2"),
+            Ply(10.0, 10.0, "h4f2"),
         )
 
     private fun game(
@@ -203,7 +203,7 @@ class SelfReviewIntegrationTest : IntegrationTestBase() {
                 submit(
                     name,
                     gameId,
-                    """{"marks":[{"ply":6},{"ply":1,"proposedUci":"g1f3"},{"ply":3,"proposedUci":"b1c3"},
+                    """{"marks":[{"ply":6},{"ply":1,"proposedUci":"g1f3"},{"ply":3,"proposedUci":"e2e3"},
                        {"ply":5,"proposedUci":"c1g5"},{"ply":7,"proposedUci":"e1e2"}]}""",
                 ).andExpect(status().isOk)
                     .andReturn()
@@ -379,7 +379,7 @@ class SelfReviewIntegrationTest : IntegrationTestBase() {
             mapper.readTree(
                 mockMvc
                     .perform(post("/api/reports/weekly").with(signedIn(name)))
-                    .andExpect(status().isOk)
+                    .andExpect(status().isCreated)
                     .andReturn()
                     .response.contentAsString,
             )
