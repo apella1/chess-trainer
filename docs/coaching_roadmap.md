@@ -172,7 +172,7 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | 15 | Done (2026-12-03, ADR 0035) | — |
 | 16 | Done (2026-12-04, ADR 0036) | — |
 | 17 | Done (2026-12-04, ADR 0037) | — |
-| 18 | Pending | ADR (§4) |
+| 18 | In progress (ADR 0038) | — |
 | 19 | Pending | ADR (§4); 17, 18 for starting positions |
 
 ## 6. Implementation history

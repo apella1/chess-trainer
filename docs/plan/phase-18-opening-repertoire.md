@@ -4,7 +4,7 @@
 drills it with spaced repetition, and sees where their games leave it and what that costs.
 **Depends on:** Phases 10c (courses), 12b (explorer), 13 (rating cost by opening), 15 (plan,
 band weighting).
-**Status:** planned. Gaps C13, C15 (and C16 with Phase 15) in
+**Status:** in progress (ADR 0038). Gaps C13, C15 (and C16 with Phase 15) in
 [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
@@ -27,10 +27,12 @@ band weighting).
 - Opening books beyond the bundled Lichess opening data.
 
 ## Contract changes
-- To be fixed by an ADR before work starts. The expected changes are:
-  - tables for the repertoire and its drill schedule (additive);
-  - endpoints;
-  - the `/repertoire` route.
+Fixed by [ADR 0038](../adr/0038_opening_repertoire.md):
+- V27: `repertoire_moves`, `repertoire_drill_schedule`, `repertoire_drill_attempts`.
+- Endpoints under `/api/repertoire`; the `/repertoire` route (tabs tree, drill, deviations).
+- The engine service gains `POST /line` (legality, SAN, positions, engine checks); env vars
+  `CHECK_DEPTH`, `CHECK_MOVETIME_MS`.
+- The plan's openings item drills the repertoire when positions are due (`PLAN_MODEL_VERSION` 4).
 
 ## Tests
 - API: the repertoire tree keeps one move per position for the player's side; a mistake move is

@@ -256,7 +256,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 15 | [Goals, adaptive training plan and motivation](plan/phase-15-training-plan-goals.md) | Done (2026-12-03, ADR 0035) |
 | 16 | [Game review that trains](plan/phase-16-review-that-trains.md) | Done (2026-12-04, ADR 0036) |
 | 17 | [Endgames and conversion](plan/phase-17-endgames-conversion.md) | Done (2026-12-04, ADR 0037) |
-| 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | Planned (needs ADR) |
+| 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | In progress (ADR 0038) |
 | 19 | [Practice play against a human-like engine](plan/phase-19-practice-play.md) | Planned (needs ADR) |
 
 ## 9. Testing strategy (summary)
