@@ -37,6 +37,9 @@ class Settings(BaseSettings):
     # Each engine reply searches to this depth or for this long, whichever ends first.
     playout_depth: int = 20
     playout_movetime_ms: int = 700
+    # Engine checks of repertoire lines (ADR 0038): depth, capped per analysis by time.
+    check_depth: int = 16
+    check_movetime_ms: int = 1000
 
     # Maia / lc0 (optional human move prediction)
     lc0_path: str = "lc0"

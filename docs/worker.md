@@ -32,8 +32,9 @@ worker/
     ├── config.py     — env-based settings (pydantic-settings); the only place defaults live
     ├── db.py         — ALL SQL, including job claim/complete/fail/reap (there is no jobs.py)
     ├── engine.py     — Stockfish UCI wrapper
-    ├── engine_server.py — the engine service (ADR 0037): stdlib HTTP, a Stockfish pool, `GET /health`, `POST /playout/move`
+    ├── engine_server.py — the engine service (ADR 0037): stdlib HTTP, a Stockfish pool, `GET /health`, `POST /playout/move`, `POST /line`
     ├── playout.py    — play-out facts for one move: legality, game over, the player's score, the engine's reply, material facts
+    ├── lines.py      — line facts (ADR 0038): UCI, SAN and positions of a line, and engine checks of one colour's moves
     ├── analysis.py   — per-game analysis pipeline
     ├── winprob.py    — centipawn → win%, classification thresholds
     ├── classify.py   — mistake types, tags, phases
@@ -104,6 +105,8 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | ENGINE_POOL_SIZE      | `2`                                 | Engine service: Stockfish processes in the pool (one request each at a time) |
 | PLAYOUT_DEPTH         | `20`                                | Engine service: each play-out reply searches to this depth … |
 | PLAYOUT_MOVETIME_MS   | `700`                               | … or for this long, whichever ends first |
+| CHECK_DEPTH           | `16`                                | Engine service: repertoire line checks (`POST /line`, ADR 0038) search to this depth … |
+| CHECK_MOVETIME_MS     | `1000`                              | … or for this long per analysis, whichever ends first |
 
 The API's `ENGINE_URL` (`http://engine:8090`) points at the engine service.
 

@@ -105,6 +105,9 @@ services:
       ENGINE_POOL_SIZE: ${ENGINE_POOL_SIZE:-2}
       PLAYOUT_DEPTH: ${PLAYOUT_DEPTH:-20}
       PLAYOUT_MOVETIME_MS: ${PLAYOUT_MOVETIME_MS:-700}
+      # Repertoire line checks (ADR 0038).
+      CHECK_DEPTH: ${CHECK_DEPTH:-16}
+      CHECK_MOVETIME_MS: ${CHECK_MOVETIME_MS:-1000}
     healthcheck:
       test: ["CMD", "python", "-m", "worker.engine_server", "health"]
       interval: 30s

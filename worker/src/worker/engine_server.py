@@ -7,6 +7,7 @@ needs no database. Endpoints:
 
   GET  /health          200 {"status": "ok", "engines": n} while the pool is up
   POST /playout/move    {startFen, moves: [uci], move: uci} -> worker.playout.play's facts
+  POST /line            {startFen?, moves: [san|uci], checkColor?} -> worker.lines.line's facts (ADR 0038)
 """
 
 import json
@@ -20,7 +21,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from worker import playout
+from worker import lines, playout
 from worker.config import settings
 from worker.engine import EngineWrapper
 
@@ -69,6 +70,31 @@ def handle_move(pool: EnginePool, body: dict[str, Any]) -> tuple[int, dict[str, 
         return 503, {"error": "all engines are busy"}
 
 
+def handle_line(pool: EnginePool, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """The answer to POST /line: (status, JSON body)."""
+    start_fen = body.get("startFen")
+    moves = body.get("moves", [])
+    check_color = body.get("checkColor")
+    if start_fen is not None and not isinstance(start_fen, str):
+        return 400, {"error": "startFen is a string"}
+    if not isinstance(moves, list) or not all(isinstance(m, str) for m in moves):
+        return 400, {"error": "moves are strings"}
+    if check_color is not None and not isinstance(check_color, str):
+        return 400, {"error": "checkColor is white or black"}
+    try:
+        if check_color is None:
+            return 200, lines.line(None, start_fen, moves, None, settings.check_depth, settings.check_movetime_ms)
+        with pool.borrow() as engine:
+            return 200, lines.line(engine, start_fen, moves, check_color, settings.check_depth, settings.check_movetime_ms)
+    except lines.LineError as e:
+        return 400, {"error": str(e)}
+    except queue.Empty:
+        return 503, {"error": "all engines are busy"}
+
+
+ROUTES = {"/playout/move": handle_move, "/line": handle_line}
+
+
 def make_handler(pool: EnginePool):
     class Handler(BaseHTTPRequestHandler):
         def _send(self, status: int, payload: dict[str, Any]) -> None:
@@ -86,7 +112,8 @@ def make_handler(pool: EnginePool):
                 self._send(404, {"error": "not found"})
 
         def do_POST(self):  # noqa: N802
-            if self.path != "/playout/move":
+            route = ROUTES.get(self.path)
+            if route is None:
                 self._send(404, {"error": "not found"})
                 return
             length = int(self.headers.get("Content-Length") or 0)
@@ -101,7 +128,7 @@ def make_handler(pool: EnginePool):
             if not isinstance(body, dict):
                 self._send(400, {"error": "the body is not a JSON object"})
                 return
-            status, payload = handle_move(pool, body)
+            status, payload = route(pool, body)
             self._send(status, payload)
 
         def log_message(self, format, *args):  # noqa: A002 (stdlib signature)

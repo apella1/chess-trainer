@@ -31,3 +31,5 @@ def test_engine_service_defaults_match_compose():
 
     s = config_module.Settings()
     assert (s.engine_port, s.engine_pool_size, s.playout_depth, s.playout_movetime_ms) == (8090, 2, 20, 700)
+    # ADR 0038: repertoire line checks.
+    assert (s.check_depth, s.check_movetime_ms) == (16, 1000)
