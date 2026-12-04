@@ -172,12 +172,23 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | 15 | Done (2026-12-03, ADR 0035) | — |
 | 16 | Done (2026-12-04, ADR 0036) | — |
 | 17 | Done (2026-12-04, ADR 0037) | — |
-| 18 | In progress (ADR 0038) | — |
+| 18 | Done (2026-12-04, ADR 0038) | — |
 | 19 | Pending | ADR (§4); 17, 18 for starting positions |
 
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-04: Phase 18 done** (`b878ca8` ADR 0038, `966b0a7` engine `/line`, `a40675d` V27,
+  `753220e` API, `77df1aa` web). Closes C13, C15.
+  - **Repertoire**: one tree per colour, keyed by position. Lines come from courses, the explorer,
+    own games, deviations or the board. Every player move is checked by the engine service at the
+    club thresholds; a mistake is saved only on purpose. Depth follows the band (6 or 10 moves).
+  - **Drill**: spaced recall per position (practice Leitner intervals; a miss comes back after
+    20 h), with the course step's plan after each answer.
+  - **Deviations**: the first move off the repertoire in recent own games, by you or the opponent,
+    costed in expected points, with Drill this and Add to repertoire.
+  - The plan's openings item drills the repertoire when positions are due (`PLAN_MODEL_VERSION` 4).
 
 - **2026-12-04: Phase 17 done** (`5335886` ADR 0037, `2522081` engine service, `488108f` library,
   `24c0ffb` V26, `5388a44` API, `4af9977` web). Closes C17, C18.

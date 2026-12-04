@@ -298,6 +298,23 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 18
+1. Open **Repertoire** (sidebar, or `g` then `k`). As White, under **Add a line**, choose a course
+   (for example *London System*) and a line, then **Check this line**. The engine service checks
+   each of your moves, cuts the line at your band's depth, and **Add** saves it. Switch to Black
+   and do the same with the *Scandinavian Defense*.
+2. **On the board**, play a line with a bad move of yours (for example `1.e4 c5 2.Ba6`). The preview
+   calls it a mistake with the better move, and saving needs **Save it anyway**. A move that
+   conflicts with one you already play is refused: **Remove** it in the tree first.
+3. **Drill** asks each due position: play your move. A miss shows your move and the course plan,
+   and comes back the next day; a correct answer comes back later.
+4. **Deviations** lists the first move of each recent own game that left the repertoire, with its
+   cost: **Drill this** for yours, **Add to repertoire** for the opponent's (with the engine's
+   reply), **See the game**. The game view (**Add to repertoire** on an opening move), the
+   explorer's common mistakes and course pages link here; with positions due, **Plan** shows
+   *Drill your repertoire*. Moves: `SELECT color, san, by_side, check_verdict, flagged, removed_at
+   FROM repertoire_moves;`
+
 ### Phase 17
 1. Open **Training → Endgames**. Pick a lesson (for example *The square of the pawn*), read it, and
    click **Play it out**, then **Start**. Push the pawn: the engine (Stockfish, depth 20, in the
