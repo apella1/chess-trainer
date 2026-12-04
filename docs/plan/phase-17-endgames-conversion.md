@@ -5,7 +5,7 @@ essential theoretical positions and the positions they failed to convert in thei
 playing them out against the engine.
 **Depends on:** Phases 2 (engine), 10c (training content format), 13 (conversion rate), 15 (plan
 areas).
-**Status:** planned. Gaps C17, C18 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** in progress (ADR 0037). Gaps C17, C18 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Endgame library (C17):** essential positions in ordered lessons, in the course format of ADR
@@ -35,13 +35,15 @@ areas).
 - Complex endgames beyond the essential list (later content).
 
 ## Contract changes
-- To be fixed by an ADR before work starts. The expected changes are:
-  - content files for the library;
-  - tables for play-out attempts and their schedule;
-  - an interactive engine path for play-out moves, shared with Phase 19's decision (the job queue
-    is too slow for move-by-move play);
-  - endpoints;
-  - possibly local Syzygy tablebases (size, license, mount; AGENTS rule 8).
+Fixed by [ADR 0037](../adr/0037_endgame_playout_and_engine_service.md):
+- An internal `engine` service (worker image, stdlib HTTP, a Stockfish pool) answers play-out
+  moves; shared with Phase 19. Env vars `ENGINE_PORT`, `ENGINE_POOL_SIZE`, `PLAYOUT_DEPTH`,
+  `PLAYOUT_MOVETIME_MS` (worker) and `ENGINE_URL` (API).
+- Content file `content/endgames.json`. No tablebases: every library position has five pieces or
+  fewer and is checked by Stockfish in the tests.
+- V26: `endgame_attempts` and `endgame_schedule`.
+- Endpoints under `/api/endgames`; routes `/training?tab=endgames`, `/training/endgames/:lessonId`,
+  `/training/endgames/play`. The plan's endgame item becomes play-outs (`PLAN_MODEL_VERSION` 3).
 
 ## Tests
 - Worker: every library position is legal, its goal is what the engine (or tablebase) says, and
