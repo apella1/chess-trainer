@@ -4,7 +4,7 @@
 the coach. Any moment can become a drill.
 **Depends on:** Phases 2 (analysis), 3 (puzzles), 4 and 9c (reviews on request), 10b (coach and
 integrated analysis), 13 (rating cost).
-**Status:** planned. Gaps C9–C12, C26 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** in progress (ADR 0036). Gaps C9–C12, C26 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Turning points (C10):** for every analyzed game, without needing an LLM review:
@@ -37,11 +37,16 @@ integrated analysis), 13 (rating cost).
 - Reviewing opponents' games (followed players stay read-only, as today).
 
 ## Contract changes
-- To be fixed by an ADR before work starts. The expected changes are:
-  - turning points, stored or derived on read;
-  - a table for self-review attempts;
-  - a `source` value for player-made puzzles;
-  - endpoints for the queue, self-review and drill creation.
+Fixed by [ADR 0036](../adr/0036_review_that_trains.md):
+- Turning points are derived on read from the current run and returned in
+  `GameDetailDto.turningPoints` (nothing stored).
+- V25: the `self_reviews` table. On `puzzles`, an `origin` column (`generated` or `player`) with
+  `source_game_id`, `source_ply` and `source_run_id`. Player-made puzzles keep
+  `source = 'own_game'`, instead of the new `source` value first expected, so every own-puzzle
+  reader keeps working.
+- Endpoints: `GET`/`POST /api/games/{id}/self-review`, `POST /api/games/{id}/drills`,
+  `GET /api/review-queue`. `PlanDto.reviewQueue`, the weekly report's `review` block, and the
+  plan's game-review item (`PLAN_MODEL_VERSION` 2).
 
 ## Tests
 - Worker or API: turning points on fixture games with a known decisive blunder and a missed win;

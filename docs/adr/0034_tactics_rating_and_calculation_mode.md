@@ -47,7 +47,8 @@ Lichess puzzles (53 one-move, 627 longer); 108 course positions; 23 attempts.
 4. **Which attempts are rated.** Only the account's first attempt on a puzzle in that mode, with
    no hint and no time limit, on an own or Lichess puzzle. Repeat reviews (6a), hints, timed
    drills and course positions are recorded as before and marked `rated = false`. Practice
-   replays are never sent to the API.
+   replays are never sent to the API. Player-made puzzles (ADR 0036) are never rated: the player
+   saw the engine's answer when making them.
 5. **History.** Every rated attempt writes a `tactics_rating_history` row per updated rating:
    the player's rating before and after, the deviation after, and the puzzle's rating before and
    after.
