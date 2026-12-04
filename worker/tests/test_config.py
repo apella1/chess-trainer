@@ -23,3 +23,11 @@ def test_settings_load_from_env(monkeypatch):
     assert s.ollama_model == "llama3.1:8b"
     assert s.analysis_depth == 14
     assert s.worker_poll_seconds == 5
+
+
+def test_engine_service_defaults_match_compose():
+    """ADR 0037: the engine service's defaults (also in docker-compose.yml and .env.example)."""
+    import worker.config as config_module
+
+    s = config_module.Settings()
+    assert (s.engine_port, s.engine_pool_size, s.playout_depth, s.playout_movetime_ms) == (8090, 2, 20, 700)

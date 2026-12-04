@@ -31,6 +31,13 @@ class Settings(BaseSettings):
     # Delete done jobs older than this many days (ADR 0016). 0 turns retention off.
     job_retention_days: int = 30
 
+    # Engine service for play-out moves (ADR 0037): a stdlib HTTP server on the internal network.
+    engine_port: int = 8090
+    engine_pool_size: int = 2
+    # Each engine reply searches to this depth or for this long, whichever ends first.
+    playout_depth: int = 20
+    playout_movetime_ms: int = 700
+
     # Maia / lc0 (optional human move prediction)
     lc0_path: str = "lc0"
     maia_weights_path: str | None = None

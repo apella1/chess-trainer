@@ -38,6 +38,8 @@ services:
       SERVER_PORT: 8084
       CHESSCOM_USER_AGENT: ${CHESSCOM_USER_AGENT:-ChessTrainer/1.0 contact@example.com}
       FIRST_PASS_GAMES: ${FIRST_PASS_GAMES:-10}
+      # Endgame play-out (ADR 0037). The API starts without it; play-out then answers 503.
+      ENGINE_URL: ${ENGINE_URL:-http://engine:8090}
     depends_on:
       postgres:
         condition: service_healthy
@@ -84,6 +86,31 @@ services:
       timeout: 15s
       retries: 3
       start_period: 60s
+    restart: unless-stopped
+
+  # Play-out moves for endgames (ADR 0037): the worker image running a stdlib HTTP server with a
+  # pool of Stockfish processes. Internal network only: no host port, no database.
+  engine:
+    build:
+      context: ./worker
+      target: runtime
+      additional_contexts:
+        repo: .
+    command: ["python", "-m", "worker.engine_server"]
+    networks:
+      - chess_trainer_net
+    environment:
+      STOCKFISH_PATH: ${STOCKFISH_PATH:-/usr/games/stockfish}
+      ENGINE_PORT: ${ENGINE_PORT:-8090}
+      ENGINE_POOL_SIZE: ${ENGINE_POOL_SIZE:-2}
+      PLAYOUT_DEPTH: ${PLAYOUT_DEPTH:-20}
+      PLAYOUT_MOVETIME_MS: ${PLAYOUT_MOVETIME_MS:-700}
+    healthcheck:
+      test: ["CMD", "python", "-m", "worker.engine_server", "health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     restart: unless-stopped
 
   # Scheduled database backups into backups/scheduled/ (ADR 0027). Manual `make backup` dumps in

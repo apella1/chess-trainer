@@ -37,10 +37,12 @@ Constraints:
   the start FEN, the moves so far (UCI) and the player's move, and returns:
   - whether the move is legal, and its SAN;
   - the position after it, and whether the game ended there (checkmate, stalemate, insufficient
-    material, threefold repetition, or the fifty-move rule, all from python-chess with
-    `claim_draw`);
-  - otherwise: the engine's evaluation for the player before the reply, whether the move
-    promoted, the engine's reply (SAN and UCI), and the game-over state after the reply.
+    material, a position that has occurred three times, or 50 moves by each side without a
+    capture or pawn move; python-chess's `claim_draw` is not used, because it also counts a
+    repetition the side to move could only make next);
+  - whether the move promoted, and the material facts after it: the defender has a bare king,
+    and the player still has mating material;
+  - otherwise: the engine's evaluation for the player before the reply, the engine's reply (SAN and UCI), and the game-over state after the reply.
 - **Strength.** The engine searches to `PLAYOUT_DEPTH` (20) or for `PLAYOUT_MOVETIME_MS` (700),
   whichever ends first, with one thread per process. That is full strength for these endgames.
 - **The API calls it** through `EngineClient`, a Spring `RestClient` to `ENGINE_URL`
@@ -69,8 +71,8 @@ Constraints:
   `moveLimit` (the player's moves), a prompt, and a `keyMove` that the text names. Goals:
   - `mate`: checkmate the defender;
   - `promote`: promote a pawn while staying winning;
-  - `win`: reach a position the engine scores as a forced mate, or at least `WIN_SECURED_CP`
-    (1000) for the player;
+  - `win`: leave the defender a bare king while keeping mating material, or reach a position the
+    engine scores as a forced mate, or at least `WIN_SECURED_CP` (1000) for the player;
   - `draw`: hold.
 - **Checks (`make test`, `@pytest.mark.engine`):**
   - every FEN is legal and has the player to move;
@@ -104,7 +106,10 @@ Constraints:
   - **Success:**
     - `mate`: the player checkmated.
     - `promote`: the player promoted, and their win% is at least `CONVERSION_WIN_PCT`.
-    - `win`: checkmate, an engine mate score for the player, or at least `WIN_SECURED_CP`.
+    - `win`: checkmate; the defender left with a bare king while the player can still mate
+      (`defenderBareKing`, `playerCanMate` from the service); an engine mate score for the
+      player; or at least `WIN_SECURED_CP`. Stockfish often scores a won K+Q or K+R ending at
+      about +5 until it sees the mate, so the material fact is what usually ends a won ending.
     - `draw`: a draw by rule, the move limit reached with the player's win% above
       `SAVE_WIN_PCT`, or the player checkmating the engine.
   - **Failure (the goal became impossible, from engine facts):**

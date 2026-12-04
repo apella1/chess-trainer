@@ -98,6 +98,18 @@ class EngineWrapper:
 
         return infos
 
+    def reply(self, board: chess.Board, depth: int, movetime_ms: int) -> dict[str, Any]:
+        """
+        The engine's choice in [board] for a play-out (ADR 0037): one line, searched to [depth]
+        or for [movetime_ms], whichever ends first. Each call is its own game (no hash carried
+        over between players' positions).
+        """
+        if self._engine is None:
+            raise RuntimeError("Engine not started")
+        limit = chess.engine.Limit(depth=depth, time=movetime_ms / 1000)
+        info = self._engine.analyse(board, limit, multipv=1, game=object())
+        return info[0] if isinstance(info, list) else info
+
     @property
     def is_running(self) -> bool:
         return self._engine is not None and self._engine.transport.is_active

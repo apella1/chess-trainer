@@ -32,6 +32,8 @@ worker/
     ├── config.py     — env-based settings (pydantic-settings); the only place defaults live
     ├── db.py         — ALL SQL, including job claim/complete/fail/reap (there is no jobs.py)
     ├── engine.py     — Stockfish UCI wrapper
+    ├── engine_server.py — the engine service (ADR 0037): stdlib HTTP, a Stockfish pool, `GET /health`, `POST /playout/move`
+    ├── playout.py    — play-out facts for one move: legality, game over, the player's score, the engine's reply, material facts
     ├── analysis.py   — per-game analysis pipeline
     ├── winprob.py    — centipawn → win%, classification thresholds
     ├── classify.py   — mistake types, tags, phases
@@ -98,6 +100,12 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | JOB_RETENTION_DAYS    | `30`                                | Delete `done` jobs older than this, hourly (ADR 0016). `0` turns retention off. Never touches `pending`, `running`, or `failed` |
 | LC0_PATH              | `lc0`                               | Optional Maia (ADR 0012) |
 | MAIA_WEIGHTS_PATH     | unset (empty)                       | Optional Maia. Empty means off. In Docker, Maia also needs lc0 in the image and the weights mounted, neither of which exists yet |
+| ENGINE_PORT           | `8090`                              | Engine service only (`python -m worker.engine_server`, ADR 0037): its HTTP port on the internal network |
+| ENGINE_POOL_SIZE      | `2`                                 | Engine service: Stockfish processes in the pool (one request each at a time) |
+| PLAYOUT_DEPTH         | `20`                                | Engine service: each play-out reply searches to this depth … |
+| PLAYOUT_MOVETIME_MS   | `700`                               | … or for this long, whichever ends first |
+
+The API's `ENGINE_URL` (`http://engine:8090`) points at the engine service.
 
 ## Heartbeat
 
