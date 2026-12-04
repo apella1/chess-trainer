@@ -67,6 +67,16 @@ class PuzzleEntity(
     val tacticsVolatility: Double? = null,
     @Column(name = "tactics_rating_version")
     val tacticsRatingVersion: String? = null,
+    /** `generated` (from a mistake) or `player` (Drill this, ADR 0036). */
+    @Column(nullable = false)
+    val origin: String = "generated",
+    /** A player-made puzzle's game, ply and analysis run (ADR 0036); null for generated ones. */
+    @Column(name = "source_game_id")
+    val sourceGameId: UUID? = null,
+    @Column(name = "source_ply")
+    val sourcePly: Int? = null,
+    @Column(name = "source_run_id")
+    val sourceRunId: UUID? = null,
 )
 
 @Entity

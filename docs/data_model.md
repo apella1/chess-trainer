@@ -58,7 +58,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V24 | `V24__goals_and_daily_plans.sql` | `training_goals`, `training_plan_settings`, `daily_plans`, `weakness_closures` (ADR 0035) |
 
-Next migration: **V25**. Name it `V{n}__snake_case_description.sql`.
+| V25 | `V25__self_reviews_and_player_drills.sql` | `self_reviews`; `puzzles.origin`, `source_game_id`, `source_ply`, `source_run_id`; index `puzzles (user_id, fen)` for own puzzles (ADR 0036) |
+
+Next migration: **V26**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -277,9 +279,11 @@ Indexes: `(user_id, type)`, `(game_id)`, `(user_id, type, phase)`.
 > From classifier version `2`, only the user's moves are written, and `kind` distinguishes
 > `missed_opportunity` (see `chess_analysis.md`).
 
-### puzzles (V6, V7, V8)
+### puzzles (V6, V7, V8, V20, V23, V25)
 Generated from mistakes by the `generate_puzzles` job (`source = own_game`), deduplicated by FEN per
-user. The API also imports bundled puzzles at startup (ADR 0024): course practice positions
+user. Since V25 the player can also make one from any own move with **Drill this** (ADR 0036):
+`source = own_game`, `origin = player`, with the game, ply and run recorded and no source mistake,
+so retirement (ADR 0025) never touches it and its attempts are never rated (ADR 0034). The API also imports bundled puzzles at startup (ADR 0024): course practice positions
 (`course`) and the Lichess subset (`lichess`), shared (`user_id` null). Train, sessions, Leitner
 boxes, calibration, and statistics use only `own_game` puzzles.
 
@@ -308,9 +312,13 @@ boxes, calibration, and statistics use only `own_game` puzzles.
 | tactics_rating_version | text        | Nullable (V23). `glicko2-v1` |
 | retired_at        | timestamptz      | Nullable (V20). When the source move stopped being an error (ADR 0025) |
 | retired_classifier_version | text    | Nullable (V20). The classifier version that retired the puzzle |
+| origin            | text             | NOT NULL, default `generated` (V25). `generated` or `player` (Drill this, ADR 0036). CHECK |
+| source_game_id    | uuid             | Nullable (V25) → `games.id`, `ON DELETE SET NULL`. A player-made puzzle's game |
+| source_ply        | integer          | Nullable (V25), ≥ 1. The ply of the move it was made from |
+| source_run_id     | uuid             | Nullable (V25) → `analysis_runs.id`, `ON DELETE SET NULL`. The run whose best move is the solution |
 
 Indexes: `(user_id, active)`, `(difficulty_version)`, unique `(external_id)` where set,
-`(source, active)` where `user_id` is null.
+`(source, active)` where `user_id` is null, `(user_id, fen)` where `source = 'own_game'` (V25).
 
 ### puzzle_attempts (V6, V15)
 
@@ -351,6 +359,27 @@ review is the newest row with content.
 | created_at        | timestamptz | NOT NULL, default `now()` |
 | revision          | integer     | NOT NULL, default 1 (V17). 1, 2, … per (game, model, prompt_version) |
 | job_id            | uuid        | Nullable → `analysis_jobs.id`, `ON DELETE SET NULL` (V17). Partial unique index: a retried job writes once |
+
+### self_reviews (V25)
+A submitted **Review it yourself** attempt (ADR 0036). Written once, never updated. The result is
+stored as computed at submit, so a later re-analysis or `TURNING_POINTS_VERSION` never changes it.
+
+| Column                 | Type        | Notes |
+|------------------------|-------------|-------|
+| id                     | uuid PK     | |
+| account_id             | uuid        | NOT NULL → `accounts.id`, cascade (tenant key) |
+| user_id                | uuid        | NOT NULL → `users.id`, cascade. The game's player (the account's own) |
+| game_id                | uuid        | NOT NULL → `games.id`, cascade |
+| run_id                 | uuid        | → `analysis_runs.id`, `ON DELETE SET NULL`. The run the turning points came from |
+| turning_points_version | text        | NOT NULL. `selfreview.TURNING_POINTS_VERSION` |
+| marks                  | jsonb       | NOT NULL, default `[]`. `[{ ply, proposedUci }]` as submitted |
+| result                 | jsonb       | NOT NULL. `SelfReviewResult`: scored turning points and graded marks |
+| found                  | integer     | NOT NULL, ≥ 0. Turning points found |
+| total                  | integer     | NOT NULL, ≥ `found`. Turning points in the run |
+| created_at             | timestamptz | NOT NULL, default `now()` |
+
+Indexes: unique `(account_id, game_id, run_id)` (one attempt per run), `(account_id, created_at
+DESC)`, `(game_id)`.
 
 ### tactics_ratings (V23)
 
@@ -468,7 +497,7 @@ once and never updated except `seen_at`, so later reports can show how costs mov
 | period_end         | timestamptz | NOT NULL, after `period_start` (exclusive end) |
 | model_version      | text        | NOT NULL. `diagnosis.COST_MODEL_VERSION` that priced the mistakes |
 | classifier_version | text        | The classifier version of the games in the window |
-| payload            | jsonb       | NOT NULL. `WeeklyReportPayload`: games by time class, ratings, top costs with movement, practice, conversion, time trouble, priorities |
+| payload            | jsonb       | NOT NULL. `WeeklyReportPayload`: games by time class, ratings, top costs with movement, practice, conversion, time trouble, priorities; since ADR 0036 also `review` (serious games reviewed, self-reviews) |
 | created_at         | timestamptz | NOT NULL, default `now()` |
 | seen_at            | timestamptz | Set when the player opens the report (the bell's notification) |
 
