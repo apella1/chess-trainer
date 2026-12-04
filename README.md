@@ -59,6 +59,9 @@ Spring Boot API (port 8084)
                                Ollama (host, port 11434)
 ```
 
+For endgame play-out the API also calls the internal **engine** service (the worker image with a
+Stockfish pool, no database, no host port; ADR 0037).
+
 See `docs/architecture_overview.md` for details.
 
 ## Documentation
@@ -294,6 +297,22 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
    position, on a board with the played (red) and best (green) move; **See it in a game** opens it.
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
+
+### Phase 17
+1. Open **Training → Endgames**. Pick a lesson (for example *The square of the pawn*), read it, and
+   click **Play it out**, then **Start**. Push the pawn: the engine (Stockfish, depth 20, in the
+   internal `engine` service) replies after each move. Promoting ends it with **Success**; the
+   position comes back in a day.
+2. In *Mating with the queen*, give the queen away: the play-out ends because the goal is gone. The
+   position appears under **Due again**. **Resign** also counts as a failure; **Try again** starts
+   a new attempt.
+3. **From your games** lists the move that lost or drew each of your recent rapid and daily games
+   (Convert it when you were winning, Save it when you were holding). The game view offers the
+   same **Convert it** / **Save it** button; play it out, then **Back to the game**.
+4. On a 30- or 60-minute day whose plan has an endgame share, **Plan** shows *Endgames: play out
+   positions* and counts finished play-outs. Stop the engine (`docker compose stop engine`) and a
+   move answers that the engine service is not running; start it again to continue. Attempts:
+   `SELECT position_key, status, end_reason, jsonb_array_length(moves) FROM endgame_attempts;`
 
 ### Phase 16
 1. Open any analyzed game: **Turning points** lists the biggest swings, the move that lost the

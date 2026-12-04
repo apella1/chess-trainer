@@ -35,10 +35,12 @@ Exact versions are in `web/package.json` and `pnpm-lock.yaml`.
 | /licenses      | Licenses      | 9. Public. Licenses (ADR 0019) and the privacy disclosure (`#privacy`) |
 | /status        | Status        | 0. Failed jobs and retry since 7 (`#failed-jobs`) |
 | /games         | Games         | 1; Lichess games marked and the linked account named (12c). Since 16: tabs **All games** and **To review** (`?tab=review`, own player only, `ReviewQueue`, ADR 0036) |
-| /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7). Since 16: turning points (`TurningPointsList`, dots on the eval chart), **Drill this** on own moves (`DrillButton`), and **Review it yourself** (`?self=1`, `SelfReviewPanel`, then `SelfReviewReveal`): the eval chart, classifications, engine view, coach, turning points and AI review stay hidden until submit |
+| /games/:id     | GameDetail    | 1–4. `?ply=N` opens the game at that move (7). Since 16: turning points (`TurningPointsList`, dots on the eval chart), **Drill this** on own moves (`DrillButton`), and **Review it yourself** (`?self=1`, `SelfReviewPanel`, then `SelfReviewReveal`): the eval chart, classifications, engine view, coach, turning points and AI review stay hidden until submit. Since 17: **Convert it** / **Save it** on an own game's decisive move |
 | /train         | Train         | 3. Since 14: the tactics rating badge (links to `/progress#tactics`) and **Calculate a whole line** (to the mate-in-two theme) |
 | /progress     | Progress      | 11. Recommendations with their evidence, baseline and since-practice rates per practised type (gated, "Not enough data yet"), puzzles next to games (labelled correlation), types not practised, methodology notes (ADR 0026). Always the account's own player. Since 13: **Over time** (`DiagnosisTrends`): rating and accuracy (10-game rolling mean) charts per time class, rapid first, and conversion by month. Since 14: **Tactics rating** (`TacticsRatingSection`, `#tactics`, ADR 0034): find-the-move and calculation ratings, the rating over time per motif, and each motif's rating linked to its practice |
-| /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Master games (`?tab=master`), with today's suggestion (ADR 0024) |
+| /training     | Training      | 10c. Tabs Openings, Themes (`?tab=themes`), Endgames (`?tab=endgames`, since 17: `EndgamesTab` with the library, positions due again, and Convert it / Save it positions from own games), Master games (`?tab=master`), with today's suggestion (ADR 0024) |
+| /training/endgames/:lessonId | Endgame lesson | 17. The lesson text and each position (goal, move limit, progress, key-move hint) with **Play it out** (ADR 0037) |
+| /training/endgames/play | Endgame play-out | 17. `?key=<position key>`, then `&attempt=<id>` once started so a reload resumes. Board against the engine service, goal, move counter, the engine's win% for you, end state, **Try again**, back to the lesson or the game |
 | /training/courses/:courseId | Course | 10c. Steps with text, lines on a board (`LineViewer`), and practice positions; `?step=<id>`, else resumes at the first incomplete step |
 | /training/themes/:themeId | Theme practice | 10c. Supplementary Lichess puzzles (CC0), labelled with source and license; not counted in weaknesses. Since 14: ordered near the motif rating once rated, the rating badge, and **Calculate the line** on puzzles of 3 plies or more |
 | /weaknesses    | Weaknesses    | 5. Since 13: **Costing you the most** leads for the account's own player (`CostingYouMost`, ADR 0033): mistakes ranked by points lost per game, by type, phase or opening, each with its costliest moves and a practice link; clock profile with a time-pressure drill link; conversion and save rates |
@@ -128,6 +130,10 @@ to `/login?next=<path>`; any `401` from the API re-checks the session (`api/http
 | Progress (empty) | Go to your games; Start today's session | `/games`, `/sessions` |
 | Weaknesses, Sessions (priority note) | See your progress | `/progress` |
 | Master game | More master games (breadcrumbs Training › Master games) | `/training?tab=master` |
+| Game (own lost or drawn game with a decisive own move) | Convert it / Save it | `/training/endgames/play?key=game:<id>:<ply>` |
+| Endgames tab | Play it out; See the game / The game; lesson Start, Continue, Review; empty own positions → Sync and analyze your games | `/training/endgames/play?key=…`, `/games/<id>?ply=<ply>`, `/training/endgames/<lesson>`, `/games` |
+| Endgame play-out (ended) | Try again; Back to the lesson; Back to the game; More endgames | a new attempt, `/training/endgames/<lesson>`, `/games/<id>?ply=<ply>`, `/training?tab=endgames` |
+| Progress (conversion by month), Plan (endgame item), Skills (*Won positions converted*) | Play them out | `/training?tab=endgames` |
 
 ## Client state (browser storage)
 

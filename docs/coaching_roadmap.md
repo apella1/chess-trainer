@@ -171,13 +171,24 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | 14 | Done (2026-12-03, ADR 0034) | — |
 | 15 | Done (2026-12-03, ADR 0035) | — |
 | 16 | Done (2026-12-04, ADR 0036) | — |
-| 17 | In progress (ADR 0037) | — |
+| 17 | Done (2026-12-04, ADR 0037) | — |
 | 18 | Pending | ADR (§4) |
 | 19 | Pending | ADR (§4); 17, 18 for starting positions |
 
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-04: Phase 17 done** (`5335886` ADR 0037, `2522081` engine service, `488108f` library,
+  `24c0ffb` V26, `5388a44` API, `4af9977` web). Closes C17, C18.
+  - An internal **engine** service (worker image, stdlib HTTP, two Stockfish processes) answers
+    play-out moves with chess facts; the API's `PlayoutRules` decides the outcome. Phase 19 reuses it.
+  - **Training → Endgames**: 9 lessons and 12 engine-checked positions (opposition, the square,
+    Lucena, Philidor, rook and queen against pawn, minor pieces, mates with queen and rook), played
+    out to the goal, with Leitner repetition of failures.
+  - **Convert it / Save it** from the decisive move of own lost or drawn games, on the game view
+    and the Endgames tab; the plan's endgame item counts play-outs (`PLAN_MODEL_VERSION` 3).
+  - The coach is not on the play-out board (its contexts are game moves and puzzles).
 
 - **2026-12-04: Phase 16 done** (`c03cdd2` ADR 0036, `0665230` V25, `a9fe6bb` API, `40c738c`
   web, `5fdbda6` test fixtures). Closes C9–C12, C26.

@@ -5,7 +5,7 @@ essential theoretical positions and the positions they failed to convert in thei
 playing them out against the engine.
 **Depends on:** Phases 2 (engine), 10c (training content format), 13 (conversion rate), 15 (plan
 areas).
-**Status:** in progress (ADR 0037). Gaps C17, C18 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** done (2026-12-04, ADR 0037). Gaps C17, C18 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Endgame library (C17):** essential positions in ordered lessons, in the course format of ADR
@@ -28,6 +28,9 @@ areas).
 - **Web:** an **Endgames** section in Training with lessons and progress. The play-out board shows
   the goal, a move counter and the coach after the attempt. Conversion positions are reachable
   from the game view and from Phase 13's conversion rate.
+  - *Deviation (ADR 0037, Consequences):* the coach is not offered on the play-out board, because
+    its contexts are a game move or a puzzle (ADR 0022). A game position's play-out links back to
+    the game, where the coach answers on that move.
 
 ## Out of scope
 - Tablebases unless the ADR accepts a local copy; online tablebase lookups are not allowed (local
@@ -58,8 +61,39 @@ Fixed by [ADR 0037](../adr/0037_endgame_playout_and_engine_service.md):
 3. **Progress**: the conversion rate over time.
 
 ## Acceptance checks
-- [ ] Every library position is legal and its goal is confirmed by the engine (or local
+- [x] Every library position is legal and its goal is confirmed by the engine (or local
   tablebase).
-- [ ] Play-out ends correctly in all three ways, and failed positions return.
-- [ ] Convert and save positions come from the player's own games and link back to them.
-- [ ] Works locally with no network calls.
+  *`test_endgame_content.py` (`make test-worker`, Stockfish 17.1 at depth 22): 12 positions in 9
+  lessons, each legal with the player to move, at most 5 pieces, the prompt naming the side to
+  move, the key move legal with the stated SAN, and the engine confirming the goal before and after
+  the key move (a win is mate or +300; a draw within ±100). One candidate (a rook-against-pawn
+  position) was a draw, not a win, and was dropped before the content was written.*
+- [x] Play-out ends correctly in all three ways, and failed positions return.
+  *`PlayoutRulesTest` (6): goal (mate, promotion while winning, bare king with mating material, a
+  mate score or +1000), impossible (win% below 60 for win goals, at most 25 or a mate against for
+  draws, checkmated, a draw by rule for win goals) and the move limit (a failure for win goals, a
+  success for draws). `EndgameIntegrationTest` (10): success moves up a box and is no longer due; a
+  failure returns to box 1, due now, listed under `due`; a 30-move hold ends on the move limit;
+  resign fails; a restart abandons the open attempt; illegal moves are 400 with nothing stored;
+  moves after the end are 409. `test_playout.py` (9): legality, checkmate before the engine's reply,
+  stalemate, an actual threefold repetition, material facts, the HTTP server. Clean clone against
+  Stockfish: *the square* promoted in 3 moves (0.1–0.3 s a reply, box 2, due the next day); giving
+  the queen away failed (K v K, `draw_rule`) and the position was due again.*
+- [x] Convert and save positions come from the player's own games and link back to them.
+  *Integration test: a lost game gives Save it at its decisive own move, a drawn game Convert it;
+  won, bullet and older-than-90-day games give none; another player's game and a ply that is not the
+  decisive move are 400, an unknown game 404; the attempt and due list carry the game id.
+  `GameDetailPage.test.tsx`, `EndgamesTab.test.tsx`, `EndgamePlayPage.test.tsx`: Convert it / Save it
+  on the game view, See the game and Back to the game links. Clean clone: an uploaded lost game gave
+  Save it at ply 30 (43% → 18%) and started a play-out from that position.*
+- [x] Works locally with no network calls.
+  *The engine service runs in the worker image with Stockfish and has no host port (a request from
+  the host fails; one on `chess_trainer_net` gets Stockfish 17.1 at depth 20). No tablebases, no
+  online lookups; API tests mock the engine client. With the engine stopped, a move answers 503
+  with "The engine service is not running" and the rest of the API stays healthy.*
+
+**Verification (2026-12-04):** `make test` (API 199, worker 288 passed and 51 skipped plus 51 database
+tests, web 194, web-prod and script checks) and `make lint` pass. A clean clone started cold with
+`docker compose up --build` on an isolated network: six services healthy, including `engine`.
+Live: `make backup` (`backups/chess_trainer_20261204_131225.dump`, 30 tables), then
+`make prod-up` applied V26 with no data lost (49,268 games).

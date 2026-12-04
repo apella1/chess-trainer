@@ -15,13 +15,15 @@ Browser (React/Vite)
         | HTTP /api/*
         v
 Spring Boot API  ──── Postgres ────  Python Worker
-                                          |
-                                          +── Stockfish (inside worker container)
-                                          |
-                                          +── Ollama (host machine, port 11434)
+        |                                 |
+        |                                 +── Stockfish (inside worker container)
+        |                                 |
+        |                                 +── Ollama (host machine, port 11434)
+        |
+        +── HTTP ── Engine service (worker image, Stockfish pool; endgame play-out, ADR 0037)
 ```
 
-The browser never talks to the worker or to Ollama directly. All reads and writes go through
+The browser never talks to the worker, the engine service or Ollama directly. All reads and writes go through
 the Spring API. The worker is a background process that claims jobs from a Postgres table and
 runs them to completion.
 
@@ -30,8 +32,9 @@ runs them to completion.
 | Service  | Technology                       | Port | Notes                                      |
 |----------|----------------------------------|------|--------------------------------------------|
 | postgres | PostgreSQL 16                    | 5432 | Named volume `pgdata`; job queue table lives here |
-| api      | Spring Boot, Kotlin, JDK 25      | 8084 | Owns all DDL via Flyway; the only process that exposes HTTP |
+| api      | Spring Boot, Kotlin, JDK 25      | 8084 | Owns all DDL via Flyway; the only HTTP service the browser reaches |
 | worker   | Python 3.12                      | —    | Stateless; scale with `--scale worker=N`   |
+| engine   | Python 3.12 (worker image)       | 8090 (internal) | Play-out moves for endgames (ADR 0037): stdlib HTTP, a Stockfish pool, no database, no host port |
 | web      | React 19, Vite, Tailwind, shadcn | 5176 | Dev: Vite dev server; prod: static build served by nginx (ADR 0031, `make prod-up`) |
 | ollama   | Host process                     | 11434 | Not in Compose; containers reach it at `host.docker.internal:11434` |
 
