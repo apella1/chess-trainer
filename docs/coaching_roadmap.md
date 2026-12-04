@@ -170,7 +170,7 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | 13 | Done (2026-12-03, ADR 0033) | — |
 | 14 | Done (2026-12-03, ADR 0034) | — |
 | 15 | Done (2026-12-03, ADR 0035) | — |
-| 16 | Pending | ADR (§4) |
+| 16 | Done (2026-12-04, ADR 0036) | — |
 | 17 | Pending | ADR (§4) |
 | 18 | Pending | ADR (§4) |
 | 19 | Pending | ADR (§4); 17, 18 for starting positions |
@@ -178,6 +178,16 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-04: Phase 16 done** (`c03cdd2` ADR 0036, `0665230` V25, `a9fe6bb` API, `40c738c`
+  web, `5fdbda6` test fixtures). Closes C9–C12, C26.
+  - Every analyzed game shows engine-derived turning points (swings, the move that lost, missed
+    wins), on the eval chart and as a list.
+  - **Review it yourself** hides the engine until submit, then scores the turning points found and
+    grades proposed moves from the stored engine lines only.
+  - **Drill this** turns any own move into a scheduled own puzzle (`origin = player`, unrated).
+  - **Games → To review** queues recent rapid and daily games; the plan adds a 10-minute review,
+    a skill bar tracks the share reviewed, and the weekly report counts it.
 
 - **2026-12-03: Phase 15 done** (`aa0e793` ADR 0035, `332c4ca` V24, `3c030bd` API, `28751f6`
   web, `d26c4fe` fix). Closes C8, C16, C20–C23, C28, C30, C31.

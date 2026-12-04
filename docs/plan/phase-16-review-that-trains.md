@@ -4,7 +4,7 @@
 the coach. Any moment can become a drill.
 **Depends on:** Phases 2 (analysis), 3 (puzzles), 4 and 9c (reviews on request), 10b (coach and
 integrated analysis), 13 (rating cost).
-**Status:** in progress (ADR 0036). Gaps C9–C12, C26 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** Done (2026-12-04). Decisions: [ADR 0036](../adr/0036_review_that_trains.md). Gaps C9–C12, C26 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Turning points (C10):** for every analyzed game, without needing an LLM review:
@@ -63,7 +63,30 @@ Fixed by [ADR 0036](../adr/0036_review_that_trains.md):
 3. **Games → To review** shows the remaining serious games.
 
 ## Acceptance checks
-- [ ] Every analyzed game shows engine-derived turning points without an LLM review.
-- [ ] Review-it-yourself hides the engine until the player submits, and stores the attempt.
-- [ ] Any own position can become a scheduled puzzle with its source recorded, without duplicates.
-- [ ] The review queue and the weekly report count serious games reviewed; bullet is never pushed.
+- [x] Every analyzed game shows engine-derived turning points without an LLM review.
+  *`TurningPointsTest` (7): a decisive blunder in a lost game, no decisive move after a recovery,
+  a missed win (decisive in a draw), the top 3 swings from either side, same plies give the same
+  points, and the win% formula matches `winprob.py`. `SelfReviewIntegrationTest`: the game detail
+  carries them with run and version, null when unanalyzed. Clean clone: an uploaded fixture game
+  analyzed by Stockfish 17.1 showed 2 swings with no review.*
+- [x] Review-it-yourself hides the engine until the player submits, and stores the attempt.
+  *Integration test: no attempt before submit; the reveal scores found and missed points, grades
+  proposals (best, a third-line inaccuracy, unchecked with a 17.6-point bound); a second submit is
+  409; followed players' games and proposals on opponent moves are 400.
+  `GameDetailPage.test.tsx`: chart, turning points, engine view and training bridge hidden until
+  submit, then revealed. Clean clone: found 1 of 2, proposal graded `best`, resubmit 409.*
+- [x] Any own position can become a scheduled puzzle with its source recorded, without duplicates.
+  *Integration test: one `own_game`/`player` puzzle per FEN with game, ply and no source mistake,
+  due now; a generated puzzle of the same position is reused; opponent moves and unanalyzed games
+  are 400; attempts are never rated; the puzzle links back to its game. Clean clone: created, then
+  reused with the same id; an opponent move gave 400.*
+- [x] The review queue and the weekly report count serious games reviewed; bullet is never pushed.
+  *Integration test: the queue holds recent unreviewed rapid and daily games newest first, never
+  blitz, bullet, older than 30 days, unanalyzed or reviewed ones; the plan shows the count and a
+  `game_review` item, done by a self-review; the weekly report's `review` block and the skill bar
+  count it. Live: the owner's queue starts with 50 analyzed rapid games; 74 blitz and 68 bullet
+  games of the same 30 days are not queued.*
+
+Live: `make backup` (`chess_trainer_20261204_124447.dump`, 29 tables readable by `pg_restore
+--list`), then `make prod-up` applied V25. 7,859 existing puzzles are `generated`; games unchanged
+at 49,268; health ok.
