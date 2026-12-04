@@ -62,7 +62,7 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | `UnauthorizedException` (wrong credentials or current password) | 401 |
 | `ConflictException` | 409 (the request conflicts with current state, for example a review for an unanalyzed game) |
 | `IllegalArgumentException`, malformed JSON body | 400 |
-| `EngineUnavailableException` (the engine service is down or busy, ADR 0037) | 503 |
+| `EngineUnavailableException` (the engine service is down or busy, ADR 0037, ADR 0038) | 503 |
 | anything else | 500, with the generic message "An unexpected error occurred" |
 
 ## Endpoints
@@ -511,6 +511,43 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
     `endgames/PlayoutRules.kt` (ADR 0037 §4).
   - `progress` is the position's schedule after the attempt ended (null while playing).
 
+### Repertoire (ADR 0038)
+
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/repertoire` | `color` (`white`, `black`) | `RepertoireDto` |
+| POST | `/api/repertoire/lines/preview` | `LineRequest` | `LinePreviewDto`; nothing is saved |
+| POST | `/api/repertoire/lines` | `LineRequest` | `201` `{ preview, repertoire }`. 409 when a player move conflicts with a stored one, or when a new player move is a mistake without `acceptFlagged`; 400 when every move is already stored, for an unknown source, course, step, line or colour, or an illegal line; 404 for a game you cannot read; 503 when the engine service is unavailable |
+| DELETE | `/api/repertoire/moves/{id}` | | `RepertoireDto`; the move and everything below it get `removed_at`. 404 for another account's move |
+| GET | `/api/repertoire/drill` | `color` (optional) | `{ items[], dueCount, positions }`: up to 20 due positions, oldest due first |
+| POST | `/api/repertoire/drill/answers` | `{ color, positionKey, uci }` | `{ correct, expectedUci, expectedSan, progress, plan }`; 404 when the repertoire has no move there |
+| POST | `/api/repertoire/drill/due` | `{ color, positionKey }` | `204`: the position is due now (Drill this); 404 as above |
+| GET | `/api/repertoire/deviations` | `color` | `{ color, windowDays, gamesExamined, deviations[] }` |
+
+- `RepertoireDto` is `{ color, rating, maxPlayerMoves, moves[], positions, due }`. `moves[]` is
+  `{ id, positionKey, afterKey, fenBefore, fenAfter, uci, san, by, ply, path, source, sourceRef,
+  check, flagged, createdAt }`. A move's children are the moves whose `positionKey` is its
+  `afterKey`. `by` is `player` or `opponent`. `check` (player moves) is
+  `{ loss, bestUci, bestSan, verdict }`, where `verdict` is `ok`, `inaccuracy` or `mistake`.
+- `LineRequest` is `{ color, source, moves?, courseId?, stepId?, lineId?, gameId?, ply?,
+  acceptFlagged }`. Each source is a line from the initial position:
+  - `manual`: `moves` (SAN or UCI);
+  - `course`: `courseId`, `stepId`, `lineId`;
+  - `game`: an accessible game's moves through `ply`;
+  - `explorer`: the game's moves before `ply`, then the engine's best move at `ply` (a common
+    mistake's example game);
+  - `deviation`: an own game's moves through `ply` (the opponent's unprepared reply), then the
+    stored best move of the next ply.
+- `LinePreviewDto` is `{ color, source, sourceRef, moves[], maxPlayerMoves, cutAt, conflicts,
+  mistakes, added, canSave, engine }`. `moves[]` is `{ uci, san, by, ply, fenBefore, fenAfter,
+  status, check, conflictWith }`, where `status` is `new`, `existing`, `conflict` or `cut`.
+- Drill `items[]` is `{ color, positionKey, fen, path, box, dueAt }`. `path` is the UCI moves from
+  the initial position. `progress` is `{ box, dueAt, attempts, correct }`. `plan` is
+  `{ courseId, courseTitle, stepId, stepTitle, text }` when the move came from a course, else null.
+- `deviations[]` is `{ gameId, ply, by, playedUci, playedSan, expected[], positionKey, fen,
+  costPoints, winPctLoss, bestReplyUci, playedAt, opponent, timeClass }`, costliest first. The list
+  covers the colour's own analyzed games of the last 90 days (at most 200), within 24 plies.
+
 ### Plan and goal (ADR 0035)
 
 | Method | Path | Params | Response |
@@ -527,10 +564,12 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   games in `/api/review-queue` (ADR 0036).
   - `items[]` is `{ key, area, kind, title, reason, minutes, target, done, complete, link }`.
     `area` is `reviews`, `game_review`, `tactics`, `endgame`, `openings` or `clock`; `kind` is
-    `reviews`, `game_review`, `tactics`, `theme`, `course`, `clock` or `playout`. `done` counts the
+    `reviews`, `game_review`, `tactics`, `theme`, `course`, `clock`, `playout` or `repertoire`. `done` counts the
     day's distinct puzzles attempted that match the item (ADR 0035 §3), for `game_review` the
     self-reviews submitted that day (ADR 0036 §5), and for `playout` (the endgame item since
-    `modelVersion` 3) the play-outs finished that day (ADR 0037 §6).
+    `modelVersion` 3) the play-outs finished that day (ADR 0037 §6). Since `modelVersion` 4 the
+    openings item is `repertoire` (Drill your repertoire, counting the day's drill answers) when
+    repertoire positions are due (ADR 0038 §5).
   - `week[]` is `{ day, minutes, items, completedItems, complete }` for the last 7 days with a plan.
   - `planStreak` counts consecutive complete days ending today or yesterday.
   - `weights[]` is `{ area, weight }`, the expected points per game behind each area's time.
@@ -614,6 +653,7 @@ diagnosis/ rating-cost diagnosis, clock profile, conversion, trends, and weekly 
 tactics/   Glicko-2 tactics ratings of accounts and puzzles, calculation-mode judging (ADR 0034)
 plan/      goals and forecasts, the daily training plan, milestones, skill bars, closed weaknesses (ADR 0035)
 selfreview/ turning points, review it yourself, Drill this, the review queue (ADR 0036)
+repertoire/ opening repertoire tree, checked lines, drill schedule, deviations (ADR 0038)
 endgames/  endgame library, Convert it / Save it positions, play-out rules, engine service client (ADR 0037)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)

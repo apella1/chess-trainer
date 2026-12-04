@@ -44,6 +44,34 @@ data class PlayoutFacts(
     val engine: EngineInfo? = null,
 )
 
+data class MoveCheck(
+    val bestUci: String?,
+    val bestSan: String?,
+    val winPctBest: Double,
+    val winPctPlayed: Double,
+    val loss: Double,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class LineMoveFacts(
+    val uci: String,
+    val san: String,
+    val color: String,
+    val fenBefore: String,
+    val fenAfter: String,
+    val check: MoveCheck? = null,
+)
+
+/** The engine service's answer to POST /line (ADR 0038 §1). */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class LineFacts(
+    val legal: Boolean,
+    val illegalAt: Int? = null,
+    val error: String? = null,
+    val moves: List<LineMoveFacts> = emptyList(),
+    val engine: EngineInfo? = null,
+)
+
 /** The engine service is not reachable or refused the request for its own reasons (HTTP 503). */
 class EngineUnavailableException(
     message: String,
@@ -56,6 +84,12 @@ interface EngineClient {
         moves: List<String>,
         move: String,
     ): PlayoutFacts
+
+    /** Positions and SAN of a line from the initial position; [checkColor]'s moves engine-checked. */
+    fun line(
+        moves: List<String>,
+        checkColor: String?,
+    ): LineFacts
 }
 
 @Component
@@ -69,14 +103,24 @@ class HttpEngineClient(
         startFen: String,
         moves: List<String>,
         move: String,
-    ): PlayoutFacts {
+    ): PlayoutFacts = mapper.readValue<PlayoutFacts>(post("/playout/move", mapOf("startFen" to startFen, "moves" to moves, "move" to move)))
+
+    override fun line(
+        moves: List<String>,
+        checkColor: String?,
+    ): LineFacts = mapper.readValue<LineFacts>(post("/line", mapOf("moves" to moves, "checkColor" to checkColor)))
+
+    private fun post(
+        path: String,
+        payload: Map<String, Any?>,
+    ): String {
         val body =
             try {
                 client
                     .post()
-                    .uri("/playout/move")
+                    .uri(path)
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(mapper.writeValueAsString(mapOf("startFen" to startFen, "moves" to moves, "move" to move)))
+                    .body(mapper.writeValueAsString(payload))
                     .retrieve()
                     .onStatus(HttpStatusCode::isError) { _, response ->
                         val text = response.body.readAllBytes().decodeToString()
@@ -85,8 +129,8 @@ class HttpEngineClient(
                         throw EngineUnavailableException(error ?: "The engine service answered ${response.statusCode.value()}")
                     }.body(String::class.java)
             } catch (e: RestClientException) {
-                throw EngineUnavailableException("The engine service is not running, so positions cannot be played out right now.")
+                throw EngineUnavailableException("The engine service is not running, so moves cannot be played or checked right now.")
             }
-        return mapper.readValue<PlayoutFacts>(body ?: throw EngineUnavailableException("The engine service gave no answer"))
+        return body ?: throw EngineUnavailableException("The engine service gave no answer")
     }
 }

@@ -7,6 +7,7 @@ import me.apella.chesstrainer.diagnosis.DiagnosisService
 import me.apella.chesstrainer.endgames.EndgameService
 import me.apella.chesstrainer.practice.practiceStreak
 import me.apella.chesstrainer.progress.ProgressService
+import me.apella.chesstrainer.repertoire.RepertoireService
 import me.apella.chesstrainer.selfreview.SelfReviewService
 import me.apella.chesstrainer.training.TrainingService
 import org.springframework.jdbc.core.JdbcTemplate
@@ -36,6 +37,7 @@ class PlanService(
     private val training: TrainingService,
     private val selfReviews: SelfReviewService,
     private val endgames: EndgameService,
+    private val repertoire: RepertoireService,
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -220,6 +222,22 @@ class PlanService(
                     ),
                 )
             AREA_OPENINGS -> {
+                val due = repertoire.dueCount(trainer)
+                if (due > 0) {
+                    return listOf(
+                        PlanItemSpec(
+                            "openings",
+                            a.area,
+                            "repertoire",
+                            "Drill your repertoire",
+                            "$due ${if (due == 1) "position is" else "positions are"} due · opening mistakes: " +
+                                costText(cost["opening_error"]).lowercase(),
+                            a.minutes,
+                            PlanRules.target(a.minutes, MINUTES_PER_REPERTOIRE_POSITION),
+                            "/repertoire?tab=drill",
+                        ),
+                    )
+                }
                 val course = progress.recommendations(trainer).recommendations.firstOrNull { it.kind == "course" && it.courseId != null }
                 listOf(
                     PlanItemSpec(
@@ -537,6 +555,7 @@ class PlanService(
         val end = Timestamp.from(day.plusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant())
         if (item.kind == "game_review") return selfReviews.submittedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         if (item.kind == "playout") return endgames.finishedBetween(trainer.accountId, start.toInstant(), end.toInstant())
+        if (item.kind == "repertoire") return repertoire.answersBetween(trainer.accountId, start.toInstant(), end.toInstant())
         val earlier =
             "EXISTS (SELECT 1 FROM puzzle_attempts e WHERE e.puzzle_id = a.puzzle_id " +
                 "AND e.account_id = a.account_id AND e.attempted_at < a.attempted_at)"
