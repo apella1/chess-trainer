@@ -1,12 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import { Chess } from "chess.js";
 import { fetchGame } from "@/api/games";
-import { useTheme } from "@/hooks/useTheme";
-import { getBoardTheme } from "@/lib/theme";
-import { symbolPieces } from "@/components/chess-pieces";
 import ThemeSelector from "@/components/ThemeSelector";
 import EvalChart from "@/components/EvalChart";
 import ReviewPanel from "@/components/ReviewPanel";
@@ -95,9 +92,6 @@ export default function GameDetailPage() {
     enabled: !!id,
   });
 
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
 
   const game = gameQuery.data;
   const loading = gameQuery.isLoading;
@@ -441,17 +435,21 @@ export default function GameDetailPage() {
         {/* Board column */}
         <div ref={boardRef} className="flex-1 scroll-mt-4">
           <div className="mx-auto max-w-md">
-            <Chessboard options={{
-              position: boardFen,
-              boardOrientation: game.userColor === "black" ? "black" : "white",
-              allowDragging: proposing || (trying && !tryResult?.found),
-              onPieceDrop: proposing ? onProposeDrop : onTryDrop,
-              arrows: hideEngine ? proposedArrow : bestArrow,
-              showNotation: coordinates,
-              darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-              lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-              ...(pieces ? { pieces } : {}),
-            }} />
+            <Board
+              fen={boardFen}
+              label={`Game position after move ${currentMove} of ${totalMoves}`}
+              // Typing a move works where dragging does: proposing or trying a better move.
+              {...(proposing || (trying && !tryResult?.found)
+                ? { onTypedMove: (uci: string) => (proposing ? onProposeDrop : onTryDrop)({ sourceSquare: uci.slice(0, 2), targetSquare: uci.slice(2, 4) }) }
+                : {})}
+              options={{
+                boardOrientation: game.userColor === "black" ? "black" : "white",
+                allowDragging: proposing || (trying && !tryResult?.found),
+                onPieceDrop: proposing ? onProposeDrop : onTryDrop,
+                arrows: hideEngine ? proposedArrow : bestArrow,
+                showNotation: coordinates,
+              }}
+            />
 
             {/* Navigation: also ←/→ and ↑/↓ (useMoveNavigation) */}
             <div className="mt-3 flex items-center justify-center gap-1">

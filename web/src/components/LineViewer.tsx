@@ -1,11 +1,8 @@
 import { useState } from "react";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import { parseLine } from "@/lib/training";
-import { getBoardTheme } from "@/lib/theme";
-import { useTheme } from "@/hooks/useTheme";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { cn } from "@/lib/utils";
-import { symbolPieces } from "@/components/chess-pieces";
 import type { CourseLine } from "@/types/training";
 
 const MARK_STYLE: Record<string, string> = {
@@ -18,23 +15,13 @@ const MARK_STYLE: Record<string, string> = {
 export default function LineViewer({ line, orientation = "white" }: { line: CourseLine; orientation?: "white" | "black" }) {
   const { start, moves } = parseLine(line.moves);
   const [ply, setPly] = useState(moves.length);
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
   const fen = ply === 0 ? start : moves[ply - 1].fen;
 
   return (
     <div className="rounded-lg border p-3">
       <p className="mb-2 text-sm font-medium">{line.name}</p>
       <div className="mx-auto max-w-xs">
-        <Chessboard options={{
-          position: fen,
-          boardOrientation: orientation,
-          allowDragging: false,
-          darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-          lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-          ...(pieces ? { pieces } : {}),
-        }} />
+        <Board fen={fen} label={`${line.name}, after ${ply} of ${moves.length} moves`} options={{ boardOrientation: orientation, allowDragging: false }} />
       </div>
       <div className="mt-2 flex items-center justify-center gap-1">
         <button type="button" aria-label="Start of the line" disabled={ply === 0} onClick={() => setPly(0)}

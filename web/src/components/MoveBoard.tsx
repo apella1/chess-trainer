@@ -1,32 +1,29 @@
 import { useState } from "react";
-import { Chessboard } from "react-chessboard";
 import { Chess, type Square } from "chess.js";
-import { symbolPieces } from "@/components/chess-pieces";
-import { useTheme } from "@/hooks/useTheme";
-import { usePreferences } from "@/lib/preferences";
-import { getBoardTheme } from "@/lib/theme";
+import Board from "@/components/Board";
 
 interface MoveBoardProps {
   fen: string;
   orientation: "white" | "black";
-  /** Called with a legal move (a pawn reaching the last rank becomes a queen). */
+  /** Called with a legal move (a pawn reaching the last rank becomes a queen unless typed otherwise). */
   onMove: (move: { uci: string; san: string; fenAfter: string }) => void;
   disabled?: boolean;
+  /** What the board is for, for screen readers. */
+  label?: string;
 }
 
-/** A board that accepts one legal move by drag or click and reports it; the parent owns the position. */
-export default function MoveBoard({ fen, orientation, onMove, disabled = false }: MoveBoardProps) {
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
-  const { coordinates } = usePreferences();
+/**
+ * A board that accepts one legal move by drag, click or typing and reports it; the parent owns the
+ * position. Typing and the position in words come from Board (ADR 0042 §3).
+ */
+export default function MoveBoard({ fen, orientation, onMove, disabled = false, label = "Board" }: MoveBoardProps) {
   const [selected, setSelected] = useState<string | null>(null);
 
-  function tryMove(from: string, to: string): boolean {
+  function tryMove(from: string, to: string, promotion = "q"): boolean {
     if (disabled) return false;
     const chess = new Chess(fen);
     try {
-      const m = chess.move({ from, to, promotion: "q" });
+      const m = chess.move({ from, to, promotion });
       setSelected(null);
       onMove({ uci: `${m.from}${m.to}${m.promotion ?? ""}`, san: m.san, fenAfter: chess.fen() });
       return true;
@@ -43,26 +40,27 @@ export default function MoveBoard({ fen, orientation, onMove, disabled = false }
   }
 
   return (
-    <Chessboard options={{
-      position: fen,
-      boardOrientation: orientation,
-      allowDragging: !disabled,
-      darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-      lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-      ...(pieces ? { pieces } : {}),
-      showNotation: coordinates,
-      squareStyles,
-      onPieceDrop: ({ sourceSquare, targetSquare }) => tryMove(sourceSquare, targetSquare ?? ""),
-      onSquareClick: ({ square }) => {
-        if (disabled) return;
-        if (selected && targets.includes(square as Square)) {
-          tryMove(selected, square);
-          return;
-        }
-        const chess = new Chess(fen);
-        const piece = chess.get(square as Square);
-        setSelected(piece && piece.color === chess.turn() ? square : null);
-      },
-    }} />
+    <Board
+      fen={fen}
+      label={label}
+      onTypedMove={(uci) => tryMove(uci.slice(0, 2), uci.slice(2, 4), uci[4] ?? "q")}
+      typingDisabled={disabled}
+      options={{
+        boardOrientation: orientation,
+        allowDragging: !disabled,
+        squareStyles,
+        onPieceDrop: ({ sourceSquare, targetSquare }) => tryMove(sourceSquare, targetSquare ?? ""),
+        onSquareClick: ({ square }) => {
+          if (disabled) return;
+          if (selected && targets.includes(square as Square)) {
+            tryMove(selected, square);
+            return;
+          }
+          const chess = new Chess(fen);
+          const piece = chess.get(square as Square);
+          setSelected(piece && piece.color === chess.turn() ? square : null);
+        },
+      }}
+    />
   );
 }

@@ -1,11 +1,8 @@
 import { Link, useParams } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useEndgames } from "@/hooks/useEndgames";
-import { useTheme } from "@/hooks/useTheme";
-import { getBoardTheme } from "@/lib/theme";
-import { symbolPieces } from "@/components/chess-pieces";
 import { GOAL_LABEL, playLink } from "@/lib/endgames";
 import { cn } from "@/lib/utils";
 import { playFromEndgame } from "@/lib/play";
@@ -14,9 +11,6 @@ import { playFromEndgame } from "@/lib/play";
 export default function EndgameLessonPage() {
   const { lessonId } = useParams<{ lessonId: string }>();
   const endgames = useEndgames();
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
 
   if (endgames.isPending) return <p className="mx-auto max-w-4xl animate-pulse px-4 py-8 text-sm text-muted-foreground">Loading the lesson…</p>;
   if (endgames.isError) {
@@ -55,15 +49,11 @@ export default function EndgameLessonPage() {
       <ul className="mt-8 space-y-6">
         {lesson.positions.map((p) => (
           <li key={p.key} className="flex flex-col gap-4 rounded-lg border p-4 sm:flex-row">
-            <div className="w-full max-w-[220px] shrink-0" aria-hidden>
-              <Chessboard options={{
-                position: p.fen,
+            <div className="w-full max-w-[220px] shrink-0">
+              <Board fen={p.fen} label={p.title} options={{
                 boardOrientation: p.fen.split(" ")[1] === "b" ? "black" : "white",
                 allowDragging: false,
                 showNotation: false,
-                darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-                lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-                ...(pieces ? { pieces } : {}),
               }} />
             </div>
             <div className="flex-1">

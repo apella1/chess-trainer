@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from "react";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import EvalChart from "@/components/EvalChart";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useMoveNavigation } from "@/hooks/useMoveNavigation";
@@ -52,10 +52,11 @@ function Replay() {
       className="space-y-3 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <div className="mx-auto w-full max-w-[18rem]">
-        <Chessboard
+        <Board
+          fen={fen}
+          label="Replay of a sample game"
           options={{
             id: "landing-replay",
-            position: fen,
             boardOrientation: "black",
             allowDragging: false,
             darkSquareStyle: DARK,

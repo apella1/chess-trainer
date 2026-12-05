@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import { Chess, type Square } from "chess.js";
 import { DEMO_PUZZLE } from "@/lib/landingSamples";
 import { LANDING } from "@/lib/brand";
@@ -90,10 +90,13 @@ export default function DemoPuzzle({ signedIn = false }: { signedIn?: boolean })
   return (
     <div className="grid items-start gap-6 md:grid-cols-[minmax(0,22rem)_1fr]">
       <div className="mx-auto w-full max-w-[22rem]" data-testid="demo-board">
-        <Chessboard
+        <Board
+          fen={fen}
+          label="Demo puzzle"
+          onTypedMove={(uci) => tryMove(uci.slice(0, 2), uci.slice(2, 4))}
+          typingDisabled={status === "solved"}
           options={{
             id: "landing-demo",
-            position: fen,
             boardOrientation: "white",
             darkSquareStyle: DARK,
             lightSquareStyle: LIGHT,

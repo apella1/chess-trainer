@@ -1,14 +1,10 @@
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import AppBoard from "@/components/Board";
 import { Chess, type Square } from "chess.js";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { buttonVariants } from "@/components/ui/buttonVariants";
-import { symbolPieces } from "@/components/chess-pieces";
 import { useAttempt, usePlayMove, useResign, useStartAttempt } from "@/hooks/useEndgames";
-import { useTheme } from "@/hooks/useTheme";
-import { usePreferences } from "@/lib/preferences";
-import { getBoardTheme } from "@/lib/theme";
 import { GOAL_LABEL, endText, toUci } from "@/lib/endgames";
 import { cn } from "@/lib/utils";
 import type { Attempt } from "@/types/endgames";
@@ -20,19 +16,15 @@ function lessonOf(key: string): string | null {
 }
 
 function Board({ attempt, onMove, busy }: { attempt: Attempt; onMove: (uci: string, fenAfter: string) => void; busy: boolean }) {
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
-  const { coordinates } = usePreferences();
   const [selected, setSelected] = useState<string | null>(null);
   const playing = attempt.status === "playing" && !busy;
 
   /** Play from→to if legal (a pawn reaching the last rank becomes a queen). */
-  function tryMove(from: string, to: string): boolean {
+  function tryMove(from: string, to: string, promotion = "q"): boolean {
     if (!playing) return false;
     const chess = new Chess(attempt.fen);
     try {
-      const m = chess.move({ from, to, promotion: "q" });
+      const m = chess.move({ from, to, promotion });
       setSelected(null);
       onMove(toUci(m.from, m.to, m.promotion), chess.fen());
       return true;
@@ -56,14 +48,14 @@ function Board({ attempt, onMove, busy }: { attempt: Attempt; onMove: (uci: stri
   }
 
   return (
-    <Chessboard options={{
-      position: attempt.fen,
+    <AppBoard
+      fen={attempt.fen}
+      label="Endgame play-out"
+      onTypedMove={(uci) => tryMove(uci.slice(0, 2), uci.slice(2, 4), uci[4] ?? "q")}
+      typingDisabled={!playing}
+      options={{
       boardOrientation: attempt.playerColor,
       allowDragging: playing,
-      darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-      lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-      ...(pieces ? { pieces } : {}),
-      showNotation: coordinates,
       squareStyles,
       onPieceDrop: ({ sourceSquare, targetSquare }) => tryMove(sourceSquare, targetSquare ?? ""),
       onSquareClick: ({ square }) => {

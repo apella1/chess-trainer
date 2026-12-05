@@ -71,7 +71,7 @@ function OnTheBoard({ color }: { color: RepertoireColor }) {
   return (
     <div className="flex flex-col gap-4 md:flex-row">
       <div className="w-full md:max-w-[360px]">
-        <MoveBoard fen={fen} orientation={color} disabled={request != null} onMove={(m) => setMoves((ms) => [...ms, { uci: m.uci, san: m.san }])} />
+        <MoveBoard fen={fen} orientation={color} label="Line being added" disabled={request != null} onMove={(m) => setMoves((ms) => [...ms, { uci: m.uci, san: m.san }])} />
       </div>
       <div className="flex-1 space-y-3 text-sm">
         <p className="text-muted-foreground">Play both sides from the start: your moves and the replies you want to prepare.</p>

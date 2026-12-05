@@ -1,13 +1,10 @@
 import { Link } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import PageShell from "@/components/PageShell";
-import { symbolPieces } from "@/components/chess-pieces";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useExplorer } from "@/hooks/useExplorer";
-import { useTheme } from "@/hooks/useTheme";
 import { lineToSan } from "@/lib/lines";
 import { addFromGameLink } from "@/lib/repertoire";
-import { getBoardTheme } from "@/lib/theme";
 import { cn } from "@/lib/utils";
 import type { CommonMistake, ExplorerReport, OpeningFamily } from "@/types/explorer";
 
@@ -28,8 +25,6 @@ function bestSan(m: CommonMistake): string | null {
 }
 
 function MistakeCard({ mistake }: { mistake: CommonMistake }) {
-  const { settings } = useTheme();
-  const theme = getBoardTheme(settings.boardThemeId);
   const better = bestSan(mistake);
   const blackToMove = mistake.fen.split(" ")[1] === "b";
   const arrows = [
@@ -40,17 +35,13 @@ function MistakeCard({ mistake }: { mistake: CommonMistake }) {
   ];
   return (
     <li className="flex gap-3 rounded-lg border p-3 text-sm">
-      <div className="w-32 shrink-0 sm:w-36" aria-hidden>
-        <Chessboard options={{
-          id: `explorer-${mistake.exampleGameId}-${mistake.ply}`,
-          position: mistake.fen,
+      {/* A thumbnail: the card's text names the move and links to the game, where the board can be read. */}
+      <div className="w-32 shrink-0 sm:w-36">
+        <Board fen={mistake.fen} label="Mistake position" decorative options={{
           boardOrientation: blackToMove ? "black" : "white",
           allowDragging: false,
           showNotation: false,
           arrows,
-          darkSquareStyle: { backgroundColor: theme.darkSquare },
-          lightSquareStyle: { backgroundColor: theme.lightSquare },
-          ...(settings.pieceStyleId === "symbol" ? { pieces: symbolPieces } : {}),
         }} />
       </div>
       <div className="min-w-0">

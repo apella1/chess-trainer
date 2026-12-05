@@ -1,14 +1,10 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import { Chess, type Square } from "chess.js";
 import { fetchPuzzleHint, submitAttempt } from "@/api/puzzles";
-import { useTheme } from "@/hooks/useTheme";
-import { getBoardTheme } from "@/lib/theme";
-import { usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
-import { symbolPieces } from "@/components/chess-pieces";
 import type { PuzzleDto } from "@/types/puzzles";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import CoachPanel from "@/components/CoachPanel";
@@ -115,10 +111,6 @@ export default function PuzzleBoard({
   const queryClient = useQueryClient();
   const canCalculate = puzzle.solutionLength >= CALCULATION_MIN_PLIES && !timeLimitMs;
 
-  const { settings } = useTheme();
-  const boardTheme = getBoardTheme(settings.boardThemeId);
-  const pieces = settings.pieceStyleId === "symbol" ? symbolPieces : undefined;
-  const { coordinates } = usePreferences();
 
   const attemptMutation = useMutation({
     mutationFn: (p: { moves: string[]; hints: number; timeMs: number; mode?: "move" | "line" }) =>
@@ -373,14 +365,15 @@ export default function PuzzleBoard({
       {/* Board */}
       <div className="flex-1">
         <div className="mx-auto max-w-md">
-          <Chessboard
+          <Board
+            fen={boardFen}
+            label={mode === "line" ? "Puzzle: the pieces stay put while you enter the line" : "Puzzle"}
+            // Typed moves take the same path as clicks: the line's imagined position in calculation mode.
+            onTypedMove={(uci) => (mode === "line" ? enterLineMove(uci.slice(0, 2), uci.slice(2, 4)) : applyMove(uci.slice(0, 2), uci.slice(2, 4)))}
+            typingFen={mode === "line" ? lineChessRef.current.fen() : undefined}
+            typingDisabled={status !== "playing"}
             options={{
-              position: boardFen,
               boardOrientation: puzzle.sideToMove === "black" ? "black" : "white",
-              darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-              lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-              ...(pieces ? { pieces } : {}),
-              showNotation: coordinates,
               squareStyles,
               onPieceDrop: handlePieceDrop,
               onSquareClick: handleSquareClick,

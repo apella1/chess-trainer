@@ -1,20 +1,19 @@
 import { useState, type FormEvent } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Chessboard } from "react-chessboard";
+import Board from "@/components/Board";
 import { changePassword } from "@/api/auth";
 import PageShell from "@/components/PageShell";
 import DataExportSection from "@/components/DataExportSection";
 import LichessLinkSection from "@/components/LichessLinkSection";
 import Switch from "@/components/Switch";
-import { symbolPieces } from "@/components/chess-pieces";
 import { useMe } from "@/hooks/usePlayer";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
 import { APP, ATTRIBUTION } from "@/lib/brand";
 import { saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
-import { BOARD_THEMES, PIECE_STYLES, getBoardTheme } from "@/lib/theme";
+import { BOARD_THEMES, PIECE_STYLES } from "@/lib/theme";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS } from "@/types/auth";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { cn } from "@/lib/utils";
@@ -114,7 +113,6 @@ export default function SettingsPage() {
   const { settings: theme, update: updateTheme } = useTheme();
   const prefs = usePreferences();
   const dark = useDarkMode();
-  const boardTheme = getBoardTheme(theme.boardThemeId);
 
   return (
     <PageShell title="Settings" subtitle="Your account, your data, and this browser's preferences" maxWidth="md">
@@ -129,15 +127,7 @@ export default function SettingsPage() {
       <Section title="Board">
         <div className="flex flex-col gap-4 sm:flex-row">
           <div className="w-full max-w-48 shrink-0" aria-hidden>
-            <Chessboard options={{
-              id: "settings-preview",
-              position: PREVIEW_FEN,
-              allowDragging: false,
-              showNotation: prefs.coordinates,
-              darkSquareStyle: { backgroundColor: boardTheme.darkSquare },
-              lightSquareStyle: { backgroundColor: boardTheme.lightSquare },
-              ...(theme.pieceStyleId === "symbol" ? { pieces: symbolPieces } : {}),
-            }} />
+            <Board fen={PREVIEW_FEN} label="Board preview" decorative options={{ allowDragging: false }} />
           </div>
           <div className="flex-1">
             <label htmlFor="board-theme" className="text-sm font-medium">Board theme</label>

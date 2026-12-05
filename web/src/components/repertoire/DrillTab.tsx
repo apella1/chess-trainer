@@ -14,7 +14,7 @@ function Question({ item, onNext, last }: { item: DrillItem; onNext: () => void;
   return (
     <div className="flex flex-col gap-6 md:flex-row">
       <div className="w-full md:max-w-[440px]">
-        <MoveBoard fen={item.fen} orientation={item.color} disabled={result != null || answer.isPending}
+        <MoveBoard fen={item.fen} orientation={item.color} label="Repertoire drill" disabled={result != null || answer.isPending}
           onMove={(m) => answer.mutate({ color: item.color, positionKey: item.positionKey, uci: m.uci },
             { onSuccess: (a) => setResult({ san: m.san, answer: a }) })} />
       </div>

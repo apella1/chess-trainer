@@ -123,7 +123,7 @@ export default function PracticeGameView({ id, onNewGame }: { id: string; onNewG
   return (
     <div className="flex flex-col gap-6 md:flex-row">
       <div className="w-full md:max-w-[480px]">
-        <MoveBoard fen={boardFen} orientation={g.playerColor} onMove={onBoardMove} disabled={!(canMove || (naming && !answer.isPending))} />
+        <MoveBoard fen={boardFen} orientation={g.playerColor} label={naming ? "Your opponent's pieces: play the threat" : "Practice game"} onMove={onBoardMove} disabled={!(canMove || (naming && !answer.isPending))} />
       </div>
       <div className="flex-1 space-y-3 md:w-72">
         <Clock label={opponent} ms={engineMs} running={g.turn === "engine" || move.isPending} />
