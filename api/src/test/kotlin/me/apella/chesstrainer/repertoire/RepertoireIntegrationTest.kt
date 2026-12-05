@@ -380,6 +380,10 @@ class RepertoireIntegrationTest : IntegrationTestBase() {
         val (otherId, _) = player()
         val theirs = game(otherId, "white", listOf("d4", "e6", "e4"), best = mapOf(3 to "c4"))
         line(name, mapOf("color" to "white", "source" to "deviation", "gameId" to theirs, "ply" to 2)).andExpect(status().isNotFound)
+        // Game sources stop at the opening (ADR 0040 §4): ply 25 was accepted before.
+        line(name, mapOf("color" to "white", "source" to "game", "gameId" to forgot, "ply" to 25), "/api/repertoire/lines/preview")
+            .andExpect(status().isBadRequest)
+            .andExpect(jsonPath("$.message").value("ply must be within the opening (1 to 24)"))
     }
 
     @Test

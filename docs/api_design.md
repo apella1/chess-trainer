@@ -561,7 +561,7 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 |---|---|---|---|
 | GET | `/api/repertoire` | `color` (`white`, `black`) | `RepertoireDto` |
 | POST | `/api/repertoire/lines/preview` | `LineRequest` | `LinePreviewDto`; nothing is saved |
-| POST | `/api/repertoire/lines` | `LineRequest` | `201` `{ preview, repertoire }`. 409 when a player move conflicts with a stored one, or when a new player move is a mistake without `acceptFlagged`; 400 when every move is already stored, for an unknown source, course, step, line or colour, or an illegal line; 404 for a game you cannot read; 503 when the engine service is unavailable |
+| POST | `/api/repertoire/lines` | `LineRequest` | `201` `{ preview, repertoire }`. 409 when a player move conflicts with a stored one, or when a new player move is a mistake without `acceptFlagged`; 400 when every move is already stored, for an unknown source, course, step, line or colour, a game ply outside 1–24, or an illegal line; 404 for a game you cannot read; 503 when the engine service is unavailable |
 | DELETE | `/api/repertoire/moves/{id}` | | `RepertoireDto`; the move and everything below it get `removed_at`. 404 for another account's move |
 | GET | `/api/repertoire/drill` | `color` (optional) | `{ items[], dueCount, positions }`: up to 20 due positions, oldest due first |
 | POST | `/api/repertoire/drill/answers` | `{ color, positionKey, uci }` | `{ correct, expectedUci, expectedSan, progress, plan }`; 404 when the repertoire has no move there |
@@ -574,7 +574,8 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   `afterKey`. `by` is `player` or `opponent`. `check` (player moves) is
   `{ loss, bestUci, bestSan, verdict }`, where `verdict` is `ok`, `inaccuracy` or `mistake`.
 - `LineRequest` is `{ color, source, moves?, courseId?, stepId?, lineId?, gameId?, ply?,
-  acceptFlagged }`. Each source is a line from the initial position:
+  acceptFlagged }`. Each source is a line from the initial position. For the `game`, `explorer`
+  and `deviation` sources, `ply` is 1 to 24, the opening (ADR 0040 §4):
   - `manual`: `moves` (SAN or UCI);
   - `course`: `courseId`, `stepId`, `lineId`;
   - `game`: an accessible game's moves through `ply`;

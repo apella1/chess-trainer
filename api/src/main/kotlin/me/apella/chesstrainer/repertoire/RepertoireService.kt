@@ -189,7 +189,8 @@ class RepertoireService(
             else -> {
                 val gameId = r.gameId ?: throw IllegalArgumentException("A ${r.source} line needs a game")
                 val ply = r.ply ?: throw IllegalArgumentException("A ${r.source} line needs a ply")
-                require(ply in 1..CLOCK_OPENING_PLIES * 2) { "ply must be within the opening" }
+                // The opening, as the web and the explorer count it (ADR 0040 §4).
+                require(ply in 1..CLOCK_OPENING_PLIES) { "ply must be within the opening (1 to $CLOCK_OPENING_PLIES)" }
                 access.requireGame(gameId)
                 val game = gameMoves(gameId)
                 when (r.source) {
@@ -417,7 +418,13 @@ class RepertoireService(
                 .filter { it.id == row.id || (it.path.size >= prefix.size && it.path.subList(0, prefix.size) == prefix) }
                 .map { it.id }
         val now = Timestamp.from(clock.instant())
-        ids.forEach { jdbc.update("UPDATE repertoire_moves SET removed_at = ? WHERE id = ? AND removed_at IS NULL", now, it) }
+        // One statement for the move and everything below it (ADR 0040 §5).
+        jdbc.update { con ->
+            con.prepareStatement("UPDATE repertoire_moves SET removed_at = ? WHERE id = ANY(?) AND removed_at IS NULL").apply {
+                setTimestamp(1, now)
+                setArray(2, con.createArrayOf("uuid", ids.toTypedArray()))
+            }
+        }
         return tree(trainer, row.color)
     }
 
