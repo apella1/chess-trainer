@@ -214,6 +214,10 @@ The puzzle board is the `PuzzleBoard` component, shared by `/train` and practice
 | `PuzzleBoard`  | One puzzle on the Train board: click or drag, hint, result, optional retry. The server judges each attempt and returns the solution (shown in SAN); the hint asks `/hint` for the square only, so the answer never reaches the browser first (ADR 0023). After the attempt, the `CoachPanel` opens for the puzzle. Records each attempt. Without retries (sessions, so the schedule sees one attempt), a failed puzzle offers **Practice it again**: judged on the board against the solution it already has, and not recorded. Keyed by puzzle id. With `timeLimitMs` (timed drills) it shows a countdown; running out records a failure with `timeMs` = the limit, and the limit goes to the API, which enforces it. Since 14 (ADR 0034): untimed puzzles of 3 plies or more offer **Find the move** / **Calculate the line**; in line mode the pieces stay put, the player enters the whole line (Undo, Submit line), and the result shows their line with the differing move marked beside the engine line. A rated attempt shows the rating change (tested in `PuzzleBoard.test.tsx`) |
 | `SessionRunner` | Runs a snapshot of `/api/sessions/today` one puzzle at a time with n of N progress. Records the session once on finish or exit, then shows a summary with bridges (tested in `SessionRunner.test.tsx`). Also runs timed drills (`timeLimitMs`, `label`); the drill constants live in `src/lib/drills.ts` |
 | `ThemeSelector`, `chess-pieces` | Board themes and piece sets                |
+| `Board`        | Every chessboard (ADR 0042): theme, a named group, pieces named by colour and square, **Position in words**, moves announced, no animation under reduced motion, and **Type your move** (`MoveInput`, SAN or UCI) when given `onTypedMove`. `decorative` for thumbnails whose card names the position. Never render `react-chessboard` directly (tested in `Board.test.tsx`) |
+| `MoveBoard`    | A `Board` that takes one legal move by drag, click or typing; the parent owns the position (practice games, repertoire) |
+| `ChartData`    | A chart's text alternative: the chart is an image named by a summary, with **Show as a table** (tested in `ChartData.test.tsx`) |
+| `SkipLink`     | **Skip to main content**, first on every page; focuses `<main id="main">` |
 
 ## API Communication
 
@@ -265,4 +269,8 @@ The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and
   native elements with the right roles (`<dialog>` for the drawer and dialogs, `role="switch"`
   for settings toggles). Buttons and confirmations use the shared `ui/` components; the variants
   are built with `class-variance-authority`, already a dependency.
+- WCAG 2.2 AA (ADR 0042, AGENTS.md rule 17): each route's title is in `lib/pageTitles.ts`
+  (`useSubjectTitle` adds a game or topic); boards go through `Board`; charts through
+  `ChartData`; status uses `aria-live="polite"`; reduced motion is a global rule in `index.css`,
+  and the theme's contrast is tested from its tokens (`lib/contrast.test.ts`).
 - Hints mark only the square of the piece to move, never the destination (S7).

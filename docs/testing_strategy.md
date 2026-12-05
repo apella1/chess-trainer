@@ -86,6 +86,9 @@ Coverage targets:
 - Component rendering: Status page shows correct badges for ok/stale/down states.
 - Puzzle board: move entry triggers attempt recording.
 - Board replay: clicking moves advances the position correctly.
+- **Accessibility (ADR 0042):** axe-core runs after every test on whatever it rendered
+  (`src/test/setup.ts`, WCAG 2.2 A/AA rules, colour contrast off because jsdom computes no
+  colours). `lib/contrast.test.ts` checks the theme tokens' contrast instead, light and dark.
 
 ## End-to-End Smoke Test
 

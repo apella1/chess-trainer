@@ -14,7 +14,7 @@ reduced motion, and it stays that way.
   - clock announcements;
   - reduced motion.
 - **Tests:**
-  - axe-core in every page test (`expectAccessible`);
+  - axe-core after every test, on whatever it rendered (`test/setup.ts`);
   - the theme contrast test;
   - unit tests for `boardText`, `MoveInput` and the titles.
 - **Process:** AGENTS.md rule 17 and a UI checklist in §3.3.
@@ -28,14 +28,17 @@ reduced motion, and it stays that way.
 - None in the API or schema. Dev dependency `axe-core` (ADR 0042).
 
 ## Tests
-- `test/a11y.ts` (`expectAccessible`), called by every page test.
+- `test/a11y.ts`: axe after every test (`checkRenderedDom`), `expectAccessible` mid-test.
 - `lib/contrast.test.ts`: every token pair, light and dark.
+- `components/Board.test.tsx`: the named board, piece labels, typing, announcements, decorative.
+- `components/ChartData.test.tsx`: the chart's name and its table.
+- `lib/play.test.ts`: the low-time announcements.
 - `lib/boardText.test.ts`: positions in words.
 - `components/MoveInput.test.tsx`: SAN, UCI, illegal and ambiguous moves.
 - `lib/pageTitles.test.ts`: every signed-in route has a title.
 
 ## User guide
-- "Keyboard shortcuts and navigation" becomes **Keyboard and accessibility**: typed moves,
+- "Keyboard shortcuts and navigation" became **Keyboard and accessibility**: typed moves,
   the position in words, the skip link, reduced motion.
 
 ## Demo

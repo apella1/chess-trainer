@@ -79,20 +79,52 @@ export const GUIDE_TOPICS: GuideTopic[] = [
   {
     id: "keyboard",
     group: "Getting started",
-    title: "Keyboard shortcuts and navigation",
-    summary: "Move around the app and through games without the mouse.",
-    keywords: ["keys", "shortcuts", "keyboard", "navigation", "dark mode", "sidebar", "accessibility"],
+    title: "Keyboard and accessibility",
+    summary: "Use the app without a mouse, with a screen reader, zoomed in or with less motion.",
+    keywords: ["keys", "shortcuts", "keyboard", "navigation", "dark mode", "sidebar", "accessibility", "screen reader",
+      "type your move", "position in words", "skip", "reduced motion", "zoom", "blind", "table"],
     routes: [],
     body: () => (
       <>
-        <List>
-          <li>Press <Keys keys={["g"]} /> and then a section's key to jump there: <Keys keys={["g", "d"]} /> for the plan, <Keys keys={["g", "u"]} /> for this guide. Hover over a sidebar item to see its key.</li>
-          <li>Press <Keys keys={["?"]} /> for the full list of shortcuts.</li>
-          <li>In a game, the arrow keys step through the moves: left and right one move, up and down to the start and the end.</li>
-          <li>The sun and moon button in the top bar switches between light and dark mode. The sidebar can be collapsed with the button at its bottom.</li>
-        </List>
+        <P>
+          Everything in the app works with the keyboard alone, and with a screen reader. You can play every move by typing
+          it, hear any board as a list of pieces, and read every chart as a table.
+        </P>
+        <Section title="Playing moves without the mouse">
+          <Steps>
+            <li>Under any board you can move on, find <UI>Type your move</UI>.</li>
+            <li>Type the move and press Enter or <UI>Play</UI>. Write it the usual way, like <code>e4</code>, <code>Nf3</code>, <code>exd5</code>, <code>O-O</code> or <code>e8=Q</code>, or as two squares, like <code>g1f3</code>.</li>
+            <li>A move that is not legal is not played, and you are told why. When two pieces can make the move, add the starting file or rank, like <code>Nbd2</code>.</li>
+          </Steps>
+          <P>A typed move counts exactly like a dragged or clicked one, in puzzles, drills, play-outs and practice games.</P>
+        </Section>
+        <Section title="Reading the board">
+          <List>
+            <li>Open <UI>Position in words</UI> under a board to read each side's pieces by square, and whose move it is.</li>
+            <li>A screen reader announces each move as it is played, yours and your opponent's.</li>
+            <li>In practice games and timed puzzles, you hear when your clock reaches 1 minute, 30 seconds and 10 seconds.</li>
+            <li>Under each chart, <UI>Show as a table</UI> gives the same numbers.</li>
+          </List>
+        </Section>
+        <Section title="Moving around">
+          <List>
+            <li>Press Tab once on any page: <UI>Skip to main content</UI> appears first and jumps past the menu.</li>
+            <li>Press <Keys keys={["g"]} /> and then a section's key to jump there: <Keys keys={["g", "d"]} /> for the plan, <Keys keys={["g", "u"]} /> for this guide. Hover over a sidebar item to see its key.</li>
+            <li>Press <Keys keys={["?"]} /> for the full list of shortcuts.</li>
+            <li>In a game, the arrow keys step through the moves: left and right one move, up and down to the start and the end.</li>
+            <li>The sun and moon button in the top bar switches between light and dark mode. The sidebar can be collapsed with the button at its bottom.</li>
+          </List>
+        </Section>
+        <Section title="Seeing and motion">
+          <List>
+            <li>The app works zoomed in to 200% and more; the menu moves behind the <UI>Open menu</UI> button.</li>
+            <li>If your system is set to reduce motion, pieces jump instead of sliding and nothing animates.</li>
+            <li>The board colours and piece style can be changed in <To to="/settings">Settings</To>.</li>
+          </List>
+        </Section>
         <Tips>
           <li>Every page has a <UI>How this page works</UI> link at the top that opens its guide topic.</li>
+          <li>Typing moves is good practice even with a mouse: it trains you to name squares, which helps you read games and calculate.</li>
         </Tips>
       </>
     ),
@@ -154,7 +186,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         <Section title="How to use it">
           <Steps>
             <li>Open <UI>Sessions</UI>. <UI>Today's Practice</UI> shows the due reviews and new puzzles.</li>
-            <li>Find the best move on the board. If you are stuck, <UI>Hint</UI> highlights the piece to move.</li>
+            <li>Find the best move and play it: drag the piece, click it and then its square, or type it in <UI>Type your move</UI>. If you are stuck, <UI>Hint</UI> highlights the piece to move.</li>
             <li>After a puzzle, <UI>View original game</UI> opens the game at that moment, so you can see how it happened.</li>
           </Steps>
         </Section>

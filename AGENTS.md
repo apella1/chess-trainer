@@ -181,9 +181,10 @@ repositories. One commit may change the API, the worker, and the web app togethe
 
 17. **Accessibility is part of done (WCAG 2.2 AA, ADR 0042).** Every UI change keeps the app
     usable with a keyboard, a screen reader, 200% zoom and reduced motion.
-    - **Tests.** Every page test calls `expectAccessible(container)` (axe-core). New
-      components with interaction get their own call. A new route gets a title in
-      `lib/pageTitles.ts`.
+    - **Tests.** axe-core checks whatever every test leaves rendered (`src/test/setup.ts`), so
+      a new page or component must pass it. Call `expectAccessible(container)` for a state the
+      test moves past (an open dialog), and `skipA11yCheck(reason)` only with a reason. A new
+      route gets a title in `lib/pageTitles.ts`.
     - **Colours** come from the theme tokens, which the contrast test checks. A new token pair
       used for text needs 4.5:1 and is added to the test.
     - **Boards.** A new board you can move on uses `MoveBoard` or `PuzzleBoard`, so it gets

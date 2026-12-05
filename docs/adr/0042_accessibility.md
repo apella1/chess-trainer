@@ -69,9 +69,11 @@ What is already sound:
 
 ### 7. Automated checks
 - **axe-core** (MPL-2.0, dev dependency only, never shipped in the bundle, so the GPL audit is
-  unchanged) runs in Vitest through `expectAccessible(container)`. Every page test calls it, with
-  the colour-contrast rule off (§6).
-- **A new page's test** must call it (AGENTS.md rule 17).
+  unchanged) runs in Vitest with the WCAG 2.0–2.2 A and AA rules and the colour-contrast rule off
+  (§6).
+- **It runs after every test** on whatever the test rendered (a global `afterEach` in
+  `src/test/setup.ts`), so no test can forget it. `expectAccessible(container)` checks a state
+  mid-test; `skipA11yCheck(reason)` opts one test out, with a reason (AGENTS.md rule 17).
 
 ### 8. The rule
 - **AGENTS.md rule 17:** UI changes keep this level, and a checklist in §3.3 lists what to check.
@@ -91,4 +93,4 @@ What is already sound:
 - **New dev dependency:** `axe-core`. No runtime dependency, API, schema or env var.
 - **Every board grows two controls,** a field and a disclosure. They are compact and placed under
   the board.
-- **Tests are slower** by the time axe takes per page test (well under a second each).
+- **Tests are slower** by the time axe takes per test (well under a second each).
