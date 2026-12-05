@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { lineToSan } from "@/lib/lines";
 import { TACTICS_KEY } from "@/hooks/useTacticsRating";
 import { signed } from "@/lib/diagnosis";
+import { clockAnnouncement } from "@/lib/play";
 import { CALCULATION_MIN_PLIES, LINE_RESULT_TEXT, motifLabel } from "@/lib/tactics";
 import type { RatingChange } from "@/types/tactics";
 
@@ -79,6 +80,14 @@ export default function PuzzleBoard({
   const [status, setStatus] = useState<BoardStatus>("playing");
   const [timedOut, setTimedOut] = useState(false);
   const [remainingMs, setRemainingMs] = useState<number | null>(timeLimitMs ?? null);
+  // Low time is announced at 60, 30 and 10 seconds (ADR 0042 §4).
+  const [timeNews, setTimeNews] = useState("");
+  const lastRemaining = useRef(remainingMs);
+  useEffect(() => {
+    const news = lastRemaining.current != null && remainingMs != null ? clockAnnouncement(lastRemaining.current, remainingMs) : null;
+    lastRemaining.current = remainingMs;
+    if (news) setTimeNews(news);
+  }, [remainingMs]);
   /** Set when a move or the clock has decided this attempt, so only the first one counts. */
   const judgedRef = useRef(false);
   const chessRef = useRef<Chess>(new Chess(puzzle.fen));
@@ -384,6 +393,7 @@ export default function PuzzleBoard({
 
       {/* Side panel */}
       <div className="md:w-64">
+        <p aria-live="polite" className="sr-only">{timeNews}</p>
         {timeLimitMs && remainingMs != null && (status === "playing" || timedOut) && (
           <div className="mb-4 rounded-lg border p-4" role="timer" aria-live="off">
             <div className="flex items-baseline justify-between">

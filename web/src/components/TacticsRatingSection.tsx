@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import ChartData from "@/components/ChartData";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useTacticsRating } from "@/hooks/useTacticsRating";
 import { motifLabel, motifPractice, OVERALL_MOTIF, overall, ratingText } from "@/lib/tactics";
@@ -62,6 +63,10 @@ function Ratings({ data }: { data: TacticsRating }) {
           {points.length < 2 ? (
             <p className="mt-2 text-xs text-muted-foreground">Solve a few more of these to draw a line.</p>
           ) : (
+            <ChartData
+              summary={`${motifLabel(motif)} rating from ${points[0].rating} to ${points[points.length - 1].rating} over ${points.length} puzzles`}
+              columns={["Date", "Rating"]}
+              rows={points.map((p) => [shortDate(p.at), p.rating])}>
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={points} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
                 <XAxis dataKey="at" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
@@ -70,6 +75,7 @@ function Ratings({ data }: { data: TacticsRating }) {
                 <Line type="monotone" dataKey="rating" stroke="#8b5cf6" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
+            </ChartData>
           )}
         </div>
       )}

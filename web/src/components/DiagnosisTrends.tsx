@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import ChartData from "@/components/ChartData";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useTrends } from "@/hooks/useDiagnosis";
 import { ACCURACY_ROLLING_GAMES, defaultTimeClass, rollingMean, signed } from "@/lib/diagnosis";
@@ -59,6 +60,10 @@ function Charts({ trends }: { trends: Trends }) {
               {first.rating} → {last.rating} ({signed(last.rating - first.rating)}) over {ratings.length} games
             </p>
           )}
+          <ChartData
+            summary={first && last ? `${timeClass} rating from ${first.rating} to ${last.rating} over ${ratings.length} games` : `No ${timeClass} games yet`}
+            columns={["Date", "Rating"]}
+            rows={ratings.map((r) => [shortDate(r.playedAt), r.rating])}>
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={ratings} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
               <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
@@ -67,6 +72,7 @@ function Charts({ trends }: { trends: Trends }) {
               <Line type="monotone" dataKey="rating" stroke="#3b82f6" strokeWidth={2} dot={false} />
             </LineChart>
           </ResponsiveContainer>
+          </ChartData>
         </div>
         <div className="rounded-lg border p-3">
           <h3 className="text-sm font-semibold">Accuracy</h3>
@@ -76,6 +82,10 @@ function Charts({ trends }: { trends: Trends }) {
           {accuracy.length === 0 ? (
             <p className="mt-2 text-xs text-muted-foreground">No analyzed games in this time control yet.</p>
           ) : (
+            <ChartData
+              summary={`Winning chances lost per move, from ${accuracy[0].avgLoss.toFixed(1)}% to ${accuracy[accuracy.length - 1].avgLoss.toFixed(1)}% over ${accuracy.length} games`}
+              columns={["Date", "% lost per move"]}
+              rows={accuracy.map((a) => [shortDate(a.playedAt), a.avgLoss.toFixed(1)])}>
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={accuracy} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
                 <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
@@ -84,6 +94,7 @@ function Charts({ trends }: { trends: Trends }) {
                 <Line type="monotone" dataKey="avgLoss" name="% lost per move" stroke="#f97316" strokeWidth={2} dot={false} />
               </LineChart>
             </ResponsiveContainer>
+            </ChartData>
           )}
         </div>
       </div>

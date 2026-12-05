@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { formatClock, liveClockMs, opponentToMove, playFromEndgame, playFromGame, playFromRepertoire } from "@/lib/play";
+import { formatClock, liveClockMs, opponentToMove, playFromEndgame, playFromGame, playFromRepertoire, clockAnnouncement } from "@/lib/play";
 import type { PracticeGame } from "@/types/play";
 
 const game = (over: Partial<PracticeGame>) =>
@@ -32,5 +32,19 @@ describe("play helpers", () => {
     expect(playFromRepertoire("m1")).toBe("/play?kind=repertoire&move=m1");
     expect(playFromEndgame("lib:opposition:win")).toBe("/play?kind=endgame&key=lib%3Aopposition%3Awin");
     expect(playFromGame("g1", 7)).toBe("/play?kind=game&game=g1&ply=7");
+  });
+});
+
+describe("clockAnnouncement (ADR 0042)", () => {
+  it("speaks once as the clock passes 60, 30 and 10 seconds", () => {
+    expect(clockAnnouncement(61_000, 60_000)).toBe("1 minute left");
+    expect(clockAnnouncement(60_000, 59_900)).toBeNull();
+    expect(clockAnnouncement(30_100, 29_900)).toBe("30 seconds left");
+    expect(clockAnnouncement(10_050, 9_950)).toBe("10 seconds left");
+    expect(clockAnnouncement(5_000, 4_900)).toBeNull();
+  });
+
+  it("speaks the lowest threshold passed in one jump", () => {
+    expect(clockAnnouncement(65_000, 9_000)).toBe("10 seconds left");
   });
 });

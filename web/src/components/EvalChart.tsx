@@ -1,4 +1,6 @@
 import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, ReferenceLine, ReferenceDot } from "recharts";
+import ChartData from "@/components/ChartData";
+import { moveLabel } from "@/lib/moves";
 import type { MoveWithEval } from "@/types/games";
 
 /**
@@ -27,11 +29,14 @@ export default function EvalChart({ moves, highlightPlies = [] }: { moves: MoveW
     };
   });
 
+  const summary = evalSummary(data);
   return (
     <div className="rounded-lg border p-3">
       <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
         Win Probability
       </h3>
+      <ChartData summary={summary} columns={["Move", "White's winning chances"]}
+        rows={data.map((d) => [moveLabel(d.ply, d.san), `${d.winPct}%`])}>
       <ResponsiveContainer width="100%" height={180}>
         <LineChart data={data} margin={{ top: 5, right: 10, bottom: 5, left: -20 }}>
           <XAxis dataKey="ply" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
@@ -65,10 +70,21 @@ export default function EvalChart({ moves, highlightPlies = [] }: { moves: MoveW
           />
         </LineChart>
       </ResponsiveContainer>
+      </ChartData>
       <div className="mt-1 flex justify-between text-xs text-muted-foreground">
         <span>↑ Above 50%: White is winning</span>
         <span>↓ Below 50%: Black is winning</span>
       </div>
     </div>
   );
+}
+
+/** "White's winning chances over 40 moves: 50% at the start, 12% at the end; highest 71% after 14. Nf5." */
+function evalSummary(data: { ply: number; winPct: number; san: string }[]): string {
+  if (data.length === 0) return "No moves to chart.";
+  const hi = data.reduce((a, b) => (b.winPct > a.winPct ? b : a));
+  const lo = data.reduce((a, b) => (b.winPct < a.winPct ? b : a));
+  const last = data[data.length - 1];
+  return `White's winning chances over ${data.length} moves: ${last.winPct}% at the end, `
+    + `highest ${hi.winPct}% after ${moveLabel(hi.ply, hi.san)}, lowest ${lo.winPct}% after ${moveLabel(lo.ply, lo.san)}.`;
 }

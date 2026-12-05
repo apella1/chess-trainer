@@ -70,3 +70,14 @@ export const playFromEndgame = (key: string) => `/play?kind=endgame&key=${encode
 export const playFromGame = (gameId: string, ply: number) => `/play?kind=game&game=${gameId}&ply=${ply}`;
 
 export const otherColor = (c: PlayColor): PlayColor => (c === "white" ? "black" : "white");
+
+/** Seconds left at which your clock is announced (ADR 0042 §4); politely, never on every tick. */
+export const CLOCK_ANNOUNCE_SECONDS = [60, 30, 10];
+
+/** "30 seconds left" when the clock passed a threshold between two readings, else null. */
+export function clockAnnouncement(previousMs: number, ms: number): string | null {
+  const crossed = CLOCK_ANNOUNCE_SECONDS.filter((s) => previousMs > s * 1000 && ms <= s * 1000);
+  if (crossed.length === 0) return null;
+  const s = Math.min(...crossed);
+  return s === 60 ? "1 minute left" : `${s} seconds left`;
+}

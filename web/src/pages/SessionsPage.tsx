@@ -4,6 +4,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import {
   LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, ReferenceLine,
 } from "recharts";
+import ChartData from "@/components/ChartData";
 import {
   fetchTodayQueue, fetchRecentSessions, fetchTrends,
 } from "@/api/sessions";
@@ -333,6 +334,10 @@ export default function SessionsPage() {
           )}
           {trendData.length > 0 && (
             <>
+              <ChartData
+                summary={`Mistakes per 100 moves by month, ${trendData[0].period} to ${trendData[trendData.length - 1].period}, for ${chartTypes.map(label).join(", ")}`}
+                columns={["Month", ...chartTypes.map(label)]}
+                rows={trendData.map((row) => [row.period, ...chartTypes.map((t) => (row as Record<string, unknown>)[t] as number ?? "–")])}>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={trendData} margin={{ top: 5, right: 10, bottom: 5, left: -15 }}>
                   <XAxis dataKey="period" tick={{ fontSize: 10 }} />
@@ -367,6 +372,7 @@ export default function SessionsPage() {
                   ))}
                 </LineChart>
               </ResponsiveContainer>
+              </ChartData>
               {directions.length > 0 && (
                 <ul className="mt-3 grid gap-1 text-xs sm:grid-cols-2">
                   {directions.map((d) => (

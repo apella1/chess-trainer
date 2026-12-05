@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import MoveBoard from "@/components/MoveBoard";
 import { buttonVariants } from "@/components/ui/buttonVariants";
 import { useAnswerThreat, usePracticeGame, usePracticeMove, useResignPractice } from "@/hooks/usePlay";
-import { END_REASON, RESULT_LABEL, formatClock, liveClockMs, opponentToMove } from "@/lib/play";
+import { END_REASON, RESULT_LABEL, clockAnnouncement, formatClock, liveClockMs, opponentToMove } from "@/lib/play";
 import { cn } from "@/lib/utils";
 import type { PracticeGame } from "@/types/play";
 
@@ -15,7 +15,7 @@ function Clock({ label, ms, running }: { label: string; ms: number; running: boo
     <div className={cn("flex items-baseline justify-between rounded-md border px-3 py-2", running && "border-primary bg-primary/5",
       ms < 30_000 && running && "border-red-500 bg-red-50 dark:bg-red-950/30")}>
       <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="font-mono text-xl tabular-nums" aria-label={`${label} clock`}>{formatClock(ms)}</span>
+      <span role="timer" aria-live="off" className="font-mono text-xl tabular-nums" aria-label={`${label} clock`}>{formatClock(ms)}</span>
     </div>
   );
 }
@@ -84,6 +84,15 @@ export default function PracticeGameView({ id, onNewGame }: { id: string; onNewG
 
   const playerMs = game ? liveClockMs(game, "player", now) : 0;
   const flagFell = playing && game?.turn === "player" && playerMs <= 0;
+
+  // Low time is announced at 60, 30 and 10 seconds, never on every tick (ADR 0042 §4).
+  const [clockNews, setClockNews] = useState("");
+  const lastPlayerMs = useRef(playerMs);
+  useEffect(() => {
+    const news = playing ? clockAnnouncement(lastPlayerMs.current, playerMs) : null;
+    lastPlayerMs.current = playerMs;
+    if (news) setClockNews(news);
+  }, [playerMs, playing]);
   const { refetch } = query;
   useEffect(() => {
     // The server ends the game on the next read once the time is up.
@@ -128,6 +137,7 @@ export default function PracticeGameView({ id, onNewGame }: { id: string; onNewG
       <div className="flex-1 space-y-3 md:w-72">
         <Clock label={opponent} ms={engineMs} running={g.turn === "engine" || move.isPending} />
         <Clock label="You" ms={playerMs} running={g.turn === "player" && !move.isPending} />
+        <p aria-live="polite" className="sr-only">{clockNews}</p>
         <p className="text-xs text-muted-foreground">
           {g.timeControl.label} · level {g.level} · you play {g.playerColor}
         </p>
