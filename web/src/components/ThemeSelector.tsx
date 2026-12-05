@@ -1,3 +1,4 @@
+import { useId } from "react";
 import { useTheme } from "@/hooks/useTheme";
 import { BOARD_THEMES, PIECE_STYLES } from "@/lib/theme";
 
@@ -8,11 +9,13 @@ import { BOARD_THEMES, PIECE_STYLES } from "@/lib/theme";
  */
 export default function ThemeSelector() {
   const { settings, update } = useTheme();
+  const id = useId();
 
   return (
     <div className="flex flex-wrap items-center gap-2 text-xs">
-      <span className="font-medium text-muted-foreground">Board</span>
+      <label htmlFor={`${id}-board`} className="font-medium text-muted-foreground">Board</label>
       <select
+        id={`${id}-board`}
         value={settings.boardThemeId}
         onChange={(e) => update({ ...settings, boardThemeId: e.target.value })}
         className="rounded border bg-background px-2 py-1"
@@ -21,8 +24,9 @@ export default function ThemeSelector() {
           <option key={t.id} value={t.id}>{t.name}</option>
         ))}
       </select>
-      <span className="font-medium text-muted-foreground">Pieces</span>
+      <label htmlFor={`${id}-pieces`} className="font-medium text-muted-foreground">Pieces</label>
       <select
+        id={`${id}-pieces`}
         value={settings.pieceStyleId}
         onChange={(e) => update({ ...settings, pieceStyleId: e.target.value })}
         className="rounded border bg-background px-2 py-1"
