@@ -258,7 +258,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 17 | [Endgames and conversion](plan/phase-17-endgames-conversion.md) | Done (2026-12-04, ADR 0037) |
 | 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | Done (2026-12-04, ADR 0038) |
 | 19 | [Practice play against a human-like engine](plan/phase-19-practice-play.md) | Done (2026-12-05, ADR 0039) |
-| 19a | [Practice play follow-ups](plan/phase-19a-practice-follow-ups.md) | In progress (ADR 0040) |
+| 19a | [Practice play follow-ups](plan/phase-19a-practice-follow-ups.md) | Done (2026-12-05, ADR 0040) |
 
 ## 9. Testing strategy (summary)
 

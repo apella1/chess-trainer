@@ -298,6 +298,12 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 19a
+1. **Plan** → 60 minutes: the plan suggests **Play a practice game (10+5)**, opening Play with
+   10+5 chosen. Levels are chess.com rapid ratings (calibrated up to 1300, ADR 0040).
+2. Start a 10+0 game and walk away: about 10 minutes later it is lost on time, analyzed, and
+   dated when the flag fell, without reopening it.
+
 ### Phase 19
 1. Open **Play** (sidebar, or `g` then `y`). The level defaults to your rating; pick 15+10 and
    **Your repertoire**, choose a line (for example the London as White), and **Play**. The book

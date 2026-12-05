@@ -179,6 +179,11 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 
 Newest first.
 
+- **2026-12-05: Phase 19a done** (ADR 0040). Practice levels mean chess.com rapid ratings,
+  calibrated on this database's games: Stockfish's floor of 1320 plays like ~1000, so level 1300
+  is `UCI_Elo` ~1870. Practice games end on time within 30 s of the flag, dated at the flag; 60-
+  minute plans suggest a 10+5 practice game; repertoire game sources stop at ply 24.
+
 - **2026-12-05: Phase 19 done** (`1c97aaa` ADR 0039, `e20bc7d` engine `/practice/move`, `dc37c8a`
   V28, `7f81d67` API, `2ecc2bd` web, `1d6ddef` below-floor fix). Closes C14, C24, C25, C27.
   - **Play**: rapid games (10+0 to 30+0) against Stockfish limited to the level from 1320, or
