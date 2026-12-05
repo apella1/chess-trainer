@@ -5,7 +5,7 @@ import "./index.css";
 import App from "./App.tsx";
 import { APP } from "@/lib/brand";
 
-// Set page title from the central brand config (overrides the static index.html fallback)
+// The app name until a layout sets the page's own title (lib/pageTitles, WCAG 2.4.2).
 document.title = APP.pageTitle;
 
 const queryClient = new QueryClient({

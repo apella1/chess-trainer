@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import SkipLink, { MAIN_ID } from "@/components/SkipLink";
+import { useRouteTitle } from "@/lib/pageTitles";
 import { APP, LINKS, ATTRIBUTION } from "@/lib/brand";
 import { useSignedInHint } from "@/lib/auth";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -10,8 +12,10 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
  */
 export default function PublicLayout({ children }: { children: ReactNode }) {
   const signedIn = useSignedInHint();
+  useRouteTitle(useLocation().pathname);
   return (
     <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <SkipLink />
       <header className="border-b">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3.5">
           <Link to="/" className="flex items-center gap-2 text-base font-semibold">
@@ -42,7 +46,7 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
           </nav>
         </div>
       </header>
-      <main className="flex-1">{children}</main>
+      <main id={MAIN_ID} tabIndex={-1} className="flex-1 focus:outline-none">{children}</main>
       <PublicFooter />
     </div>
   );

@@ -157,4 +157,13 @@ describe("AppShell", () => {
     expect(help).toHaveTextContent("Previous move (game views)");
     expect(help).toHaveTextContent("Last move (game views)");
   });
+
+  it("starts with a skip link that moves focus to the page, and titles the page (ADR 0042)", () => {
+    const { container } = renderShell("/games");
+    const skip = screen.getByRole("link", { name: "Skip to main content" });
+    expect(container.querySelector("a, button")).toBe(skip);
+    fireEvent.click(skip);
+    expect(document.activeElement).toBe(screen.getByRole("main"));
+    expect(document.title).toBe("Games · Chess Trainer");
+  });
 });

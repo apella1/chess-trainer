@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import Board from "@/components/Board";
+import { useSubjectTitle } from "@/lib/pageTitles";
 import { Chess } from "chess.js";
 import { fetchGame } from "@/api/games";
 import ThemeSelector from "@/components/ThemeSelector";
@@ -94,6 +95,7 @@ export default function GameDetailPage() {
 
 
   const game = gameQuery.data;
+  useSubjectTitle(`/games/${id}`, game?.master ? `${game.master.white} vs ${game.master.black}` : game?.oppUsername ? `vs ${game.oppUsername}` : null);
   const loading = gameQuery.isLoading;
   const error = gameQuery.isError;
 

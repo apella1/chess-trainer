@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSubjectTitle } from "@/lib/pageTitles";
 import { Link, useParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Search } from "lucide-react";
 import { buttonVariants } from "@/components/ui/buttonVariants";
@@ -56,6 +57,7 @@ function GuideIndex() {
 /** One topic, with its feature link and the neighbouring topics. */
 function GuideTopicView({ id }: { id: string }) {
   const index = GUIDE_TOPICS.findIndex((t) => t.id === id);
+  useSubjectTitle(`/guide/${id}`, GUIDE_TOPICS[index]?.title);
   if (index < 0) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-8">

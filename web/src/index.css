@@ -121,6 +121,22 @@
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     scroll-behavior: smooth;
   }
+  html {
+    /* Keep a focused or scrolled-to element clear of the sticky header (WCAG 2.4.11). */
+    scroll-padding-top: 4rem;
+  }
+
+  /* Reduced motion (WCAG 2.3.3, ADR 0042 §5): animations and transitions become near-instant. */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 /*

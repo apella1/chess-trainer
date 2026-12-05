@@ -3,6 +3,8 @@ import { useModal } from "@/hooks/useModal";
 import { MOVE_KEYS } from "@/hooks/useMoveNavigation";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import SkipLink, { MAIN_ID } from "@/components/SkipLink";
+import { useRouteTitle } from "@/lib/pageTitles";
 import { CircleHelp, Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { fetchTodayQueue } from "@/api/sessions";
 import ActivityPill from "@/components/ActivityPill";
@@ -189,6 +191,7 @@ export default function AppShell() {
   const due = useDueReviews();
   const signOut = useSignOut();
   const location = useLocation();
+  useRouteTitle(location.pathname);
 
   const closeDrawer = useRef(() => setDrawerOpen(false)).current;
   const closeHelp = useRef(() => setHelpOpen(false)).current;
@@ -203,6 +206,7 @@ export default function AppShell() {
 
   return (
     <div className="min-h-screen bg-background text-foreground md:flex">
+      <SkipLink />
       {/* Desktop sidebar */}
       <aside
         className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar bg-linear-to-b from-sidebar to-[oklch(0.22_0.1_295)] p-3 text-sidebar-foreground transition-[width] md:flex dark:to-sidebar ${
@@ -220,6 +224,7 @@ export default function AppShell() {
           <button
             onClick={() => setCollapsed(!collapsed)}
             aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             aria-expanded={!collapsed}
             className="rounded-md p-2 text-sidebar-foreground/70 transition hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
           >
@@ -249,6 +254,7 @@ export default function AppShell() {
           <button
             onClick={() => setDrawerOpen(true)}
             aria-label="Open menu"
+            title="Open menu"
             aria-haspopup="dialog"
             aria-expanded={drawerOpen}
             className="-ml-1 rounded-md p-1.5 text-muted-foreground transition hover:bg-muted md:hidden"
@@ -264,13 +270,14 @@ export default function AppShell() {
             <button
               onClick={() => saveDarkMode(!dark)}
               aria-label={dark ? "Switch to light mode" : "Switch to dark mode"}
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
               className="rounded-md p-1.5 text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
             >
               {dark ? <Sun size={16} /> : <Moon size={16} />}
             </button>
           </div>
         </header>
-        <main className="app-main">
+        <main id={MAIN_ID} tabIndex={-1} className="app-main focus:outline-none">
           <Outlet />
         </main>
       </div>
@@ -284,7 +291,7 @@ export default function AppShell() {
       >
         <div className="mb-6 mt-1 flex items-center justify-between px-3">
           <Brand />
-          <button onClick={closeDrawer} aria-label="Close menu" className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent">
+          <button onClick={closeDrawer} aria-label="Close menu" title="Close menu" className="rounded-md p-1.5 text-sidebar-foreground/70 hover:bg-sidebar-accent">
             <X size={18} />
           </button>
         </div>
