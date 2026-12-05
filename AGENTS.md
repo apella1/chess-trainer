@@ -164,6 +164,21 @@ repositories. One commit may change the API, the worker, and the web app togethe
     protected endpoints. Demo widgets use static fixture data. Until authentication ships, do not
     expose the API publicly.
 
+16. **The user guide changes with the feature.** The in-app guide (`web/src/guide/`, ADR 0041) is
+    how users learn the app. A change that adds or changes anything a user sees or does updates
+    the guide in the same change. That covers a page, route, button, workflow, setting,
+    threshold a user meets, or a renamed label.
+    - **A new route** needs a topic that lists it in `routes`. `guide.test.ts` fails otherwise.
+    - **Write for the user,** not the developer: what it is for, how to use it step by step,
+      what the results mean, and **Tips** for getting the most out of it. End each topic with a
+      link that opens the feature. Use the labels exactly as the UI shows them.
+    - **Removed or renamed features** are removed or renamed in the guide. Never leave
+      instructions for something that no longer exists.
+    - **Keep implementation out of the guide.** Table names, env vars, model versions and
+      thresholds belong in `docs/`. Mention a number only when users see it in the app.
+    - **The phase file** has a **User guide** section listing the topics added or changed, and
+      the report (§6) says what changed in the guide.
+
 ---
 
 ## 3. Per-service conventions
@@ -222,6 +237,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
   | Make targets, setup | `README.md`, `docs/local_development.md` |
   | Phase status | `docs/plan.md` §8 |
   | Demo steps | `README.md` |
+  | How to use a feature (for users) | `web/src/guide/` (ADR 0041) |
 
 - Other docs link to the owning doc instead of copying its content.
 - **ADR template** (`docs/adr/NNNN_short_title.md`, next free number):
@@ -235,7 +251,7 @@ repositories. One commit may change the API, the worker, and the web app togethe
   ## Consequences
   ```
 - Phase files follow the template in `docs/project_review.md` §6: Goal, Depends on, Status,
-  Deliverables, Out of scope, Contract changes, Tests, Demo, Acceptance checks.
+  Deliverables, Out of scope, Contract changes, Tests, User guide, Demo, Acceptance checks.
 
 ---
 
@@ -260,8 +276,9 @@ repositories. One commit may change the API, the worker, and the web app togethe
 ## 6. Reporting
 
 End every task with:
-1. **What changed.** Files and commits.
+1. **What changed.** Files and commits, and the guide topics added or changed (rule 16).
 2. **How it was verified.** Commands run and their actual results.
 3. **Not verified.** What could not be checked, and why.
-4. **Drift found.** Any doc or code mismatches you noticed.
+4. **Drift found.** Any doc or code mismatches you noticed, including guide topics that no
+   longer match the app.
 5. **Follow-ups.** Out-of-scope issues you noticed but did not fix.

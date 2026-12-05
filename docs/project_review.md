@@ -580,6 +580,10 @@ Every `docs/plan/phase-*.md` should use this shape so an agent can scope a task 
 ## Tests
 - Named test files and what they prove.
 
+## User guide
+- Guide topics (`web/src/guide/`) added or changed, and why (AGENTS.md rule 16). "None" only
+  when nothing a user sees changes.
+
 ## Demo
 - Step-by-step, copied into the README when the phase is done.
 
