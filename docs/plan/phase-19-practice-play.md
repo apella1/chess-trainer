@@ -4,7 +4,7 @@
 a human at an adjustable level, with the habits of serious rapid play.
 **Depends on:** Phases 2 (engine), 10b (coach), 15 (plan), 17 (play-out engine path), 18
 (repertoire lines as starting points).
-**Status:** planned. Gaps C14, C24, C25, C27 in [`coaching_roadmap.md`](../coaching_roadmap.md).
+**Status:** in progress (ADR 0039). Gaps C14, C24, C25, C27 in [`coaching_roadmap.md`](../coaching_roadmap.md).
 
 ## Deliverables
 - **Opponent (C24):** an engine at a chosen strength that makes human-like choices.
@@ -33,16 +33,14 @@ a human at an adjustable level, with the habits of serious rapid play.
 - Engine-versus-engine play or opening books for the engine beyond the chosen start.
 
 ## Contract changes
-- To be fixed by an ADR before work starts (shared with Phase 17's play-out path). It decides:
-  - how the browser gets engine moves with low latency (a synchronous engine endpoint in the
-    worker, or a new local engine service);
-  - human-like move choice;
-  - Maia's weights and license against the GPL audit (12f, AGENTS rule 8);
-  - storage of practice games (a `source` value or a flag on games, additive);
-  - endpoints;
-  - the `/play` route;
-  - any new env var (engine strength defaults), recorded in `.env.example` and `docs/worker.md`
-    with the same default.
+Fixed by [ADR 0039](../adr/0039_practice_play.md):
+- V28: a per-account practice player (`users.kind = 'practice'`, `account_players.relation =
+  'practice'`), so practice games stay out of rated statistics by construction; `practice_games`.
+- Engine service `POST /practice/move`: Maia at its band when installed, Stockfish with
+  `UCI_LimitStrength`/`UCI_Elo` from 1320, a sampled choice below; the blunder check's threat.
+- Endpoints under `/api/practice`; `GameDetailDto.practice`; the `/play` route.
+- Env vars `PRACTICE_MOVETIME_MS`, `PRACTICE_DEPTH`, `THREAT_DEPTH`, `THREAT_MOVETIME_MS`.
+- Latency target: an engine reply within 1.5 s at the 95th percentile, measured end to end.
 
 ## Tests
 - Worker: limited-strength settings are sent to Stockfish; Maia falls back when missing; move
