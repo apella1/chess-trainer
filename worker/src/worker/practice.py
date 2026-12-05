@@ -9,8 +9,10 @@ It stores nothing: the API keeps the game, the clocks and the blunder-check scor
 The engine plays one of three ways:
 - Maia, at its band, when lc0 and the weights are installed (maia.py, ADR 0012);
 - Stockfish with UCI_LimitStrength / UCI_Elo from Stockfish's floor (1320) up;
-- below the floor, a choice sampled from Stockfish's candidates: mostly a near-equal move, with a
-  rating-shaped chance of a worse one.
+- below the floor, Stockfish at the floor, plus a rating-shaped chance of a mistake: a move chosen
+  among Stockfish's worse candidates. Below the floor is then never stronger than the floor (a
+  first design that sampled near-equal moves from a depth-12 search beat Stockfish at 1400 by
+  9-1 in a measured match, ADR 0039 §7).
 """
 
 import random
@@ -28,10 +30,11 @@ MIN_LEVEL = 800
 MAX_LEVEL = 2400
 # Stockfish 17.1 reports UCI_Elo min 1320 (verified with `uci`, ADR 0039).
 STOCKFISH_MIN_ELO = 1320
-# Below the floor: candidates searched, and what counts as near-equal (win-percentage points).
+# Below the floor: candidates searched for a mistake, and what does not count as one (a move
+# within this many win-percentage points of the best is near-equal, not a mistake).
 PRACTICE_MULTIPV = 5
 NEAR_EQUAL_PCT = 3.0
-# The chance of a worse-than-near-equal move, linear from MIN_LEVEL to the floor.
+# The chance of a mistake, linear from MIN_LEVEL to the floor.
 ERROR_RATE_AT_MIN = 0.30
 ERROR_RATE_AT_FLOOR = 0.08
 # Maia's weights are named for this band (maia.py); it plays levels within the window.
@@ -42,7 +45,8 @@ THREAT_MIN_GAIN_PCT = 15.0
 
 ENGINE_MAIA = "maia"
 ENGINE_LIMITED = "stockfish_limited"
-ENGINE_SAMPLED = "stockfish_sampled"
+# A deliberate mistake below the floor.
+ENGINE_SAMPLED = "stockfish_mistake"
 
 
 class Engine(Protocol):
@@ -67,21 +71,20 @@ def _win_pct(info: dict[str, Any], color: chess.Color) -> float:
     return winprob.centipawns_to_win_pct(score.score(), score.mate())
 
 
-def sampled_move(infos: list[dict[str, Any]], mover: chess.Color, level: int, rng: random.Random) -> chess.Move:
+def mistake_move(infos: list[dict[str, Any]], mover: chess.Color, rng: random.Random) -> chess.Move | None:
     """
-    A human-like choice among the engine's candidate lines: uniformly among the near-equal moves,
-    or, with probability error_rate(level), among the worse ones weighted towards smaller losses.
+    A mistake among the engine's candidate lines: one of the moves more than NEAR_EQUAL_PCT worse
+    than the best, weighted towards smaller losses; None when every candidate is near-equal.
     """
     scored = [(info["pv"][0], _win_pct(info, mover)) for info in infos if info.get("pv")]
     if not scored:
-        raise PlayoutError("the engine returned no move")
+        return None
     best = max(pct for _, pct in scored)
-    near = [m for m, pct in scored if best - pct <= NEAR_EQUAL_PCT]
     worse = [(m, best - pct) for m, pct in scored if best - pct > NEAR_EQUAL_PCT]
-    if worse and rng.random() < error_rate(level):
-        weights = [1.0 / (1.0 + loss / 10.0) for _, loss in worse]
-        return rng.choices([m for m, _ in worse], weights=weights, k=1)[0]
-    return rng.choice(near)
+    if not worse:
+        return None
+    weights = [1.0 / (1.0 + loss / 10.0) for _, loss in worse]
+    return rng.choices([m for m, _ in worse], weights=weights, k=1)[0]
 
 
 def choose(
@@ -100,10 +103,13 @@ def choose(
             move = chess.Move.from_uci(uci)
             if move in board.legal_moves:
                 return move, ENGINE_MAIA, f"Maia {MAIA_LEVEL}"
-    if level >= STOCKFISH_MIN_ELO:
-        return engine.limited_move(board, level, movetime_ms), ENGINE_LIMITED, f"{engine.name} at {level}"
-    infos = engine.candidates(board, PRACTICE_MULTIPV, depth, movetime_ms)
-    return sampled_move(infos, board.turn, level, rng), ENGINE_SAMPLED, f"{engine.name} at {level}"
+    name = f"{engine.name} at {level}"
+    if level < STOCKFISH_MIN_ELO and rng.random() < error_rate(level):
+        # One search either way: the mistake's candidates replace the limited move.
+        move = mistake_move(engine.candidates(board, PRACTICE_MULTIPV, depth, movetime_ms), board.turn, rng)
+        if move is not None:
+            return move, ENGINE_SAMPLED, name
+    return engine.limited_move(board, max(level, STOCKFISH_MIN_ELO), movetime_ms), ENGINE_LIMITED, name
 
 
 def threat(engine: Engine, board: chess.Board, depth: int, movetime_ms: int) -> dict[str, Any] | None:

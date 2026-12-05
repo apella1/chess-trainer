@@ -77,16 +77,21 @@ The engine picks its move in one of three ways:
   `UCI_LimitStrength` and `UCI_Elo = level`, for `PRACTICE_MOVETIME_MS` (600). The options apply
   to that command only, so the pooled engines stay at full strength for play-outs and line
   checks.
-- **Below 1320, sampled.** Stockfish lists `PRACTICE_MULTIPV` (5) candidates (to
-  `PRACTICE_DEPTH` 12 or the movetime), and the move is chosen from them:
-  - with probability `1 − error_rate(level)`, uniformly among the near-equal moves (within
-    `NEAR_EQUAL_PCT`, 3 win-percentage points, of the best);
-  - otherwise, among the worse candidates, weighted towards smaller losses;
-  - `error_rate` falls linearly from 0.30 at level 800 to 0.08 at 1320.
+- **Below 1320, the floor plus mistakes.** Stockfish plays limited to 1320, and with probability
+  `error_rate(level)` the move is a deliberate mistake instead:
+  - Stockfish lists `PRACTICE_MULTIPV` (5) candidates (to `PRACTICE_DEPTH` 12 or the movetime);
+  - the mistake is one of the candidates more than `NEAR_EQUAL_PCT` (3 win-percentage points)
+    worse than the best, weighted towards smaller losses; with none, the limited move is played;
+  - `error_rate` falls linearly from 0.30 at level 800 to 0.08 just below 1320.
 
-  This is the "small random choice among near-equal moves" the phase asks for, with a
-  rating-shaped error rate. It is not calibrated against human games; the level is a label, and
-  the measured average loss per move (§7) shows it rises as the level falls.
+  Stockfish's own limit already varies its choice among near-equal moves, so that part of the
+  phase is covered. Levels below 1320 are not calibrated against human games; they are never
+  stronger than 1320 and get weaker as the level falls.
+
+  *Amended 2026-12-05 during the phase's verification.* The first design sampled uniformly among
+  the near-equal candidates of a depth-12 search below 1320. In a measured match it beat
+  Stockfish limited to 1400 by 9–1, so below 1320 it played stronger than the levels above it.
+  The floor-plus-mistakes rule replaced it before release.
 - **Levels.** Levels run from 800 to 2400 in steps of 100. The default is the player's latest
   rating in the goal's time class (rapid without a goal), rounded to 100; without a rating, 1200.
 - **No mid-game Maia fallback.** If Maia fails mid-game, Stockfish plays that move. The engine

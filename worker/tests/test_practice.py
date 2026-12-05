@@ -53,33 +53,39 @@ def test_from_stockfishs_floor_up_the_engine_plays_with_its_strength_limit():
     assert engine.candidate_calls == 0
 
 
-def test_below_the_floor_the_choice_is_sampled_from_the_candidates():
+def test_below_the_floor_stockfish_plays_at_the_floor_with_extra_mistakes():
     board = chess.Board()
     board.push_uci("e2e4")
-    # d5 and e5 are near-equal; h5 and g5 lose.
+    # d5 and e5 are near-equal; h5 and g5 are mistakes.
     lines = {board.fen(): [("e7e5", 30), ("d7d5", 10), ("h7h5", -300), ("g7g5", -400)]}
     engine = FakeEngine(lines)
-    seen = {practice.play(engine, START, ["e2e4"], None, 800, False, 12, 600, 10, 300, rng=random.Random(i))["engineMove"]["san"]
-            for i in range(200)}
-    assert {"e5", "d5"} <= seen and seen & {"h5", "g5"}
-    assert engine.limited == []
-    # At the floor's edge mistakes are rarer than at the bottom.
+    kinds, mistakes = [], set()
+    for i in range(300):
+        r = practice.play(engine, START, ["e2e4"], None, 800, False, 12, 600, 10, 300, rng=random.Random(i))
+        kinds.append(r["engineKind"])
+        if r["engineKind"] == practice.ENGINE_SAMPLED:
+            mistakes.add(r["engineMove"]["san"])
+    # Never stronger than the floor: the non-mistake moves are Stockfish limited to 1320.
+    assert {elo for elo, _ in engine.limited} == {practice.STOCKFISH_MIN_ELO}
+    share = kinds.count(practice.ENGINE_SAMPLED) / len(kinds)
+    assert abs(share - practice.ERROR_RATE_AT_MIN) < 0.07
+    assert mistakes <= {"h5", "g5"} and mistakes
+    # Mistakes get rarer towards the floor and stop at it.
     assert practice.error_rate(practice.MIN_LEVEL) == pytest.approx(practice.ERROR_RATE_AT_MIN)
     assert practice.error_rate(practice.STOCKFISH_MIN_ELO - 1) < 0.1
     assert practice.error_rate(practice.STOCKFISH_MIN_ELO) == 0.0
 
 
-def test_a_near_equal_choice_never_picks_a_losing_move_when_no_error_is_drawn():
+def test_a_mistake_is_never_a_near_equal_move_and_needs_a_worse_candidate():
     board = chess.Board()
     infos = [_info(board, "e2e4", 40), _info(board, "d2d4", 38), _info(board, "a2a4", -200)]
-
-    class NoError(random.Random):
-        def random(self):
-            return 0.99
-
     for seed in range(50):
-        rng = NoError(seed)
-        assert practice.sampled_move(infos, chess.WHITE, 800, rng).uci() in {"e2e4", "d2d4"}
+        assert practice.mistake_move(infos, chess.WHITE, random.Random(seed)).uci() == "a2a4"
+    assert practice.mistake_move(infos[:2], chess.WHITE, random.Random(1)) is None
+    # With only near-equal candidates, the floor's limited move is played.
+    engine = FakeEngine({chess.Board().fen(): [("e2e4", 40), ("d2d4", 38)]})
+    r = practice.play(engine, START, [], None, 800, False, 12, 600, 10, 300, rng=random.Random(0))
+    assert r["engineKind"] == practice.ENGINE_LIMITED
 
 
 def test_maia_plays_at_its_band_only_and_falls_back_when_missing():
@@ -90,7 +96,7 @@ def test_maia_plays_at_its_band_only_and_falls_back_when_missing():
     r = practice.play(engine, START, [], None, 1600, False, 12, 600, 10, 300, maia_move=lambda b: "e2e4")
     assert r["engineKind"] == practice.ENGINE_LIMITED
     r = practice.play(engine, START, [], None, 1100, False, 12, 600, 10, 300, maia_move=lambda b: None)
-    assert r["engineKind"] == practice.ENGINE_SAMPLED
+    assert r["engineKind"] in (practice.ENGINE_LIMITED, practice.ENGINE_SAMPLED)
 
 
 def test_the_players_move_is_checked_and_a_mate_ends_the_game_before_the_engine():
