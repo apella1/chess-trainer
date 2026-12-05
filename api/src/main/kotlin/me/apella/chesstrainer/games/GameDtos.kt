@@ -58,6 +58,8 @@ data class GameDetailDto(
     val master: MasterGameInfo? = null,
     /** Engine-derived turning points of the current run (ADR 0036); null when not analyzed. */
     val turningPoints: TurningPointsDto? = null,
+    /** A practice game against the engine (ADR 0039): kept out of rated statistics. */
+    val practice: Boolean = false,
 )
 
 /** Who played a master game, where, and under what license, from its PGN headers. */
@@ -117,4 +119,5 @@ fun GameEntity.toDetail(
     moves = moves,
     master = master,
     turningPoints = turningPoints,
+    practice = source == "practice",
 )

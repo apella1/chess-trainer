@@ -72,6 +72,29 @@ data class LineFacts(
     val engine: EngineInfo? = null,
 )
 
+data class ThreatFacts(
+    val uci: String,
+    val san: String,
+    val gainPct: Double,
+)
+
+/** The engine service's answer to POST /practice/move (ADR 0039 §2): chess facts and the engine's choice. */
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class PracticeFacts(
+    val legal: Boolean,
+    val error: String? = null,
+    val playerMove: MoveRef? = null,
+    val gameOverAfterPlayer: String? = null,
+    val engineMove: MoveRef? = null,
+    val engineKind: String? = null,
+    val engineName: String? = null,
+    val thinkMs: Long? = null,
+    val fen: String? = null,
+    val gameOverAfterEngine: String? = null,
+    val threat: ThreatFacts? = null,
+    val threatChecked: Boolean = false,
+)
+
 /** The engine service is not reachable or refused the request for its own reasons (HTTP 503). */
 class EngineUnavailableException(
     message: String,
@@ -90,6 +113,15 @@ interface EngineClient {
         moves: List<String>,
         checkColor: String?,
     ): LineFacts
+
+    /** The player's [move] (none when the engine moves first) and the engine's reply at [level]; the threat after it when [threat]. */
+    fun practiceMove(
+        startFen: String,
+        moves: List<String>,
+        move: String?,
+        level: Int,
+        threat: Boolean,
+    ): PracticeFacts
 }
 
 @Component
@@ -109,6 +141,17 @@ class HttpEngineClient(
         moves: List<String>,
         checkColor: String?,
     ): LineFacts = mapper.readValue<LineFacts>(post("/line", mapOf("moves" to moves, "checkColor" to checkColor)))
+
+    override fun practiceMove(
+        startFen: String,
+        moves: List<String>,
+        move: String?,
+        level: Int,
+        threat: Boolean,
+    ): PracticeFacts =
+        mapper.readValue<PracticeFacts>(
+            post("/practice/move", mapOf("startFen" to startFen, "moves" to moves, "move" to move, "level" to level, "threat" to threat)),
+        )
 
     private fun post(
         path: String,

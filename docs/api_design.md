@@ -62,7 +62,7 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 | `UnauthorizedException` (wrong credentials or current password) | 401 |
 | `ConflictException` | 409 (the request conflicts with current state, for example a review for an unanalyzed game) |
 | `IllegalArgumentException`, malformed JSON body | 400 |
-| `EngineUnavailableException` (the engine service is down or busy, ADR 0037, ADR 0038) | 503 |
+| `EngineUnavailableException` (the engine service is down or busy, ADR 0037, ADR 0038, ADR 0039) | 503 |
 | anything else | 500, with the generic message "An unexpected error occurred" |
 
 ## Endpoints
@@ -188,6 +188,9 @@ it is derived on each read:
   has no current run. Each point is `{ ply, color, san, kinds[], winPctLoss, playerWinPctBefore,
   playerWinPctAfter, ownMove }`; `kinds` holds `swing`, `decisive` and/or `missed_win`. They are
   derived on read from the current run, so they need no LLM review.
+- `GameDetailDto.practice` (ADR 0039) is true for a practice game against the engine. Practice
+  games belong to the account's practice player: they are not in the own player's game list or
+  any rated statistic, and they can be self-reviewed and drilled like own games.
 
 ### Self-review, drills and the review queue (ADR 0036)
 
@@ -511,6 +514,47 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
     `endgames/PlayoutRules.kt` (ADR 0037 §4).
   - `progress` is the position's schedule after the attempt ended (null while playing).
 
+### Practice play (ADR 0039)
+
+| Method | Path | Params / body | Response |
+|---|---|---|---|
+| GET | `/api/practice` | | `PracticeOverviewDto`; ends a current game whose clock ran out |
+| POST | `/api/practice/games` | `StartPracticeRequest` | `201` `PracticeGameDto`. Abandons a game in progress. 400 for an unknown start, course, step, line or endgame position, a level outside 800–2400 or off the 100 steps, a time control not offered, or a ply not in the game; 404 for a repertoire move or game you cannot read; 503 when the engine service is unavailable |
+| GET | `/api/practice/games/{id}` | | `PracticeGameDto`; a read after your time ran out ends the game, lost on time. 404 for another account's game |
+| POST | `/api/practice/games/{id}/moves` | `{ uci }` | `PracticeGameDto` after your move and the engine's reply. 400 for an illegal move; 409 when the game has ended, it is not your move, or a blunder-check question is open; 503 as above |
+| POST | `/api/practice/games/{id}/threat` | `{ uci }` (null: no direct threat) | `{ correct, expectedUci, expectedSan, game }`; 409 when no question is open |
+| POST | `/api/practice/games/{id}/resign` | | `PracticeGameDto`, lost by resignation |
+
+- `PracticeOverviewDto` is `{ levels[], defaultLevel, rating, timeControls[], defaultTimeControl,
+  current, recent[], clock }`. `timeControls[]` is `{ id, label, base, increment }` (`900+10`,
+  `15+10`). `recent[]` is `{ id, gameId, result, endReason, level, opponent, startKind,
+  timeControl, score, analysisStatus, finishedAt }` (the last 10 finished games). `clock` is the
+  diagnosis `ClockProfileDto` of analyzed practice games, or null before any.
+- `StartPracticeRequest` is `{ kind, level?, timeControl, blunderCheck, color?, repertoireMoveId?,
+  courseId?, stepId?, lineId?, endgameKey?, gameId?, ply? }`. `kind` is:
+  - `start` (`color`, default white);
+  - `repertoire` (`repertoireMoveId`: its path and move, played as book moves; your colour is the
+    repertoire's);
+  - `course` (`courseId`, `stepId`, `lineId`; `color`);
+  - `endgame` (`endgameKey`, `lib:<lesson>:<position>`; you are the side to move);
+  - `game` (`gameId`, `ply`: an own game's position before that ply; you keep your colour).
+
+  `level` defaults to your latest rating in the goal's time class (rapid without a goal), rounded
+  to 100, or 1200. The engine moves first when it is its turn.
+- `PracticeGameDto` is `{ id, status, startKind, startRef, startFen, fen, playerColor, level,
+  opponent, timeControl, playerClockMs, engineClockMs, turn, turnStartedAt, serverNow, moves[],
+  blunderCheck, question, checks[], score, result, endReason, gameId, analysisStatus, createdAt,
+  finishedAt }`.
+  - `status`: `playing`, `finished` or `abandoned`. `turn`: `player`, `engine`, or null once ended.
+  - The running clock is the stored one minus `serverNow − turnStartedAt`.
+  - `moves[]` is `{ uci, san, by, clockMs, thinkMs, engine }`, with `by` `player`, `engine` or `book`.
+  - `question` is true while a blunder-check question waits; its answer is never sent before it is
+    answered. `checks[]` is `{ ply, expectedUci, expectedSan, answerUci, correct }`; `score` is
+    `{ asked, correct }`.
+  - `endReason`: `checkmate`, `time`, `resignation`, or the draw (`stalemate`,
+    `insufficient_material`, `threefold_repetition`, `fifty_moves`, …).
+  - `gameId` is the stored game, analyzed by the worker (`analysisStatus`).
+
 ### Repertoire (ADR 0038)
 
 | Method | Path | Params / body | Response |
@@ -654,6 +698,7 @@ tactics/   Glicko-2 tactics ratings of accounts and puzzles, calculation-mode ju
 plan/      goals and forecasts, the daily training plan, milestones, skill bars, closed weaknesses (ADR 0035)
 selfreview/ turning points, review it yourself, Drill this, the review queue (ADR 0036)
 repertoire/ opening repertoire tree, checked lines, drill schedule, deviations (ADR 0038)
+play/      practice games against the engine service: starts, server clocks, blunder check, the practice player (ADR 0039)
 endgames/  endgame library, Convert it / Save it positions, play-out rules, engine service client (ADR 0037)
 stats/     weakness and trend queries (JdbcTemplate)
 training/  bundled content (courses, themes, Lichess puzzles, master games), its startup import, progress (ADR 0024)

@@ -101,13 +101,24 @@ class SelfReviewService(
                 gameId,
             ).firstOrNull() ?: throw NotFoundException("Game $gameId not found")
 
+    /** True when [userId] is the account's practice player: its practice games are its own (ADR 0039 §1). */
+    private fun isPracticePlayer(
+        userId: UUID,
+        trainer: Trainer,
+    ) = jdbc
+        .queryForList(
+            "SELECT 1 FROM account_players WHERE account_id = ? AND user_id = ? AND relation = 'practice'",
+            trainer.accountId,
+            userId,
+        ).isNotEmpty()
+
     /** Why [trainer] cannot self-review or drill this game, or null when it can. */
     private fun refusal(
         g: GameFacts,
         trainer: Trainer,
     ): String? =
         when {
-            g.userId != trainer.selfUserId -> "Only your own games can be reviewed and drilled."
+            g.userId != trainer.selfUserId && !isPracticePlayer(g.userId, trainer) -> "Only your own games can be reviewed and drilled."
             g.runId == null -> "This game has not been analyzed yet."
             g.userColor == null -> "Your colour in this game is unknown."
             else -> null

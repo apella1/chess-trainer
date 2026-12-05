@@ -48,7 +48,7 @@ interface AccountPlayerRepository : JpaRepository<AccountPlayerEntity, AccountPl
                    ap.relation AS relation, u.lichess_username AS lichessUsername,
                    (SELECT count(*) FROM games g WHERE g.user_id = u.id) AS gameCount
             FROM account_players ap JOIN users u ON u.id = ap.user_id
-            WHERE ap.account_id = :accountId
+            WHERE ap.account_id = :accountId AND ap.relation <> 'practice'  -- practice games have their own page (ADR 0039)
             ORDER BY ap.relation = 'self' DESC, u.chesscom_username
         """,
         nativeQuery = true,

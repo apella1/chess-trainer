@@ -41,7 +41,10 @@ data class AccountPlayerId(
     val userId: UUID = UUID(0, 0),
 ) : Serializable
 
-/** relation is [RELATION_SELF] (the account's own chess.com player) or [RELATION_FOLLOWING]. */
+/**
+ * relation is [RELATION_SELF] (the account's own chess.com player), [RELATION_FOLLOWING], or
+ * `practice` (the account's practice player, ADR 0039).
+ */
 @Entity
 @Table(name = "account_players")
 @IdClass(AccountPlayerId::class)

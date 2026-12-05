@@ -85,7 +85,7 @@ class ExplorerService(
                 """
                 SELECT count(*) FROM games g
                 WHERE g.user_id IN (SELECT user_id FROM account_players WHERE account_id = ?)
-                  AND g.current_run_id IS NOT NULL AND g.source <> 'chesscom'
+                  AND g.current_run_id IS NOT NULL AND g.source NOT IN ('chesscom', 'practice')
                 """,
                 Int::class.java,
                 accountId,
