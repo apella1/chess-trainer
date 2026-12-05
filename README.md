@@ -298,6 +298,11 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 20
+1. Open **Guide** (sidebar, or `g` then `u`): topics in groups; search "blunder check".
+2. On any page, **How this page works** (top bar) opens that page's topic; each topic ends with
+   a link back to the feature and its **Tips**.
+
 ### Phase 19a
 1. **Plan** → 60 minutes: the plan suggests **Play a practice game (10+5)**, opening Play with
    10+5 chosen. Levels are chess.com rapid ratings (calibrated up to 1300, ADR 0040).

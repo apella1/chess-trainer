@@ -259,7 +259,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 18 | [Opening repertoire trainer](plan/phase-18-opening-repertoire.md) | Done (2026-12-04, ADR 0038) |
 | 19 | [Practice play against a human-like engine](plan/phase-19-practice-play.md) | Done (2026-12-05, ADR 0039) |
 | 19a | [Practice play follow-ups](plan/phase-19a-practice-follow-ups.md) | Done (2026-12-05, ADR 0040) |
-| 20 | [In-app user guide](plan/phase-20-user-guide.md) | In progress (ADR 0041) |
+| 20 | [In-app user guide](plan/phase-20-user-guide.md) | Done (2026-12-05, ADR 0041) |
 | 21 | Accessibility (WCAG 2.2 AA) | Planned (owner, 2026-12-05) |
 | 22 | Pluggable AI models, local by default, hosted opt-in | Planned (owner, 2026-12-05) |
 
