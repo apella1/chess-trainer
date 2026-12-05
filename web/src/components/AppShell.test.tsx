@@ -69,6 +69,11 @@ describe("AppShell", () => {
     expect(nav.getByRole("link", { name: "Games" })).not.toHaveAttribute("aria-current");
   });
 
+  it("links each page to its guide topic, but not the guide itself", () => {
+    renderShell("/train");
+    expect(screen.getByRole("link", { name: "How this page works" })).toHaveAttribute("href", "/guide/train");
+  });
+
   it("shows the number of due reviews on Sessions", async () => {
     renderShell();
     expect(await within(sidebar()).findByRole("link", { name: "Sessions, 3 reviews due" })).toBeInTheDocument();

@@ -8,6 +8,7 @@ import GamesPage from "@/pages/GamesPage";
 import GameDetailPage from "@/pages/GameDetailPage";
 import RepertoirePage from "@/pages/RepertoirePage";
 import PlayPage from "@/pages/PlayPage";
+import GuidePage from "@/pages/GuidePage";
 import TrainPage from "@/pages/TrainPage";
 import TrainingPage from "@/pages/TrainingPage";
 import ProgressPage from "@/pages/ProgressPage";
@@ -50,6 +51,8 @@ export default function App() {
           <Route path="/explorer" element={<ExplorerPage />} />
           <Route path="/repertoire" element={<RepertoirePage />} />
           <Route path="/play" element={<PlayPage />} />
+          <Route path="/guide" element={<GuidePage />} />
+          <Route path="/guide/:topicId" element={<GuidePage />} />
           <Route path="/training/courses/:courseId" element={<CoursePage />} />
           <Route path="/training/themes/:themeId" element={<ThemePracticePage />} />
           <Route path="/training/endgames/play" element={<EndgamePlayPage />} />

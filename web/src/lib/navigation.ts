@@ -1,4 +1,4 @@
-import { Activity, BookMarked, BookOpen, Swords, CalendarCheck, ClipboardList, FileText, GraduationCap, LineChart, List, Settings, Target, TrendingDown, Users, type LucideIcon } from "lucide-react";
+import { Activity, BookMarked, BookOpen, LifeBuoy, Swords, CalendarCheck, ClipboardList, FileText, GraduationCap, LineChart, List, Settings, Target, TrendingDown, Users, type LucideIcon } from "lucide-react";
 
 /** The app's main sections, in sidebar order. `key` is the second key of the "g" shortcut. */
 export interface NavItem {
@@ -21,6 +21,7 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/play", label: "Play", key: "y", icon: Swords },
   { to: "/explorer", label: "Openings", key: "o", icon: BookOpen },
   { to: "/players", label: "Players", key: "p", icon: Users },
+  { to: "/guide", label: "Guide", key: "u", icon: LifeBuoy },
   { to: "/status", label: "Status", key: "h", icon: Activity },
   { to: "/settings", label: "Settings", key: ",", icon: Settings },
 ];

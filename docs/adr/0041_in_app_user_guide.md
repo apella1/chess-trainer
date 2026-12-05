@@ -32,8 +32,9 @@ AGENTS.md rules so every feature is incorporated. Phase 20.
 - **Static.** The guide makes no API calls, so it loads even when the API or worker is down.
 
 ### 2. Help from every page
-- **The help link.** `PageShell` shows a "How this page works" link to the topic whose `routes`
-  cover the current path.
+- **The help link.** The app header shows a "How this page works" link to the topic whose
+  `routes` cover the current path. It is in the header, not `PageShell`, because most pages
+  draw their own title.
 - **Matching.** Route patterns use the router's syntax (`/games/:id`); the most specific pattern
   wins.
 

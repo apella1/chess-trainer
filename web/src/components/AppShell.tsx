@@ -3,7 +3,7 @@ import { useModal } from "@/hooks/useModal";
 import { MOVE_KEYS } from "@/hooks/useMoveNavigation";
 import { useQuery } from "@tanstack/react-query";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
-import { Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
+import { CircleHelp, Keyboard, LogOut, Menu, Moon, PanelLeftClose, PanelLeftOpen, Sun, X } from "lucide-react";
 import { fetchTodayQueue } from "@/api/sessions";
 import ActivityPill from "@/components/ActivityPill";
 import ReviewBell from "@/components/ReviewBell";
@@ -11,6 +11,8 @@ import PlayerSwitcher from "@/components/PlayerSwitcher";
 import { usePlayer } from "@/hooks/usePlayer";
 import { useSignOut } from "@/hooks/useSignOut";
 import { APP, STORAGE_KEYS } from "@/lib/brand";
+import { topicForPath } from "@/guide/match";
+import { GUIDE_TOPICS } from "@/guide/topics";
 import { useStored, writeStored } from "@/lib/clientStore";
 import { NAV_ITEMS, SHORTCUT_TIMEOUT_MS, isTypingOrModified, shortcutTarget } from "@/lib/navigation";
 import { POLLING } from "@/lib/polling";
@@ -158,6 +160,22 @@ function useNavShortcuts(onHelp: () => void) {
   }, [navigate, onHelp]);
 }
 
+/** "How this page works": the guide topic for the current page (ADR 0041), if any. */
+function PageHelpLink({ pathname }: { pathname: string }) {
+  const topic = pathname.startsWith("/guide") ? null : topicForPath(GUIDE_TOPICS, pathname);
+  if (!topic) return null;
+  return (
+    <Link
+      to={`/guide/${topic.id}`}
+      title={`Guide: ${topic.title}`}
+      className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
+    >
+      <CircleHelp size={16} aria-hidden />
+      <span className="sr-only sm:not-sr-only">How this page works</span>
+    </Link>
+  );
+}
+
 /**
  * The app shell: a collapsible sidebar on desktop and a slide-out drawer on mobile, a header with
  * the background-activity pill, and keyboard shortcuts. Pages render in the <Outlet />.
@@ -240,6 +258,7 @@ export default function AppShell() {
           <div className="md:hidden"><Brand /></div>
           <PlayerSwitcher />
           <div className="ml-auto flex min-w-0 items-center gap-2">
+            <PageHelpLink pathname={location.pathname} />
             <ActivityPill />
             <ReviewBell />
             <button

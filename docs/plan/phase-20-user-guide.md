@@ -9,7 +9,7 @@ from a guide inside the app, kept current by rule and test.
 - **Web:**
   - the `/guide` index (groups, search) and `/guide/:topicId` topics (`web/src/guide/`);
   - the Guide sidebar item (`g` then `u`);
-  - a "How this page works" link in `PageShell` on every page.
+  - a "How this page works" link in the app header on every page.
 - **Content:** getting started, the coaching loop, the daily plan, sessions, games and reviews,
   self review, weaknesses, progress and reports, the training ground, endgames, repertoire,
   practice play, the openings explorer, players, account and data, troubleshooting, and tips.
@@ -33,7 +33,7 @@ from a guide inside the app, kept current by rule and test.
   - the index groups and searches;
   - a topic renders with its feature link;
   - an unknown topic says so and links back.
-- `PageShell` shows the help link for a covered route.
+- `AppShell.test.tsx`: the header links a covered page to its topic.
 
 ## User guide
 - This phase creates it.
