@@ -192,7 +192,7 @@ export default function GameDetailPage() {
   const [proposingFor, setProposingFor] = useState<number | null>(null);
 
   if (loading) return <div className="p-8 text-sm text-muted-foreground">Loading game…</div>;
-  if (error) return <div className="p-8 text-sm text-red-600">Error loading game.</div>;
+  if (error) return <div className="p-8 text-sm text-red-700 dark:text-red-400">Error loading game.</div>;
   if (!game) return null;
 
   const currentMove = Math.min(requestedMove, totalMoves);
@@ -317,7 +317,7 @@ export default function GameDetailPage() {
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{game.timeClass ?? "—"}</span>
         </>)}
         {hasAnalysis && (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700">Analyzed</span>
+          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:text-green-400">Analyzed</span>
         )}
         {hasAnalysis && !showGuide && !hideEngine && (
           <button
@@ -595,7 +595,7 @@ export default function GameDetailPage() {
                       onClick={() => setCurrentMove(whiteIdx)}
                       className={`flex-1 py-1.5 px-2 text-left text-sm transition hover:bg-muted ${
                         currentMove === whiteIdx ? "bg-primary/10 font-medium" : ""
-                      } ${pair.white?.isMistake && !hideEngine ? "text-red-600" : ""}`}
+                      } ${pair.white?.isMistake && !hideEngine ? "text-red-700 dark:text-red-400" : ""}`}
                     >
                       {pair.white?.san}{pair.white && !hideEngine && <MoveBadge classification={pair.white.classification} />}
                       {pair.white && hideEngine && marks.some((m) => m.ply === whiteIdx) && <span aria-label="marked" className="ml-1 text-primary">★</span>}
@@ -604,7 +604,7 @@ export default function GameDetailPage() {
                       onClick={() => pair.black && setCurrentMove(blackIdx)}
                       className={`flex-1 py-1.5 px-2 text-left text-sm transition hover:bg-muted ${
                         currentMove === blackIdx ? "bg-primary/10 font-medium" : ""
-                      } ${pair.black?.isMistake && !hideEngine ? "text-red-600" : ""}`}
+                      } ${pair.black?.isMistake && !hideEngine ? "text-red-700 dark:text-red-400" : ""}`}
                     >
                       {pair.black?.san}{pair.black && !hideEngine && <MoveBadge classification={pair.black.classification} />}
                       {pair.black && hideEngine && marks.some((m) => m.ply === blackIdx) && <span aria-label="marked" className="ml-1 text-primary">★</span>}

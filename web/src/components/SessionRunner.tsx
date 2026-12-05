@@ -129,7 +129,7 @@ export default function SessionRunner({
         <ul className="mt-4 space-y-1 text-sm">
           {puzzles.map((p, i) => results[i] !== undefined && (
             <li key={p.id} className="flex items-center gap-2">
-              <span className={results[i] ? "text-green-600" : "text-red-600"}>{results[i] ? "✓" : "✗"}</span>
+              <span className={results[i] ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}>{results[i] ? "✓" : "✗"}</span>
               <span className="capitalize">{formatType(p.themes.find((t) => t !== "other") ?? "puzzle")}</span>
               {!results[i] && <span className="text-xs text-muted-foreground">back to box 1, due again today</span>}
             </li>
@@ -141,7 +141,7 @@ export default function SessionRunner({
           {recordMutation.isSuccess && "Saved to your session history."}
         </p>
         {recordMutation.isError && (
-          <p className="mt-2 text-sm text-red-600">
+          <p className="mt-2 text-sm text-red-700 dark:text-red-400">
             Could not save this session.{" "}
             <button
               onClick={() => recordedRequest.current && mutate(recordedRequest.current)}

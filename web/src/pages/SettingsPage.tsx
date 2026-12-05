@@ -91,9 +91,9 @@ function AccountSection() {
           <input type="password" required minLength={PASSWORD_MIN_CHARS} autoComplete="new-password" value={next}
             onChange={(e) => setNext(e.target.value)} className={INPUT} />
         </label>
-        {tooLong && <p role="alert" className="text-xs text-red-600">At most {PASSWORD_MAX_BYTES} bytes.</p>}
-        {change.isError && <p role="alert" className="text-xs text-red-600">{change.error.message}</p>}
-        {change.isSuccess && <p role="status" className="text-xs text-green-700">Password changed. Other devices were signed out.</p>}
+        {tooLong && <p role="alert" className="text-xs text-red-700 dark:text-red-400">At most {PASSWORD_MAX_BYTES} bytes.</p>}
+        {change.isError && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{change.error.message}</p>}
+        {change.isSuccess && <p role="status" className="text-xs text-green-700 dark:text-green-400">Password changed. Other devices were signed out.</p>}
         <button type="submit" disabled={change.isPending || tooLong}
           className={buttonVariants({ variant: "secondary", size: "sm" })}>
           {change.isPending ? "Saving…" : "Change password"}
@@ -101,7 +101,7 @@ function AccountSection() {
       </form>
 
       <button onClick={() => signOut.mutate()} disabled={signOut.isPending}
-        className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-4 text-red-600")}>
+        className={cn(buttonVariants({ variant: "secondary", size: "sm" }), "mt-4 text-red-700 dark:text-red-400")}>
         Sign out
       </button>
     </>

@@ -39,7 +39,7 @@ function DeviationCard({ d, color }: { d: Deviation; color: RepertoireColor }) {
         <Link to={`/games/${d.gameId}?ply=${d.ply}`} className={buttonVariants({ size: "sm", variant: "secondary" })}>See the game</Link>
         {due.isSuccess && <Link to="/repertoire?tab=drill" className={buttonVariants({ size: "sm", variant: "ghost" })}>Go to the drill →</Link>}
       </div>
-      {due.isError && <p role="alert" className="mt-2 text-red-600">{due.error.message}</p>}
+      {due.isError && <p role="alert" className="mt-2 text-red-700 dark:text-red-400">{due.error.message}</p>}
       {adding && (
         <div className="mt-3">
           <LinePreviewPanel request={{ color, source: "deviation", gameId: d.gameId, ply: d.ply }} onCancel={() => setAdding(false)} />

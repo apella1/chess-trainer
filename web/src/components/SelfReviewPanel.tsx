@@ -78,7 +78,7 @@ export default function SelfReviewPanel({
         </ul>
       )}
 
-      {error && <p role="alert" className="mt-2 text-xs text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">{error}</p>}
       <div className="mt-3 flex gap-2">
         <Button size="sm" onClick={onSubmit} disabled={submitting}>{submitting ? "Checking…" : "Submit and reveal"}</Button>
         <Button variant="ghost" size="sm" onClick={onCancel}>Leave without saving</Button>

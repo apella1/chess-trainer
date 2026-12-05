@@ -30,7 +30,7 @@ function QuestionStatus({ message, onAskAgain }: { message: CoachMessage; onAskA
   }
   if (message.status === "FAILED") {
     return (
-      <p className="mt-2 text-xs text-red-600">
+      <p className="mt-2 text-xs text-red-700 dark:text-red-400">
         The coach could not answer this one.{" "}
         <button type="button" onClick={onAskAgain} className="font-medium underline">
           Ask again
@@ -99,7 +99,7 @@ export default function CoachPanel({ context, subject, suggestions = [], classNa
 
       {thread.isLoading && <p className="mt-3 text-sm text-muted-foreground">Loading…</p>}
       {thread.isError && (
-        <p className="mt-3 text-sm text-red-600">Could not load the conversation. {thread.error.message}</p>
+        <p className="mt-3 text-sm text-red-700 dark:text-red-400">Could not load the conversation. {thread.error.message}</p>
       )}
 
       {!thread.isLoading && messages.length === 0 && (
@@ -150,7 +150,7 @@ export default function CoachPanel({ context, subject, suggestions = [], classNa
             {ask.isPending ? "Asking…" : "Ask"}
           </Button>
         </div>
-        {ask.isError && <p className="text-xs text-red-600">{ask.error.message}</p>}
+        {ask.isError && <p className="text-xs text-red-700 dark:text-red-400">{ask.error.message}</p>}
       </form>
     </section>
   );

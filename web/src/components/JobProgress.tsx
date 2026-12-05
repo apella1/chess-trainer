@@ -29,17 +29,17 @@ export default function JobProgress() {
       {running > 0 && (
         <span className="flex items-center gap-1">
           <span className="h-2 w-2 animate-pulse rounded-full bg-blue-500" />
-          <span className="font-medium text-blue-600">{running} analyzing</span>
+          <span className="font-medium text-blue-600 dark:text-blue-400">{running} analyzing</span>
         </span>
       )}
       {pending > 0 && (
         <span className="text-muted-foreground">{pending} queued</span>
       )}
       {done > 0 && (
-        <span className="text-green-600">{done} done</span>
+        <span className="text-green-700 dark:text-green-400">{done} done</span>
       )}
       {failed > 0 && (
-        <span className="text-red-600">{failed} failed</span>
+        <span className="text-red-700 dark:text-red-400">{failed} failed</span>
       )}
     </div>
   );

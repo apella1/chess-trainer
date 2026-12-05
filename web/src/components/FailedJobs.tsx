@@ -69,14 +69,14 @@ export default function FailedJobs() {
       </div>
 
       {failedQuery.isPending && <p className="animate-pulse text-sm text-muted-foreground">Loading failed jobs…</p>}
-      {failedQuery.isError && <p className="text-sm text-red-600">Could not load failed jobs.</p>}
+      {failedQuery.isError && <p className="text-sm text-red-700 dark:text-red-400">Could not load failed jobs.</p>}
       {data && data.content.length === 0 && (
         <p className="rounded-lg border p-4 text-sm text-muted-foreground">
           No failed jobs. Background work is going through.{" "}
           <Link to="/games" className="text-primary underline-offset-2 hover:underline">Back to your games →</Link>
         </p>
       )}
-      {retry.isError && <p className="mb-2 text-sm text-red-600" role="alert">Could not retry that job. It may have been retried already.</p>}
+      {retry.isError && <p className="mb-2 text-sm text-red-700 dark:text-red-400" role="alert">Could not retry that job. It may have been retried already.</p>}
 
       {data && data.content.length > 0 && (
         <>

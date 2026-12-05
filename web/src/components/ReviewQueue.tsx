@@ -16,7 +16,7 @@ export default function ReviewQueue() {
   const queue = useReviewQueue(page, PAGE_SIZE);
 
   if (queue.isLoading) return <div className="py-12 text-center text-sm text-muted-foreground">Loading games to review…</div>;
-  if (queue.isError) return <div role="alert" className="py-12 text-center text-sm text-red-600">Error loading games to review.</div>;
+  if (queue.isError) return <div role="alert" className="py-12 text-center text-sm text-red-700 dark:text-red-400">Error loading games to review.</div>;
   const data = queue.data!;
 
   return (

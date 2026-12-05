@@ -378,7 +378,7 @@ export default function SessionsPage() {
                   {directions.map((d) => (
                     <li key={d.type} className="flex items-center justify-between rounded bg-muted px-2 py-1">
                       <span className="capitalize">{label(d.type)}</span>
-                      <span className={d.delta < 0 ? "text-green-600" : d.delta > 0 ? "text-red-600" : "text-muted-foreground"}>
+                      <span className={d.delta < 0 ? "text-green-700 dark:text-green-400" : d.delta > 0 ? "text-red-700 dark:text-red-400" : "text-muted-foreground"}>
                         {d.delta < 0 ? "↓ falling" : d.delta > 0 ? "↑ rising" : "→ flat"}{" "}
                         <span className="text-muted-foreground">
                           {d.firstRate} → {d.lastRate} ({d.firstPeriod} to {d.lastPeriod})
@@ -416,8 +416,8 @@ export default function SessionsPage() {
                   <span>{s.puzzlesSolved}/{s.puzzlesTotal} solved</span>
                   {s.successRate != null && (
                     <span className={`font-medium ${
-                      s.successRate >= 70 ? "text-green-600" :
-                      s.successRate >= 50 ? "text-amber-600" : "text-red-600"
+                      s.successRate >= 70 ? "text-green-700 dark:text-green-400" :
+                      s.successRate >= 50 ? "text-amber-700 dark:text-amber-400" : "text-red-700 dark:text-red-400"
                     }`}>
                       {s.successRate}%
                     </span>

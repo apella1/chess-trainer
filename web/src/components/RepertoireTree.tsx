@@ -73,7 +73,7 @@ export default function RepertoireTree({ repertoire }: { repertoire: Repertoire 
           </button>
         </div>
       )}
-      {remove.isError && <p role="alert" className="mb-2 text-sm text-red-600">{remove.error.message}</p>}
+      {remove.isError && <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-400">{remove.error.message}</p>}
       <ul aria-label="Repertoire tree">
         {roots.map((m) => <Node key={m.id} move={m} children={children} depth={0} onRemove={setConfirming} removing={remove.isPending} />)}
       </ul>

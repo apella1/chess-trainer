@@ -6,9 +6,9 @@ import { cn } from "@/lib/utils";
 import type { CourseLine } from "@/types/training";
 
 const MARK_STYLE: Record<string, string> = {
-  "?": "text-red-600 dark:text-red-400",
-  "??": "text-red-600 dark:text-red-400",
-  "?!": "text-amber-600 dark:text-amber-400",
+  "?": "text-red-700 dark:text-red-400",
+  "??": "text-red-700 dark:text-red-400",
+  "?!": "text-amber-700 dark:text-amber-400",
 };
 
 /** A course line on a board: step through its moves; mistakes and inaccuracies are marked. */

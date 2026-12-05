@@ -89,7 +89,7 @@ export default function LinePreviewPanel({ request, onSaved, onCancel }: { reque
           <span>The engine calls {p.mistakes === 1 ? "a move" : `${p.mistakes} moves`} of this line a mistake. Save it anyway, on purpose.</span>
         </label>
       )}
-      {save.isError && <p role="alert" className="mt-2 text-sm text-red-600">{save.error.message}</p>}
+      {save.isError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{save.error.message}</p>}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <button type="button" disabled={!canSave || save.isPending} onClick={() => save.mutate({ ...request, acceptFlagged: accept })}
           className={buttonVariants({ size: "sm" })}>

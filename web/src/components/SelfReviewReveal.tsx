@@ -28,7 +28,7 @@ export default function SelfReviewReveal({ gameId, review, onShow }: Props) {
         <ul className="mt-2 space-y-1">
           {review.turningPoints.map(({ point, found }) => (
             <li key={point.ply} className="flex items-start gap-2">
-              <span aria-hidden className={found ? "text-green-600" : "text-red-600"}>{found ? "✓" : "✗"}</span>
+              <span aria-hidden className={found ? "text-green-700 dark:text-green-400" : "text-red-700 dark:text-red-400"}>{found ? "✓" : "✗"}</span>
               <span className="sr-only">{found ? "Found:" : "Missed:"}</span>
               <button type="button" onClick={() => onShow(point.ply)} className="text-left underline-offset-2 hover:underline">
                 {moveLabel(point.ply, point.san)} {point.ownMove ? "(you)" : "(opponent)"}

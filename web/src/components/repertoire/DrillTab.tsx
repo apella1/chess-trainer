@@ -22,7 +22,7 @@ function Question({ item, onNext, last }: { item: DrillItem; onNext: () => void;
         <p className="text-xs uppercase tracking-wide text-muted-foreground">{COLOR_LABEL[item.color]} · box {item.box}</p>
         <p className="font-mono">{before.length > 0 ? movetext(before) : "The initial position"}</p>
         <p className="font-medium">What do you play here?</p>
-        {answer.isError && <p role="alert" className="text-red-600">{answer.error.message}</p>}
+        {answer.isError && <p role="alert" className="text-red-700 dark:text-red-400">{answer.error.message}</p>}
         {result && (
           <div role="status" className={cn("rounded-lg border p-4",
             result.answer.correct ? "border-green-600 bg-green-50 dark:bg-green-950/30" : "border-amber-500 bg-amber-50 dark:bg-amber-950/30")}>

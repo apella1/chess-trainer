@@ -158,7 +158,7 @@ export default function WeeklyReportsPage() {
           {create.isPending ? "Saving…" : "Report on the last 7 days"}
         </button>
       </div>
-      {create.isError && <p role="alert" className="mb-4 text-sm text-red-700">{create.error.message}</p>}
+      {create.isError && <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-400">{create.error.message}</p>}
 
       {list.isPending && <p className="animate-pulse text-sm text-muted-foreground">Loading your reports…</p>}
       {list.isError && (
@@ -204,7 +204,7 @@ export default function WeeklyReportsPage() {
           </nav>
           <div>
             {report.isPending && <p className="animate-pulse text-sm text-muted-foreground">Opening the report…</p>}
-            {report.isError && <p className="text-sm text-red-700">Could not open this report.</p>}
+            {report.isError && <p className="text-sm text-red-700 dark:text-red-400">Could not open this report.</p>}
             {report.data && <ReportView report={report.data} />}
           </div>
         </div>

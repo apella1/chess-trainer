@@ -85,7 +85,7 @@ export function LoginPage() {
           <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className={INPUT} />
         </Field>
         {mutation.isError && (
-          <p role="alert" className="text-sm text-red-600">{mutation.error.message}</p>
+          <p role="alert" className="text-sm text-red-700 dark:text-red-400">{mutation.error.message}</p>
         )}
         <button type="submit" disabled={mutation.isPending}
           className={cn(buttonVariants({ size: "md" }), "w-full")}>
@@ -149,8 +149,8 @@ export function RegisterPage() {
           <input type="password" aria-describedby="reg-password-hint" required minLength={PASSWORD_MIN_CHARS} autoComplete="new-password" value={password}
             onChange={(e) => setPassword(e.target.value)} aria-invalid={tooLong} className={INPUT} />
         </Field>
-        {tooLong && <p role="alert" className="text-sm text-red-600">That password is too long (at most {PASSWORD_MAX_BYTES} bytes).</p>}
-        {mutation.isError && <p role="alert" className="text-sm text-red-600">{mutation.error.message}</p>}
+        {tooLong && <p role="alert" className="text-sm text-red-700 dark:text-red-400">That password is too long (at most {PASSWORD_MAX_BYTES} bytes).</p>}
+        {mutation.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{mutation.error.message}</p>}
         <button type="submit" disabled={mutation.isPending || tooLong}
           className={cn(buttonVariants({ size: "md" }), "w-full")}>
           {mutation.isPending ? "Creating…" : "Create account"}

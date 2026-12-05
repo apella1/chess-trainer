@@ -61,7 +61,7 @@ export default function EndgameLessonPage() {
                 <h2 className="font-semibold">{p.title}</h2>
                 <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{GOAL_LABEL[p.goal]} · {p.moveLimit} moves</span>
                 {p.progress?.learned && <span className="text-xs text-green-700 dark:text-green-400">✓ done</span>}
-                {p.progress?.due && p.progress.lastResult === "failed" && <span className="text-xs text-amber-600">due again</span>}
+                {p.progress?.due && p.progress.lastResult === "failed" && <span className="text-xs text-amber-700 dark:text-amber-400">due again</span>}
               </div>
               <p className="mt-2 text-sm">{p.prompt}</p>
               {p.progress && (

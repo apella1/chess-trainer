@@ -59,7 +59,7 @@ function Question({ onNone, pending, error }: { onNone: () => void; pending: boo
       <button type="button" disabled={pending} onClick={onNone} className={cn(buttonVariants({ size: "sm", variant: "secondary" }), "mt-2")}>
         No direct threat
       </button>
-      {error && <p role="alert" className="mt-2 text-red-600">{error}</p>}
+      {error && <p role="alert" className="mt-2 text-red-700 dark:text-red-400">{error}</p>}
     </div>
   );
 }
@@ -142,7 +142,7 @@ export default function PracticeGameView({ id, onNewGame }: { id: string; onNewG
           {g.timeControl.label} · level {g.level} · you play {g.playerColor}
         </p>
         {move.isPending && <p className="animate-pulse text-sm text-muted-foreground">Your opponent is thinking…</p>}
-        {move.isError && <p role="alert" className="text-sm text-red-600">{move.error.message}</p>}
+        {move.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{move.error.message}</p>}
         {naming && <Question onNone={() => name(null)} pending={answer.isPending} error={answer.isError ? answer.error.message : null} />}
         {lastAnswer && !naming && (
           <p role="status" className={cn("text-sm", lastAnswer.correct ? "text-green-700 dark:text-green-400" : "text-amber-700 dark:text-amber-400")}>
@@ -166,7 +166,7 @@ export default function PracticeGameView({ id, onNewGame }: { id: string; onNewG
             <button type="button" onClick={onNewGame} className={buttonVariants({ size: "sm", variant: "secondary" })}>New game</button>
           )}
         </div>
-        {resign.isError && <p role="alert" className="text-sm text-red-600">{resign.error.message}</p>}
+        {resign.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{resign.error.message}</p>}
       </div>
     </div>
   );

@@ -50,7 +50,7 @@ export default function EvalChart({ moves, highlightPlies = [] }: { moves: MoveW
                   <p>{d.ply}. {d.san}</p>
                   <p className="text-muted-foreground">Win%: {d.winPct}</p>
                   {d.classification && d.classification !== "best" && d.classification !== "good" && (
-                    <p className="capitalize text-orange-600">{d.classification}</p>
+                    <p className="capitalize text-orange-700 dark:text-orange-400">{d.classification}</p>
                   )}
                 </div>
               );

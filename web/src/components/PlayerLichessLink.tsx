@@ -53,7 +53,7 @@ export default function PlayerLichessLink({ player }: { player: Player }) {
           + Add their Lichess account
         </button>
       )}
-      {error && <p role="alert" className="mt-1 text-red-600">{error.message}</p>}
+      {error && <p role="alert" className="mt-1 text-red-700 dark:text-red-400">{error.message}</p>}
     </div>
   );
 }

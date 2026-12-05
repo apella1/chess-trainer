@@ -58,7 +58,7 @@ export default function LichessLinkSection({ self }: { self: Player }) {
         </form>
       )}
       {(link.isError || unlink.isError) && (
-        <p role="alert" className="mt-2 text-xs text-red-600">{(link.error ?? unlink.error)?.message}</p>
+        <p role="alert" className="mt-2 text-xs text-red-700 dark:text-red-400">{(link.error ?? unlink.error)?.message}</p>
       )}
     </div>
   );

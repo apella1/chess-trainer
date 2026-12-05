@@ -166,8 +166,8 @@ export default function PlayersPage() {
       {name.trim() && !valid && (
         <p className="mt-1 text-xs text-muted-foreground">chess.com usernames are 3–25 letters, digits, - or _.</p>
       )}
-      {start.isError && <p role="alert" className="mt-2 text-sm text-red-600">{start.error.message}</p>}
-      {unfollow.isError && <p role="alert" className="mt-2 text-sm text-red-600">{unfollow.error.message}</p>}
+      {start.isError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{start.error.message}</p>}
+      {unfollow.isError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{unfollow.error.message}</p>}
 
       {me.isPending && <p className="mt-6 animate-pulse text-sm text-muted-foreground">Loading players…</p>}
 

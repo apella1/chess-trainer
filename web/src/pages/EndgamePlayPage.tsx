@@ -113,7 +113,7 @@ function Playout({ attempt, onAgain, starting }: { attempt: Attempt; onAgain: ()
             {lastWinPct != null && <span className="text-muted-foreground"> · engine: {Math.round(lastWinPct)}% for you</span>}
           </p>
           {move.isPending && <p className="mt-1 animate-pulse text-sm text-muted-foreground">The engine is thinking…</p>}
-          {move.isError && <p role="alert" className="mt-2 text-sm text-red-600">{move.error.message}</p>}
+          {move.isError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{move.error.message}</p>}
         </div>
 
         {ended && (
@@ -195,7 +195,7 @@ export default function EndgamePlayPage() {
         <button type="button" onClick={begin} disabled={start.isPending} className={cn(buttonVariants(), "mt-4")}>
           {start.isPending ? "Setting up…" : "Start"}
         </button>
-        {start.isError && <p role="alert" className="mt-2 text-sm text-red-600">{start.error.message}</p>}
+        {start.isError && <p role="alert" className="mt-2 text-sm text-red-700 dark:text-red-400">{start.error.message}</p>}
       </div>
     );
   } else if (attempt.isPending) {

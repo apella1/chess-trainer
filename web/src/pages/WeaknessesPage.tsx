@@ -46,11 +46,11 @@ function WeaknessCard({
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold capitalize">{label}</span>
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700">
+            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
               {entry.ratePerHundred} / 100 moves
             </span>
             {entry.frequencyPct > 0 && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-400">
                 {entry.frequencyPct}% of mistakes
               </span>
             )}
@@ -63,15 +63,15 @@ function WeaknessCard({
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted-foreground">{entry.count} occurrence{entry.count !== 1 ? "s" : ""}</span>
               <span className="text-muted-foreground">•</span>
-              <span className="inline-flex items-center gap-1 font-medium text-red-600">
+              <span className="inline-flex items-center gap-1 font-medium text-red-700 dark:text-red-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-red-600" />
                 {severity.blunders} blunder{severity.blunders !== 1 ? "s" : ""}
               </span>
-              <span className="inline-flex items-center gap-1 font-medium text-amber-600">
+              <span className="inline-flex items-center gap-1 font-medium text-amber-700 dark:text-amber-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-amber-600" />
                 {severity.mistakes} mistake{severity.mistakes !== 1 ? "s" : ""}
               </span>
-              <span className="inline-flex items-center gap-1 font-medium text-slate-600">
+              <span className="inline-flex items-center gap-1 font-medium text-slate-600 dark:text-slate-400">
                 <span className="inline-block h-2 w-2 rounded-full bg-slate-400" />
                 {severity.inaccuracies} inaccurac{severity.inaccuracies !== 1 ? "ies" : "y"}
               </span>

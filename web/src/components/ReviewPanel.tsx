@@ -142,7 +142,7 @@ export default function ReviewPanel({ gameId, analysisStatus, onShowMove }: Prop
             {review.model} · {review.promptVersion}
           </span>
           {review.validationStatus === "flagged" && (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700">
+            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-400">
               ⚠ flagged
             </span>
           )}
@@ -209,7 +209,7 @@ export default function ReviewPanel({ gameId, analysisStatus, onShowMove }: Prop
                   <ul className="space-y-1.5">
                     {rj.strengths.map((s, i) => (
                       <li key={i} className="flex gap-2">
-                        <span aria-hidden className="text-emerald-600">✓</span>
+                        <span aria-hidden className="text-emerald-700 dark:text-emerald-400">✓</span>
                         <span>{s}</span>
                       </li>
                     ))}

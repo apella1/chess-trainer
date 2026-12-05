@@ -399,7 +399,7 @@ export default function PuzzleBoard({
             <div className="flex items-baseline justify-between">
               <span className="text-xs text-muted-foreground">Time left</span>
               <span className={`font-mono text-2xl font-bold tabular-nums ${
-                remainingMs <= 5000 ? "text-red-600" : ""
+                remainingMs <= 5000 ? "text-red-700 dark:text-red-400" : ""
               }`}>
                 {Math.ceil(remainingMs / 1000)}s
               </span>
@@ -474,20 +474,20 @@ export default function PuzzleBoard({
 
         {status === "solved" && (
           <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4">
-            <p className="font-semibold text-green-700">✓ Correct!</p>
-            {lineResult && <p className="text-xs text-green-700">{LINE_RESULT_TEXT[lineResult.result]}</p>}
-            {practice && <p className="text-xs text-green-700">Practice: not recorded.</p>}
-            {solutionText && <p className="mt-2 font-mono text-sm text-green-600">{solutionText}</p>}
+            <p className="font-semibold text-green-700 dark:text-green-400">✓ Correct!</p>
+            {lineResult && <p className="text-xs text-green-700 dark:text-green-400">{LINE_RESULT_TEXT[lineResult.result]}</p>}
+            {practice && <p className="text-xs text-green-700 dark:text-green-400">Practice: not recorded.</p>}
+            {solutionText && <p className="mt-2 font-mono text-sm text-green-700 dark:text-green-400">{solutionText}</p>}
           </div>
         )}
 
         {status === "failed" && (
           <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
-            <p className="font-semibold text-red-700">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
-            {lineResult && <p className="text-xs text-red-700">{LINE_RESULT_TEXT[lineResult.result]}</p>}
-            {practice && <p className="text-xs text-red-700">Practice: not recorded.</p>}
+            <p className="font-semibold text-red-700 dark:text-red-400">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
+            {lineResult && <p className="text-xs text-red-700 dark:text-red-400">{LINE_RESULT_TEXT[lineResult.result]}</p>}
+            {practice && <p className="text-xs text-red-700 dark:text-red-400">Practice: not recorded.</p>}
             {lineResult && lineResult.differsAt !== null && (
-              <p className="mt-2 text-sm text-red-600">
+              <p className="mt-2 text-sm text-red-700 dark:text-red-400">
                 Your line:{" "}
                 <span className="font-mono">
                   {triedSan.map((san, i) => (
@@ -500,12 +500,12 @@ export default function PuzzleBoard({
               </p>
             )}
             {solutionText && (
-              <p className="mt-2 text-sm text-red-600">
+              <p className="mt-2 text-sm text-red-700 dark:text-red-400">
                 {lineResult ? "Engine line" : "Best"}: <span className="font-mono">{solutionText}</span>
               </p>
             )}
             {lineResult && lineResult.differsAt !== null && (
-              <p className="mt-1 text-xs text-red-700">
+              <p className="mt-1 text-xs text-red-700 dark:text-red-400">
                 The lines part at move {Math.floor(lineResult.differsAt / 2) + 1}. {COACH.TITLE} below to see why.
               </p>
             )}
@@ -522,7 +522,7 @@ export default function PuzzleBoard({
         )}
 
         <div className="flex flex-col gap-2">
-          {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
+          {error && <p role="alert" className="text-xs text-red-700 dark:text-red-400">{error}</p>}
           {status === "playing" && !checking && mode === "move" && (
             <button onClick={handleHint}
               className={buttonVariants({ variant: "secondary", size: "md" })}>

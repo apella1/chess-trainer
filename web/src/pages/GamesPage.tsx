@@ -19,9 +19,9 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 function ResultBadge({ result }: { result: string | null }) {
   if (!result) return <span className="text-muted-foreground">—</span>;
   const styles: Record<string, string> = {
-    win: "bg-green-100 text-green-700 border-green-200",
-    loss: "bg-red-100 text-red-700 border-red-200",
-    draw: "bg-amber-100 text-amber-700 border-amber-200",
+    win: "bg-green-100 text-green-700 dark:text-green-400 border-green-200",
+    loss: "bg-red-100 text-red-700 dark:text-red-400 border-red-200",
+    draw: "bg-amber-100 text-amber-700 dark:text-amber-400 border-amber-200",
   };
   const labels: Record<string, string> = { win: "Win", loss: "Loss", draw: "Draw" };
   return (
@@ -78,10 +78,10 @@ function SyncProgressDisplay({ progress }: { progress: SyncProgress }) {
         {progress.lichessNewGames > 0 && <span>from Lichess: {progress.lichessNewGames}</span>}
       </div>
       {progress.status === "failed" && progress.error && (
-        <p className="mt-1 text-xs text-red-600">{progress.error}</p>
+        <p className="mt-1 text-xs text-red-700 dark:text-red-400">{progress.error}</p>
       )}
       {progress.lichessError && (
-        <p role="alert" className="mt-1 text-xs text-red-600">{progress.lichessError} Your chess.com games were synced.</p>
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{progress.lichessError} Your chess.com games were synced.</p>
       )}
     </div>
   );
@@ -178,7 +178,7 @@ export default function GamesPage() {
           <Link to="/players" className="text-xs text-muted-foreground underline-offset-2 hover:underline">Follow another player</Link>
         </div>
       )}
-      {syncMutation.isError && <p role="alert" className="mb-4 text-sm text-red-600">{syncMutation.error.message}</p>}
+      {syncMutation.isError && <p role="alert" className="mb-4 text-sm text-red-700 dark:text-red-400">{syncMutation.error.message}</p>}
 
       {/* Sync progress */}
       {syncProgressQuery.data && (
@@ -261,7 +261,7 @@ export default function GamesPage() {
         <div className="py-12 text-center text-sm text-muted-foreground">Loading games…</div>
       )}
       {gamesQuery.isError && (
-        <div className="py-12 text-center text-sm text-red-600">Error loading games.</div>
+        <div className="py-12 text-center text-sm text-red-700 dark:text-red-400">Error loading games.</div>
       )}
       {games && games.content.length === 0 && (
         <div className="py-12 text-center text-sm text-muted-foreground">

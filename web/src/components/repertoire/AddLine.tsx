@@ -16,7 +16,7 @@ function CourseLines({ color, courseId }: { color: RepertoireColor; courseId: st
   const [pick, setPick] = useState("");
   const [request, setRequest] = useState<LineRequest | null>(null);
   if (course.isPending) return <p className="animate-pulse text-sm text-muted-foreground">Loading the lines…</p>;
-  if (course.isError) return <p role="alert" className="text-sm text-red-600">Could not load the course: {course.error.message}</p>;
+  if (course.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">Could not load the course: {course.error.message}</p>;
   const lines = course.data.steps.flatMap((s) => s.lines.map((l) => ({ value: `${s.id}|${l.id}`, label: `${s.title}: ${l.name}`, moves: l.moves })));
   const chosen = lines.find((l) => l.value === pick);
   return (
@@ -49,7 +49,7 @@ function FromCourse({ color }: { color: RepertoireColor }) {
   const courses = useCourses();
   const [courseId, setCourseId] = useState("");
   if (courses.isPending) return <p className="animate-pulse text-sm text-muted-foreground">Loading the courses…</p>;
-  if (courses.isError) return <p role="alert" className="text-sm text-red-600">Could not load the courses: {courses.error.message}</p>;
+  if (courses.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">Could not load the courses: {courses.error.message}</p>;
   return (
     <div className="space-y-3">
       <label className="flex items-center gap-2 text-sm">

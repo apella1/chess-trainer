@@ -61,7 +61,7 @@ function TodayPlan({ plan }: { plan: Plan }) {
           ))}
         </div>
       </div>
-      {setMinutes.isError && <p role="alert" className="mb-2 text-sm text-red-600">{setMinutes.error.message}</p>}
+      {setMinutes.isError && <p role="alert" className="mb-2 text-sm text-red-700 dark:text-red-400">{setMinutes.error.message}</p>}
       {plan.complete && (
         <p role="status" className="mb-3 rounded-lg border border-green-600/40 p-3 text-sm">
           Today&apos;s plan is done. Review a <Link to="/games?tab=review" className="text-primary hover:underline">recent game</Link> or come back tomorrow.
@@ -77,7 +77,7 @@ function TodayPlan({ plan }: { plan: Plan }) {
         {plan.items.map((item) => (
           <li key={item.key} className="flex flex-wrap items-center gap-3 rounded-lg border p-3">
             {item.complete ? (
-              <CheckCircle2 aria-label="Done" className="size-5 text-green-600" />
+              <CheckCircle2 aria-label="Done" className="size-5 text-green-700 dark:text-green-400" />
             ) : (
               <Circle aria-label="Not done" className="size-5 text-muted-foreground" />
             )}
@@ -150,7 +150,7 @@ function GoalForm({ goal, onDone }: { goal: Goal; onDone?: () => void }) {
         <button type="submit" disabled={set.isPending} className={buttonVariants({ size: "sm" })}>
           {set.isPending ? "Saving…" : "Save goal"}
         </button>
-        {set.isError && <p role="alert" className="mt-1 text-xs text-red-600">{set.error.message}</p>}
+        {set.isError && <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{set.error.message}</p>}
       </div>
     </form>
   );

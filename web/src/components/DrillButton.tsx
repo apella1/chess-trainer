@@ -25,7 +25,7 @@ export default function DrillButton({ gameId, ply, className }: Props) {
         </Button>
       )}
       {drill.isError && (
-        <p role="alert" className="mt-1 text-xs text-red-600">{drill.error.message}</p>
+        <p role="alert" className="mt-1 text-xs text-red-700 dark:text-red-400">{drill.error.message}</p>
       )}
       {result && (
         <div role="status" className="rounded-lg border border-green-200 bg-green-50 p-2 text-xs dark:border-green-900 dark:bg-green-950/40">

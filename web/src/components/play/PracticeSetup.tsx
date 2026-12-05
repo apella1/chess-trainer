@@ -35,7 +35,7 @@ function ColorPick({ color, onChange }: { color: PlayColor; onChange: (c: PlayCo
 function RepertoirePick({ color, value, onChange }: { color: PlayColor; value: string; onChange: (id: string) => void }) {
   const repertoire = useRepertoire(color);
   if (repertoire.isPending) return <p className="text-sm text-muted-foreground">Loading your repertoire…</p>;
-  if (repertoire.isError) return <p role="alert" className="text-sm text-red-600">{repertoire.error.message}</p>;
+  if (repertoire.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{repertoire.error.message}</p>;
   const moves = repertoire.data.moves.filter((m) => m.by === "player");
   if (moves.length === 0) {
     return (
@@ -58,7 +58,7 @@ function RepertoirePick({ color, value, onChange }: { color: PlayColor; value: s
 function CourseLinePick({ courseId, value, onChange }: { courseId: string; value: string; onChange: (v: string) => void }) {
   const course = useCourse(courseId);
   if (course.isPending) return <p className="text-sm text-muted-foreground">Loading the lines…</p>;
-  if (course.isError) return <p role="alert" className="text-sm text-red-600">{course.error.message}</p>;
+  if (course.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{course.error.message}</p>;
   return (
     <label className="flex items-center gap-2 text-sm">
       Line
@@ -75,7 +75,7 @@ function CourseLinePick({ courseId, value, onChange }: { courseId: string; value
 function CoursePick({ courseId, line, onCourse, onLine }: { courseId: string; line: string; onCourse: (id: string) => void; onLine: (v: string) => void }) {
   const courses = useCourses();
   if (courses.isPending) return <p className="text-sm text-muted-foreground">Loading the courses…</p>;
-  if (courses.isError) return <p role="alert" className="text-sm text-red-600">{courses.error.message}</p>;
+  if (courses.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{courses.error.message}</p>;
   return (
     <div className="flex flex-wrap gap-3">
       <label className="flex items-center gap-2 text-sm">
@@ -93,7 +93,7 @@ function CoursePick({ courseId, line, onCourse, onLine }: { courseId: string; li
 function EndgamePick({ value, onChange }: { value: string; onChange: (key: string) => void }) {
   const endgames = useEndgames();
   if (endgames.isPending) return <p className="text-sm text-muted-foreground">Loading the endgames…</p>;
-  if (endgames.isError) return <p role="alert" className="text-sm text-red-600">{endgames.error.message}</p>;
+  if (endgames.isError) return <p role="alert" className="text-sm text-red-700 dark:text-red-400">{endgames.error.message}</p>;
   return (
     <label className="flex items-center gap-2 text-sm">
       Position
@@ -184,7 +184,7 @@ export default function PracticeSetup({ overview, linked, linkedTimeControl, onS
           {kind === "endgame" && <EndgamePick value={endgameKey} onChange={setEndgameKey} />}
         </div>
       )}
-      {start.isError && <p role="alert" className="text-sm text-red-600">{start.error.message}</p>}
+      {start.isError && <p role="alert" className="text-sm text-red-700 dark:text-red-400">{start.error.message}</p>}
       <button type="button" disabled={fields == null || start.isPending} className={cn(buttonVariants())}
         onClick={() => fields && start.mutate({ kind, level, timeControl, blunderCheck, ...fields }, { onSuccess: (g) => onStarted(g.id) })}>
         {start.isPending ? "Setting up…" : overview.current ? "Start a new game (abandons the current one)" : "Play"}
