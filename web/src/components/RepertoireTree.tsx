@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { Link } from "react-router-dom";
+import { playFromRepertoire } from "@/lib/play";
 import { childrenByPosition, SOURCE_LABEL, START_KEY } from "@/lib/repertoire";
 import { moveLabel } from "@/lib/moves";
 import { useRemoveMove } from "@/hooks/useRepertoire";
@@ -31,9 +33,15 @@ function Node({ move, children, depth, onRemove, removing }: {
           </span>
         )}
         <span className="hidden text-xs text-muted-foreground group-hover:inline">{SOURCE_LABEL[move.source]}</span>
+        {move.by === "player" && (
+          <Link to={playFromRepertoire(move.id)} className="ml-auto text-xs text-muted-foreground opacity-0 transition hover:text-foreground focus:opacity-100 group-hover:opacity-100">
+            Play from here
+          </Link>
+        )}
         <button type="button" onClick={() => onRemove(move)} disabled={removing}
           aria-label={`Remove ${moveLabel(move.ply, move.san)} and what follows`}
-          className="ml-auto text-xs text-muted-foreground opacity-0 transition hover:text-red-600 focus:opacity-100 group-hover:opacity-100">
+          className={cn("text-xs text-muted-foreground opacity-0 transition hover:text-red-600 focus:opacity-100 group-hover:opacity-100",
+            move.by !== "player" && "ml-auto")}>
           Remove
         </button>
       </div>

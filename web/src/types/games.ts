@@ -40,6 +40,8 @@ export interface GameDetail extends GameSummary {
   master?: MasterGameInfo | null;
   /** Engine-derived turning points of the current run (ADR 0036); null when not analyzed. */
   turningPoints?: TurningPoints | null;
+  /** A practice game against the engine (ADR 0039), kept out of rated statistics. */
+  practice?: boolean;
 }
 
 export interface MasterGameInfo {

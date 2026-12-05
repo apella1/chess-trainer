@@ -23,4 +23,6 @@ export const POLLING = {
   COACH_HIDDEN: 15_000,
   /** Weekly reports in the bell; listing them creates last week's report when due (ADR 0033) */
   WEEKLY_REPORTS: 300_000,
+  /** A finished practice game until its analysis is done (ADR 0039) */
+  PRACTICE_ANALYSIS: 5_000,
 } as const;

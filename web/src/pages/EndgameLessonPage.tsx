@@ -8,6 +8,7 @@ import { getBoardTheme } from "@/lib/theme";
 import { symbolPieces } from "@/components/chess-pieces";
 import { GOAL_LABEL, playLink } from "@/lib/endgames";
 import { cn } from "@/lib/utils";
+import { playFromEndgame } from "@/lib/play";
 
 /** One endgame lesson (ADR 0037): the idea, then each position to play out against the engine. */
 export default function EndgameLessonPage() {
@@ -83,9 +84,12 @@ export default function EndgameLessonPage() {
                 <summary className="cursor-pointer text-muted-foreground">Hint: the key move</summary>
                 <p className="mt-1 font-mono">{p.keyMoveSan}</p>
               </details>
-              <Link to={playLink(p.key)} className={cn(buttonVariants({ size: "sm" }), "mt-3 inline-flex")}>
-                {p.progress ? "Play it again" : "Play it out"} →
-              </Link>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <Link to={playLink(p.key)} className={cn(buttonVariants({ size: "sm" }), "inline-flex")}>
+                  {p.progress ? "Play it again" : "Play it out"} →
+                </Link>
+                <Link to={playFromEndgame(p.key)} className="text-xs underline underline-offset-2">Play a timed game from here</Link>
+              </div>
             </div>
           </li>
         ))}

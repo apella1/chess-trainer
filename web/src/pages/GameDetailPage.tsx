@@ -22,6 +22,7 @@ import Breadcrumbs from "@/components/Breadcrumbs";
 import DrillButton from "@/components/DrillButton";
 import { CONVERSION_WIN_PCT, gamePositionKey, playLink } from "@/lib/endgames";
 import { addFromGameLink, OPENING_PLIES } from "@/lib/repertoire";
+import { playFromGame } from "@/lib/play";
 import TurningPointsList from "@/components/TurningPointsList";
 import SelfReviewPanel from "@/components/SelfReviewPanel";
 import SelfReviewReveal from "@/components/SelfReviewReveal";
@@ -308,6 +309,12 @@ export default function GameDetailPage() {
         <span className="text-muted-foreground">vs</span>
         <span className="font-medium">{game.oppUsername ?? "Unknown"}</span>
         <span className="text-sm text-muted-foreground">{game.userRating ?? "?"} vs {game.oppRating ?? "?"}</span>
+        {game.practice && (
+          <Link to="/play" title="A practice game against the engine: it never counts in your rated statistics"
+            className="rounded-full bg-sky-100 px-2 py-0.5 text-xs font-medium text-sky-800 dark:bg-sky-950/50 dark:text-sky-300">
+            Practice game
+          </Link>
+        )}
         <span className="text-sm text-muted-foreground">
           {game.playedAt ? new Date(game.playedAt).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }) : "—"}
         </span>
@@ -387,6 +394,16 @@ export default function GameDetailPage() {
           <Link to={addFromGameLink("game", game.userColor === "black" ? "black" : "white", id, currentMove)}
             className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
             Add to repertoire →
+          </Link>
+        </div>
+      )}
+
+      {/* Bridge: a position of your game → play it on against the engine (ADR 0039 §3) */}
+      {hasAnalysis && ownGame && !hideEngine && id && currentMove + 1 <= game.moves.length && (
+        <div className="mb-3 flex flex-wrap items-center gap-3 rounded-lg border p-3 text-sm">
+          <span>Play on from this position against the engine, as {game.userColor === "black" ? "Black" : "White"}.</span>
+          <Link to={playFromGame(id, currentMove + 1)} className={cn(buttonVariants({ variant: "secondary", size: "md" }), "ml-auto")}>
+            Play on from here →
           </Link>
         </div>
       )}
