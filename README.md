@@ -298,6 +298,14 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 21
+1. Press Tab on any page: **Skip to main content** appears first; Enter moves focus to the page.
+   The browser tab names the page ("Games · Chess Trainer").
+2. In **Sessions** or **Train**, type the move (`Nf3`, `exd5`, `O-O` or `g1f3`) in **Type your
+   move** and press Enter; an illegal move is explained. **Position in words** lists the pieces.
+3. Under a chart, **Show as a table**. With the system set to reduce motion, pieces jump.
+4. **Guide → Keyboard and accessibility** explains all of it.
+
 ### Phase 20
 1. Open **Guide** (sidebar, or `g` then `u`): topics in groups; search "blunder check".
 2. On any page, **How this page works** (top bar) opens that page's topic; each topic ends with

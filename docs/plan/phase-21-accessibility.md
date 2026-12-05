@@ -3,7 +3,7 @@
 **Goal:** everyone can use the app with a keyboard, a screen reader, zoom, high contrast or
 reduced motion, and it stays that way.
 **Depends on:** Phase 20 (the guide documents it).
-**Status:** in progress (ADR 0042).
+**Status:** Done (2026-12-05, ADR 0042).
 
 ## Deliverables
 - **Web:**
@@ -39,7 +39,9 @@ reduced motion, and it stays that way.
 
 ## User guide
 - "Keyboard shortcuts and navigation" became **Keyboard and accessibility**: typed moves,
-  the position in words, the skip link, reduced motion.
+  the position in words, move and low-time announcements, chart tables, the skip link, zoom and
+  reduced motion.
+- **Sessions**: the move can be dragged, clicked or typed.
 
 ## Demo
 1. Press Tab on any page: **Skip to main content** appears first; Enter moves focus to the page.
@@ -48,8 +50,29 @@ reduced motion, and it stays that way.
 3. Set the system to reduce motion: spinners and pieces stop animating.
 
 ## Acceptance checks
-- [ ] Every page test passes axe (no violations) and every route has its own title.
-- [ ] Every interactive board can be played by typing a move; every board can be read as text.
-- [ ] The theme meets 4.5:1 for text and 3:1 for focus indicators, light and dark.
-- [ ] Charts have text alternatives; clocks announce low time; reduced motion is honoured.
-- [ ] AGENTS.md rule 17; the guide topic; `make test`, `make lint`, a cold start, deployed.
+Verified 2026-12-05 (`a112d5e`).
+- [x] Every test passes axe, and every route has its own title.
+  - axe runs after all 292 web tests (`test/setup.ts`); when first switched on it failed 23 tests
+    (unnamed theme selects, unnamed draggable pieces), now fixed.
+  - `pageTitles.test.ts` checks all routes in `App.tsx`; `AppShell.test.tsx` checks the title
+    and the skip link.
+- [x] Every board you can move on takes a typed move; every board can be read as text.
+  - All boards go through `Board`; no file but `Board.tsx` imports `react-chessboard`'s board.
+  - `Board.test.tsx` uses the real react-chessboard: the named group, piece names, typing,
+    announcements, decorative thumbnails. `boardText.test.ts`, `MoveInput.test.tsx`.
+- [x] The theme meets 4.5:1 for text and 3:1 for focus and field borders, light and dark.
+  - `contrast.test.ts` (39 checks). It found light field borders at 1.4:1: `--input` is now
+    3:1 and outlines form fields.
+  - `textColors.test.ts`: Tailwind palette text. It found 91 classes with no dark variant
+    and light `-600` shades at 3.0–4.4:1; fixed. It fails on a planted `text-amber-600`.
+  - The gradient page headings measure 5.1:1 at worst (light) and 10:1 (dark).
+- [x] Charts have text alternatives (`ChartData.test.tsx`); practice and puzzle clocks announce
+  60, 30 and 10 seconds (`play.test.ts`); reduced motion: global CSS, and the board's
+  animation is off (`Board.test.tsx`).
+- [x] AGENTS.md rule 17 and the §3.3 checklist; the guide topic.
+  - `make test` (exit 0: web 292, worker 304 + 51 engine, API) and `make lint` (exit 0).
+  - Cold start from a fresh clone on the isolated network: all six services healthy.
+  - Deployed with `make prod-up`; the live bundle has the new UI, and the data is intact.
+- **Not verified:** a real screen reader (VoiceOver, NVDA), real 200% zoom and keyboard-only
+  use in a browser, and rendered contrast of hard-coded board and chart colours. jsdom does not
+  lay out or paint.

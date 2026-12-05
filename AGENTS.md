@@ -186,7 +186,8 @@ repositories. One commit may change the API, the worker, and the web app togethe
       test moves past (an open dialog), and `skipA11yCheck(reason)` only with a reason. A new
       route gets a title in `lib/pageTitles.ts`.
     - **Colours** come from the theme tokens, which the contrast test checks. A new token pair
-      used for text needs 4.5:1 and is added to the test.
+      used for text needs 4.5:1 and is added to the test. Tailwind palette text (`text-red-700`)
+      needs a `dark:` variant and the shades `lib/textColors.test.ts` allows.
     - **Boards.** A new board you can move on uses `MoveBoard` or `PuzzleBoard`, so it gets
       **Type your move** and **Position in words**. Do not add a raw `<Chessboard>` with
       `onPieceDrop` and nothing else.
