@@ -137,11 +137,19 @@ def _current_run_matches(current: dict[str, Any] | None, engine: EngineWrapper, 
     )
 
 
+# Games of this source get no automatic puzzles: a practice mistake becomes a puzzle through
+# Drill this (ADR 0039 §1).
+PRACTICE_SOURCE = "practice"
+
+
 def _enqueue_follow_ups(user_id: str, game_id: str) -> None:
     """
-    Enqueue puzzle generation for the game (enqueue_job is idempotent). Reviews are not queued
-    here: they are generated on demand when the user opens the game (ADR 0014).
+    Enqueue puzzle generation for the game (enqueue_job is idempotent), except for practice games.
+    Reviews are not queued here: they are generated on demand when the user opens the game
+    (ADR 0014).
     """
+    if (db.get_game_metadata(game_id) or {}).get("source") == PRACTICE_SOURCE:
+        return
     db.enqueue_job(user_id, game_id, "generate_puzzles")
 
 

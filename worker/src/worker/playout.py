@@ -63,6 +63,11 @@ def _board(start_fen: str, moves: list[str]) -> chess.Board:
     return board
 
 
+def board_after(start_fen: str, moves: list[str]) -> chess.Board:
+    """The board after UCI [moves] from [start_fen]; PlayoutError when anything is not legal."""
+    return _board(start_fen, moves)
+
+
 def play(engine: Engine, start_fen: str, moves: list[str], move_uci: str, depth: int, movetime_ms: int) -> dict[str, Any]:
     """
     Applies the player's [move_uci] after [moves] from [start_fen] and, unless the game ended,

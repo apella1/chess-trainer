@@ -108,6 +108,10 @@ services:
       # Repertoire line checks (ADR 0038).
       CHECK_DEPTH: ${CHECK_DEPTH:-16}
       CHECK_MOVETIME_MS: ${CHECK_MOVETIME_MS:-1000}
+      PRACTICE_MOVETIME_MS: ${PRACTICE_MOVETIME_MS:-600}
+      PRACTICE_DEPTH: ${PRACTICE_DEPTH:-12}
+      THREAT_DEPTH: ${THREAT_DEPTH:-10}
+      THREAT_MOVETIME_MS: ${THREAT_MOVETIME_MS:-300}
     healthcheck:
       test: ["CMD", "python", "-m", "worker.engine_server", "health"]
       interval: 30s

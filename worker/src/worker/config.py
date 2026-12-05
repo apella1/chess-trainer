@@ -40,6 +40,11 @@ class Settings(BaseSettings):
     # Engine checks of repertoire lines (ADR 0038): depth, capped per analysis by time.
     check_depth: int = 16
     check_movetime_ms: int = 1000
+    # Practice play (ADR 0039): the opponent's search, and the blunder check's threat search.
+    practice_movetime_ms: int = 600
+    practice_depth: int = 12
+    threat_depth: int = 10
+    threat_movetime_ms: int = 300
 
     # Maia / lc0 (optional human move prediction)
     lc0_path: str = "lc0"

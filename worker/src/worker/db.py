@@ -650,7 +650,7 @@ def get_game_metadata(game_id: str) -> dict[str, Any] | None:
         row = conn.execute(
             """
             SELECT g.result, g.user_color, g.user_rating, g.opp_rating, g.opp_username,
-                   g.eco, g.opening_name, g.time_class, g.time_control,
+                   g.eco, g.opening_name, g.time_class, g.time_control, g.source,
                    u.rating_band AS player_rating_band
             FROM games g JOIN users u ON u.id = g.user_id
             WHERE g.id = %s

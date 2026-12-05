@@ -107,6 +107,10 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | PLAYOUT_MOVETIME_MS   | `700`                               | … or for this long, whichever ends first |
 | CHECK_DEPTH           | `16`                                | Engine service: repertoire line checks (`POST /line`, ADR 0038) search to this depth … |
 | CHECK_MOVETIME_MS     | `1000`                              | … or for this long per analysis, whichever ends first |
+| PRACTICE_MOVETIME_MS  | `600`                               | Engine service: practice play (`POST /practice/move`, ADR 0039). The opponent's think time per move |
+| PRACTICE_DEPTH        | `12`                                | … and the depth of its candidate search when it samples below level 1320 |
+| THREAT_DEPTH          | `10`                                | Practice blunder check: the threat search's depth … |
+| THREAT_MOVETIME_MS    | `300`                               | … or its time per analysis, whichever ends first |
 
 The API's `ENGINE_URL` (`http://engine:8090`) points at the engine service.
 

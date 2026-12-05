@@ -110,6 +110,33 @@ class EngineWrapper:
         info = self._engine.analyse(board, limit, multipv=1, game=object())
         return info[0] if isinstance(info, list) else info
 
+    def candidates(self, board: chess.Board, multipv: int, depth: int, movetime_ms: int) -> list[dict[str, Any]]:
+        """The engine's [multipv] best lines in [board] (to [depth] or for [movetime_ms]), as its own game."""
+        if self._engine is None:
+            raise RuntimeError("Engine not started")
+        limit = chess.engine.Limit(depth=depth, time=movetime_ms / 1000)
+        infos = self._engine.analyse(board, limit, multipv=multipv, game=object())
+        return infos if isinstance(infos, list) else [infos]
+
+    def limited_move(self, board: chess.Board, elo: int, movetime_ms: int) -> chess.Move:
+        """
+        A move at limited strength (ADR 0039 §2): `UCI_LimitStrength` with `UCI_Elo` for this command
+        only. python-chess sends the configured values again before the engine's next command
+        (verified with python-chess 1.11.2), so every later request on a pooled engine runs at full
+        strength.
+        """
+        if self._engine is None:
+            raise RuntimeError("Engine not started")
+        result = self._engine.play(
+            board,
+            chess.engine.Limit(time=movetime_ms / 1000),
+            game=object(),
+            options={"UCI_LimitStrength": True, "UCI_Elo": elo},
+        )
+        if result.move is None:
+            raise RuntimeError("the engine returned no move")
+        return result.move
+
     @property
     def is_running(self) -> bool:
         return self._engine is not None and self._engine.transport.is_active

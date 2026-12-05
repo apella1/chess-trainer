@@ -8,6 +8,8 @@ needs no database. Endpoints:
   GET  /health          200 {"status": "ok", "engines": n} while the pool is up
   POST /playout/move    {startFen, moves: [uci], move: uci} -> worker.playout.play's facts
   POST /line            {startFen?, moves: [san|uci], checkColor?} -> worker.lines.line's facts (ADR 0038)
+  POST /practice/move   {startFen, moves: [uci], move: uci|null, level, threat} -> worker.practice.play's
+                        facts (ADR 0039)
 """
 
 import json
@@ -21,7 +23,7 @@ from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
-from worker import lines, playout
+from worker import lines, playout, practice
 from worker.config import settings
 from worker.engine import EngineWrapper
 
@@ -92,7 +94,34 @@ def handle_line(pool: EnginePool, body: dict[str, Any]) -> tuple[int, dict[str, 
         return 503, {"error": "all engines are busy"}
 
 
-ROUTES = {"/playout/move": handle_move, "/line": handle_line}
+def handle_practice(pool: EnginePool, body: dict[str, Any]) -> tuple[int, dict[str, Any]]:
+    """The answer to POST /practice/move: (status, JSON body)."""
+    start_fen = body.get("startFen")
+    moves = body.get("moves", [])
+    move = body.get("move")
+    level = body.get("level")
+    want_threat = body.get("threat", False)
+    if not isinstance(start_fen, str) or not isinstance(moves, list) or not all(isinstance(m, str) for m in moves):
+        return 400, {"error": "startFen is a string, moves a list of UCI strings"}
+    if move is not None and not isinstance(move, str):
+        return 400, {"error": "move is a UCI string or null"}
+    if not isinstance(level, int) or isinstance(level, bool) or not isinstance(want_threat, bool):
+        return 400, {"error": "level is an integer, threat a boolean"}
+    try:
+        with pool.borrow() as engine:
+            return 200, practice.play(
+                engine, start_fen, moves, move, level, want_threat,
+                settings.practice_depth, settings.practice_movetime_ms,
+                settings.threat_depth, settings.threat_movetime_ms,
+                maia_move=practice.installed_maia(),
+            )
+    except playout.PlayoutError as e:
+        return 400, {"error": str(e)}
+    except queue.Empty:
+        return 503, {"error": "all engines are busy"}
+
+
+ROUTES = {"/playout/move": handle_move, "/line": handle_line, "/practice/move": handle_practice}
 
 
 def make_handler(pool: EnginePool):
