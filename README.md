@@ -298,6 +298,20 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 19
+1. Open **Play** (sidebar, or `g` then `y`). The level defaults to your rating; pick 15+10 and
+   **Your repertoire**, choose a line (for example the London as White), and **Play**. The book
+   moves are played for you; your clock starts after them. The engine (the internal `engine`
+   service) answers in well under a second.
+2. Start another game with **Blunder check** on. After some engine moves you are asked what your
+   opponent threatens: play the threatening move with their pieces, or press **No direct
+   threat**. The answer shows at once; the score shows at the end.
+3. After the game (or **Resign**): **Review it yourself**, then **See the analysis** with the
+   engine and coach. The game is labelled *Practice game* and never appears in your games list,
+   diagnosis, plan or reports. Other starts: **Play from here** in the repertoire tree, **Play a
+   timed game from here** on an endgame lesson, **Play on from here** in your own game.
+   Games: `SELECT status, level, result, end_reason, engine_name FROM practice_games;`
+
 ### Phase 18
 1. Open **Repertoire** (sidebar, or `g` then `k`). As White, under **Add a line**, choose a course
    (for example *London System*) and a line, then **Check this line**. The engine service checks

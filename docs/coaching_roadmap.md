@@ -173,11 +173,21 @@ Status values: **Pending**, **In progress**, **Done**, **Blocked** (with the rea
 | 16 | Done (2026-12-04, ADR 0036) | — |
 | 17 | Done (2026-12-04, ADR 0037) | — |
 | 18 | Done (2026-12-04, ADR 0038) | — |
-| 19 | In progress (ADR 0039) | — |
+| 19 | Done (2026-12-05, ADR 0039) | — |
 
 ## 6. Implementation history
 
 Newest first.
+
+- **2026-12-05: Phase 19 done** (`1c97aaa` ADR 0039, `e20bc7d` engine `/practice/move`, `dc37c8a`
+  V28, `7f81d67` API, `2ecc2bd` web, `1d6ddef` below-floor fix). Closes C14, C24, C25, C27.
+  - **Play**: rapid games (10+0 to 30+0) against Stockfish limited to the level from 1320, or
+    Stockfish at 1320 plus rating-shaped mistakes below; Maia at its band when installed.
+  - **Starts**: the initial position, a repertoire or course line, an endgame position, or a
+    position from an own game, linked from those pages.
+  - **Blunder check**: name the opponent's threat when asked; scored per game.
+  - Practice games belong to a per-account practice player, so they are analyzed and reviewable
+    but never in rated statistics. Engine reply p95 0.65 s end to end.
 
 - **2026-12-04: Phase 18 done** (`b878ca8` ADR 0038, `966b0a7` engine `/line`, `a40675d` V27,
   `753220e` API, `77df1aa` web). Closes C13, C15.
