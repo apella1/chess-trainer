@@ -64,7 +64,9 @@ The API owns all DDL. The worker reads and writes rows but never runs DDL (AGENT
 
 | V27 | `V27__opening_repertoire.sql` | `repertoire_moves`, `repertoire_drill_schedule`, `repertoire_drill_attempts` (ADR 0038) |
 
-Next migration: **V28**. Name it `V{n}__snake_case_description.sql`.
+| V28 | `V28__practice_play.sql` | Widens `users.kind` (`practice`) and `account_players.relation` (`practice`), `idx_account_players_one_practice`, `practice_games` (ADR 0039) |
+
+Next migration: **V29**. Name it `V{n}__snake_case_description.sql`.
 
 ## Tables
 
@@ -81,7 +83,7 @@ through `account_players` (ADR 0017). Usernames are stored lowercase.
 | rating_band       | integer     | Nullable. A cache, refreshed by the worker on start: median `user_rating` of the 50 latest rated rapid games, else of the 50 latest rated games. Fallback band for games without a rating (ADR 0018) |
 | created_at        | timestamptz | NOT NULL, default `now()` |
 | lichess_username  | text        | Nullable (V21). The linked Lichess account, lowercase; unique where set (`idx_users_lichess_username`). Only an account's own player has one (ADR 0028) |
-| kind              | text        | NOT NULL, default `chesscom` (V20). `library` for the one player that owns the bundled master games (`library:masters`, ADR 0024): every account can read its games; it is never followed, synced, or claimed |
+| kind              | text        | NOT NULL, default `chesscom` (V20). `library` for the one player that owns the bundled master games (`library:masters`, ADR 0024): every account can read its games; it is never followed, synced, or claimed. `practice` (V28) for an account's practice player (`practice:<account id>`, ADR 0039), which owns its practice games: never synced, followed, claimed, or listed with players |
 
 ### accounts (V15)
 A person who signs in (ADR 0017). Passwords are BCrypt (strength 12) hashes; never returned by
@@ -104,12 +106,13 @@ Which players an account sees: its own (`self`) and the players it studies (`fol
 |------------|-------------|-------|
 | account_id | uuid        | PK part 1 → `accounts.id`, cascade |
 | user_id    | uuid        | PK part 2 → `users.id`, cascade |
-| relation   | text        | NOT NULL, `self` or `following` |
+| relation   | text        | NOT NULL, `self`, `following`, or `practice` (V28: the account's practice player, ADR 0039) |
 | created_at | timestamptz | NOT NULL, default `now()` |
 
 Indexes: `(user_id)`; partial unique `(user_id) WHERE relation = 'self'` (a player is `self` for at
 most one account); partial unique `(account_id) WHERE relation = 'self'` (one own player per
-account).
+account); partial unique `(account_id) WHERE relation = 'practice'` (one practice player per
+account, V28).
 
 The first account registered claims data from before accounts: every unlinked player becomes
 `following`, and training rows with a null `account_id` are set to it (`AuthService`).
@@ -137,7 +140,7 @@ One row per imported game. Re-syncing never duplicates rows (unique constraint).
 |-----------------|-------------|-------|
 | id              | uuid PK     | |
 | user_id         | uuid        | NOT NULL → `users.id` (no cascade) |
-| source          | text        | NOT NULL, default `chesscom`; `lichess` for games of the player's linked Lichess account (ADR 0028); `pgn_upload` for uploads; `library` for the bundled master games (ADR 0024) |
+| source          | text        | NOT NULL, default `chesscom`; `lichess` for games of the player's linked Lichess account (ADR 0028); `pgn_upload` for uploads; `library` for the bundled master games (ADR 0024); `practice` for practice games against the engine (ADR 0039: owned by the account's practice player, `external_id` is the `practice_games` id) |
 | external_id     | text        | NOT NULL. chess.com game id, Lichess `GameId`, or an id built from PGN headers for uploads |
 | url             | text        | |
 | pgn             | text        | NOT NULL. Full PGN including `[%clk]` comments |
@@ -431,6 +434,42 @@ Abandoned attempts do not count.
 | updated_at   | timestamptz | NOT NULL, default `now()` |
 
 Index: `(account_id, due_at)`.
+
+### practice_games (V28)
+A practice game against the engine (ADR 0039), from start to end. A finished game is also stored in
+`games` (source `practice`, under the account's practice player) and analyzed; an abandoned one is
+not.
+
+| Column            | Type        | Notes |
+|-------------------|-------------|-------|
+| id                | uuid PK     | |
+| account_id        | uuid        | NOT NULL → `accounts.id`, cascade |
+| status            | text        | NOT NULL, default `playing`. `playing`, `finished`, `abandoned`. CHECK |
+| start_kind        | text        | NOT NULL. `start`, `repertoire`, `course`, `endgame`, `game`. CHECK |
+| start_ref         | text        | `repertoire:<move id>`, `course:<id>:<step>:<line>`, `lib:<lesson>:<position>`, `game:<id>:<ply>` |
+| start_fen         | text        | NOT NULL. Where the game (and its PGN) begins: the initial position for line starts, whose moves are `book` moves |
+| fen               | text        | NOT NULL. The current position |
+| player_color      | text        | NOT NULL. `white` or `black`. CHECK |
+| level             | integer     | NOT NULL, 800–2400. CHECK |
+| engine_name       | text        | The opponent's name as last reported (`Stockfish 17.1 at 1400`, `Maia 1100`) |
+| base_seconds      | integer     | NOT NULL, > 0 |
+| increment_seconds | integer     | NOT NULL, default 0, ≥ 0 |
+| player_clock_ms   | bigint      | NOT NULL. At the start of the current turn |
+| engine_clock_ms   | bigint      | NOT NULL. Charged the engine's think time |
+| turn_started_at   | timestamptz | NOT NULL, default `now()` |
+| moves             | jsonb       | NOT NULL, default `[]`. `{ uci, san, by, clockMs, thinkMs, engine }`; `by` is `player`, `engine` or `book` |
+| blunder_check     | boolean     | NOT NULL, default false |
+| pending_check     | jsonb       | The open question `{ ply, uci, san, gainPct }` (null `uci`: no threat), never sent to the browser |
+| threat_checks     | jsonb       | NOT NULL, default `[]`. Answered questions `{ ply, expectedUci, expectedSan, answerUci, correct }` |
+| quiet_moves       | integer     | NOT NULL, default 0. Engine moves without a threat since the last quiet question |
+| result            | text        | `win`, `loss`, `draw` (the player's). CHECK |
+| end_reason        | text        | `checkmate`, `time`, `resignation`, or the draw |
+| game_id           | uuid        | → `games.id`, on delete set null. The stored game |
+| created_at        | timestamptz | NOT NULL, default `now()` |
+| finished_at       | timestamptz | Also set when abandoned |
+
+Indexes: unique `(account_id) WHERE status = 'playing'` (one game in progress);
+`(account_id, created_at DESC)`.
 
 ### repertoire_moves (V27)
 The opening repertoire (ADR 0038): one row per move per account and colour, keyed by the position
