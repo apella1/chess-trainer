@@ -13,7 +13,7 @@ import kotlin.math.sqrt
  */
 
 /** Stored on every daily plan. */
-const val PLAN_MODEL_VERSION = "4"
+const val PLAN_MODEL_VERSION = "5"
 
 val DAILY_MINUTES_CHOICES = listOf(15, 30, 60)
 const val DEFAULT_DAILY_MINUTES = 30
@@ -71,6 +71,15 @@ const val AREA_ENDGAME = "endgame"
 const val AREA_OPENINGS = "openings"
 const val AREA_CLOCK = "clock"
 const val AREA_GAME_REVIEW = "game_review"
+const val AREA_PRACTICE = "practice"
+
+/** ADR 0040 §3: a 10+5 practice game takes this many minutes, on days of at least [PRACTICE_GAME_MIN_DAY]. */
+const val PRACTICE_GAME_MINUTES = 25
+const val PRACTICE_GAME_MIN_DAY = 60
+
+/** The practice item's time control and link (`+` encoded for the query string). */
+const val PRACTICE_GAME_TIME_CONTROL = "600+5"
+const val PRACTICE_GAME_LINK = "/play?tc=600%2B5"
 
 /** ADR 0036 §5: reviewing one queued game takes this many minutes, on days of at least [GAME_REVIEW_MIN_DAY]. */
 const val REVIEW_GAME_MINUTES = 10
@@ -172,10 +181,12 @@ object PlanRules {
         dueReviews: Int,
         areas: List<AreaWeight>,
         gamesToReview: Int = 0,
+        practiceGame: Boolean = false,
     ): List<Allocation> {
         val reviews = reviewMinutes(dueReviews, minutes)
         val gameReview = if (gamesToReview > 0 && minutes >= GAME_REVIEW_MIN_DAY) REVIEW_GAME_MINUTES else 0
-        val blocks = (minutes - reviews - gameReview) / BLOCK_MINUTES
+        val practice = if (practiceGame && minutes >= PRACTICE_GAME_MIN_DAY) PRACTICE_GAME_MINUTES else 0
+        val blocks = (minutes - reviews - gameReview - practice) / BLOCK_MINUTES
         val weighted = areas.filter { it.weight > 0 }
         val total = weighted.sumOf { it.weight }
         val shares =
@@ -196,6 +207,7 @@ object PlanRules {
         return buildList {
             if (reviews > 0) add(Allocation(AREA_REVIEWS, reviews))
             if (gameReview > 0) add(Allocation(AREA_GAME_REVIEW, gameReview))
+            if (practice > 0) add(Allocation(AREA_PRACTICE, practice))
             shares.filter { it.second > 0 }.sortedByDescending { it.second }.forEach {
                 add(
                     Allocation(

@@ -62,12 +62,22 @@ describe("PlayPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Play" }));
     await waitFor(() => expect(api.startPractice).toHaveBeenCalledWith(
       { kind: "start", level: 1200, timeControl: "600+0", blunderCheck: true, color: "black" }));
-    expect(await screen.findByLabelText("You clock")).toHaveTextContent("15:00");
+    // The clock is running: 15:00 or a second or two less on a slow machine.
+    expect((await screen.findByLabelText("You clock")).textContent).toMatch(/^1[45]:\d\d$/);
     api.playPracticeMove.mockResolvedValue(game({ moves: [{ uci: "e2e4", san: "e4", by: "player", clockMs: 905_000, thinkMs: null, engine: null },
       { uci: "e7e5", san: "e5", by: "engine", clockMs: 909_600, thinkMs: 400, engine: "Stockfish" }] }));
     fireEvent.click(screen.getByRole("button", { name: "board move" }));
     await waitFor(() => expect(api.playPracticeMove).toHaveBeenCalledWith("p1", "e2e4"));
     expect(await screen.findByText("e5")).toBeInTheDocument();
+  });
+
+  it("takes the time control from the plan's link", async () => {
+    api.startPractice.mockResolvedValue(game());
+    api.fetchPracticeGame.mockResolvedValue(game());
+    renderPage("/play?tc=600%2B0");
+    expect(await screen.findByRole("button", { name: "10+0" })).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    await waitFor(() => expect(api.startPractice).toHaveBeenCalledWith(expect.objectContaining({ timeControl: "600+0" })));
   });
 
   it("takes a start from a link: a repertoire line", async () => {

@@ -5,6 +5,7 @@ import me.apella.chesstrainer.common.NotFoundException
 import me.apella.chesstrainer.diagnosis.DiagnosisDto
 import me.apella.chesstrainer.diagnosis.DiagnosisService
 import me.apella.chesstrainer.endgames.EndgameService
+import me.apella.chesstrainer.play.PlayService
 import me.apella.chesstrainer.practice.practiceStreak
 import me.apella.chesstrainer.progress.ProgressService
 import me.apella.chesstrainer.repertoire.RepertoireService
@@ -38,6 +39,7 @@ class PlanService(
     private val selfReviews: SelfReviewService,
     private val endgames: EndgameService,
     private val repertoire: RepertoireService,
+    private val play: PlayService,
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -151,7 +153,9 @@ class PlanService(
                 if (hasClockDrill(trainer)) AreaWeight(AREA_CLOCK, diag.clock.timeTroublePointsPerGame) else null,
             ).map { it.copy(weight = Math.round(it.weight * 1000) / 1000.0) }
         val toReview = selfReviews.queueCount(trainer)
-        val allocations = PlanRules.allocate(minutes, due, weights, toReview)
+        // ADR 0040 §3: a practice game unless one was finished yesterday or today.
+        val practiceGame = !play.finishedSince(trainer.accountId, day.minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant())
+        val allocations = PlanRules.allocate(minutes, due, weights, toReview, practiceGame)
         val items = allocations.flatMap { items(trainer, it, due, cost, closed, toReview) }
         val payload = PlanPayload(items, weights, rating, due, closed.sorted(), measures(diag))
         jdbc.update(
@@ -205,6 +209,19 @@ class PlanService(
                         a.minutes,
                         1,
                         "/games?tab=review",
+                    ),
+                )
+            AREA_PRACTICE ->
+                listOf(
+                    PlanItemSpec(
+                        "practice",
+                        a.area,
+                        "practice_game",
+                        "Play a practice game (10+5)",
+                        "Rapid habits come from playing: use your time, and look for the threat before each move",
+                        a.minutes,
+                        1,
+                        PRACTICE_GAME_LINK,
                     ),
                 )
             AREA_TACTICS -> tacticsItems(trainer, a.minutes, cost, closed)
@@ -556,6 +573,7 @@ class PlanService(
         if (item.kind == "game_review") return selfReviews.submittedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         if (item.kind == "playout") return endgames.finishedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         if (item.kind == "repertoire") return repertoire.answersBetween(trainer.accountId, start.toInstant(), end.toInstant())
+        if (item.kind == "practice_game") return play.finishedBetween(trainer.accountId, start.toInstant(), end.toInstant())
         val earlier =
             "EXISTS (SELECT 1 FROM puzzle_attempts e WHERE e.puzzle_id = a.puzzle_id " +
                 "AND e.account_id = a.account_id AND e.attempted_at < a.attempted_at)"

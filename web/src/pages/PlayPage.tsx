@@ -91,7 +91,7 @@ export default function PlayPage() {
         {gameId ? (
           <PracticeGameView key={gameId} id={gameId} onNewGame={() => setParams({})} />
         ) : (
-          <PracticeSetup overview={overview.data} linked={linked} onStarted={(id) => setParams({ game: id })} />
+          <PracticeSetup overview={overview.data} linked={linked} linkedTimeControl={params.get("tc")} onStarted={(id) => setParams({ game: id })} />
         )}
         <ClockSummary overview={overview.data} />
         <section aria-labelledby="recent-practice" className="space-y-2">

@@ -660,6 +660,35 @@ class PlayService(
         jobs.enqueueFirstPass(practiceId, gameId)
     }
 
+    // --- For the daily plan (ADR 0040 §3) ---
+
+    /** Practice games finished (won, lost or drawn; not abandoned) in [start, end). */
+    fun finishedBetween(
+        accountId: UUID,
+        start: Instant,
+        end: Instant,
+    ): Int =
+        jdbc.queryForObject(
+            "SELECT count(*) FROM practice_games WHERE account_id = ? AND status = ? AND finished_at >= ? AND finished_at < ?",
+            Int::class.java,
+            accountId,
+            GAME_FINISHED,
+            Timestamp.from(start),
+            Timestamp.from(end),
+        ) ?: 0
+
+    fun finishedSince(
+        accountId: UUID,
+        since: Instant,
+    ): Boolean =
+        jdbc.queryForObject(
+            "SELECT EXISTS (SELECT 1 FROM practice_games WHERE account_id = ? AND status = ? AND finished_at >= ?)",
+            Boolean::class.java,
+            accountId,
+            GAME_FINISHED,
+            Timestamp.from(since),
+        ) ?: false
+
     // --- Flag sweep (ADR 0040 §2) ---
 
     /** Ends every game whose player clock has run out, each in its own transaction; returns how many. */

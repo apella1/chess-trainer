@@ -204,7 +204,7 @@ class PlanIntegrationTest : IntegrationTestBase() {
                     .content("""{"color": "white", "positionKey": "$key", "uci": "e2e4"}"""),
             ).andExpect(status().isOk)
         assertEquals(1, plan(name)["items"].first { it["area"].asText() == AREA_OPENINGS }["done"].asInt())
-        assertEquals("4", plan(name)["modelVersion"].asText())
+        assertEquals(PLAN_MODEL_VERSION, plan(name)["modelVersion"].asText())
     }
 
     @Test
@@ -316,5 +316,53 @@ class PlanIntegrationTest : IntegrationTestBase() {
             ).andExpect(status().isBadRequest)
         mockMvc.perform(delete("/api/goal").with(signedIn(name))).andExpect(status().isNoContent)
         mockMvc.perform(get("/api/goal").with(signedIn(name))).andExpect(jsonPath("$.goal").doesNotExist())
+    }
+
+    private fun practiceGame(
+        accountId: UUID,
+        finishedAt: Instant,
+        status: String = "finished",
+    ) {
+        jdbc.update(
+            """
+            INSERT INTO practice_games (account_id, status, start_kind, start_fen, fen, player_color, level, base_seconds, increment_seconds,
+                                        player_clock_ms, engine_clock_ms, result, end_reason, finished_at)
+            VALUES (?, ?, 'start', 'start', 'end', 'white', 1200, 600, 5, 1000, 1000, ?, ?, ?)
+            """,
+            accountId,
+            status,
+            if (status == "finished") "loss" else null,
+            if (status == "finished") "resignation" else null,
+            Timestamp.from(finishedAt),
+        )
+    }
+
+    @Test
+    fun `long days get a practice game unless one was played yesterday, done when one finishes today`() {
+        val (userId, name) = player()
+        repeat(10) { i -> game(userId, daysAgo(1L + i), mapOf(11 to ("hanging_piece" to 30.0))) }
+        val accountId = accountOf(userId)
+        mockMvc
+            .perform(put("/api/plan/settings").with(signedIn(name)).contentType(MediaType.APPLICATION_JSON).content("""{"dailyMinutes": 60}"""))
+            .andExpect(status().isOk)
+        val item = plan(name)["items"].first { it["area"].asText() == AREA_PRACTICE }
+        assertEquals("practice_game", item["kind"].asText())
+        assertEquals(PRACTICE_GAME_MINUTES, item["minutes"].asInt())
+        assertEquals(PRACTICE_GAME_LINK, item["link"].asText())
+        assertEquals(1, item["target"].asInt())
+        // An abandoned game does not count; a finished one does.
+        practiceGame(accountId, Instant.now(), status = "abandoned")
+        assertEquals(0, plan(name)["items"].first { it["area"].asText() == AREA_PRACTICE }["done"].asInt())
+        practiceGame(accountId, Instant.now())
+        assertEquals(1, plan(name)["items"].first { it["area"].asText() == AREA_PRACTICE }["done"].asInt())
+
+        // A player who finished a practice game yesterday gets no practice item today.
+        val (otherId, other) = player()
+        repeat(10) { i -> game(otherId, daysAgo(1L + i), mapOf(11 to ("hanging_piece" to 30.0))) }
+        practiceGame(accountOf(otherId), LocalDate.now(ZoneOffset.UTC).minusDays(1).atStartOfDay(ZoneOffset.UTC).toInstant().plusSeconds(60))
+        mockMvc
+            .perform(put("/api/plan/settings").with(signedIn(other)).contentType(MediaType.APPLICATION_JSON).content("""{"dailyMinutes": 60}"""))
+            .andExpect(status().isOk)
+        assertTrue(plan(other)["items"].none { it["area"].asText() == AREA_PRACTICE })
     }
 }

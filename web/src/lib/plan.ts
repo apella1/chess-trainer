@@ -7,6 +7,7 @@ export const AREA_LABEL: Record<string, string> = {
   openings: "Openings",
   clock: "Clock",
   game_review: "Game review",
+  practice: "Practice game",
 };
 
 /** What an item's done/target counts, by kind (puzzles unless listed). */
@@ -15,6 +16,7 @@ const ITEM_UNIT: Record<string, string> = {
   game_review: "game reviewed yourself",
   playout: "endgames played out",
   repertoire: "repertoire positions drilled",
+  practice_game: "practice game played",
 };
 export const itemUnit = (kind: string) => ITEM_UNIT[kind] ?? "puzzles";
 

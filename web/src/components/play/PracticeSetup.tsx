@@ -106,10 +106,15 @@ function EndgamePick({ value, onChange }: { value: string; onChange: (key: strin
 }
 
 /** Level, time control, blunder check and the start (ADR 0039 §3). */
-export default function PracticeSetup({ overview, linked, onStarted }: { overview: PracticeOverview; linked: LinkedStart | null; onStarted: (id: string) => void }) {
+export default function PracticeSetup({ overview, linked, linkedTimeControl, onStarted }: {
+  overview: PracticeOverview; linked: LinkedStart | null; linkedTimeControl: string | null; onStarted: (id: string) => void;
+}) {
   const start = useStartPractice();
   const [level, setLevel] = useState(overview.defaultLevel);
-  const [timeControl, setTimeControl] = useState(overview.defaultTimeControl);
+  // A link may choose the time control (`?tc=600+5`, from the daily plan).
+  const [timeControl, setTimeControl] = useState(
+    linkedTimeControl && overview.timeControls.some((tc) => tc.id === linkedTimeControl) ? linkedTimeControl : overview.defaultTimeControl,
+  );
   const [blunderCheck, setBlunderCheck] = useState(false);
   const [kind, setKind] = useState<StartKind>(linked?.kind ?? "start");
   const [color, setColor] = useState<PlayColor>("white");

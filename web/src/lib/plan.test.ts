@@ -36,6 +36,7 @@ it("tomorrow is the next UTC day", () => {
 describe("itemUnit", () => {
   it("names what each plan item counts", () => {
     expect(itemUnit("repertoire")).toBe("repertoire positions drilled");
+    expect(itemUnit("practice_game")).toBe("practice game played");
     expect(itemUnit("playout")).toBe("endgames played out");
     expect(itemUnit("course")).toBe("positions");
     expect(itemUnit("tactics")).toBe("puzzles");

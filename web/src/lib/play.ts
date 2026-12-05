@@ -6,7 +6,8 @@ export function liveClockMs(game: PracticeGame, side: "player" | "engine", nowMs
   if (game.turn !== side) return stored;
   // The server's clock, not the browser's, started the turn: measure from the server's "now".
   const offset = Date.parse(game.serverNow) - Date.parse(game.turnStartedAt);
-  const sinceFetch = nowMs - fetchedAt(game);
+  // A "now" taken just before the first reading must not run the clock backwards.
+  const sinceFetch = Math.max(0, nowMs - fetchedAt(game));
   return Math.max(0, stored - offset - sinceFetch);
 }
 

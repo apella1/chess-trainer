@@ -92,4 +92,15 @@ class PlanRulesTest {
         assertEquals(1.0, PlanRules.progress(1.0, 2.0, false))
         assertEquals(0.5, PlanRules.progress(4.0, 2.0, false))
     }
+
+    @Test
+    fun `a practice game takes its minutes on long days only, and the rest still fits`() {
+        val weights = listOf(AreaWeight(AREA_TACTICS, 0.2), AreaWeight(AREA_ENDGAME, 0.1))
+        val long = PlanRules.allocate(60, 0, weights, gamesToReview = 1, practiceGame = true)
+        assertTrue(Allocation(AREA_PRACTICE, PRACTICE_GAME_MINUTES) in long, "$long")
+        assertEquals(60, long.sumOf { it.minutes })
+        assertTrue(PlanRules.allocate(30, 0, weights, practiceGame = true).none { it.area == AREA_PRACTICE })
+        assertTrue(PlanRules.allocate(60, 0, weights, practiceGame = false).none { it.area == AREA_PRACTICE })
+        assertEquals(PRACTICE_GAME_MIN_DAY, DAILY_MINUTES_CHOICES.max())
+    }
 }

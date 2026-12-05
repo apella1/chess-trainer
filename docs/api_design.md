@@ -520,7 +520,7 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
 |---|---|---|---|
 | GET | `/api/practice` | | `PracticeOverviewDto`; ends a current game whose clock ran out |
 | POST | `/api/practice/games` | `StartPracticeRequest` | `201` `PracticeGameDto`. Abandons a game in progress. 400 for an unknown start, course, step, line or endgame position, a level outside 800–2400 or off the 100 steps, a time control not offered, or a ply not in the game; 404 for a repertoire move or game you cannot read; 503 when the engine service is unavailable |
-| GET | `/api/practice/games/{id}` | | `PracticeGameDto`; a read after your time ran out ends the game, lost on time. 404 for another account's game |
+| GET | `/api/practice/games/{id}` | | `PracticeGameDto`; a read after your time ran out ends the game, lost on time. The API also ends such games every 30 s without a read; either way the game is dated when the flag fell (ADR 0040 §2). 404 for another account's game |
 | POST | `/api/practice/games/{id}/moves` | `{ uci }` | `PracticeGameDto` after your move and the engine's reply. 400 for an illegal move; 409 when the game has ended, it is not your move, or a blunder-check question is open; 503 as above |
 | POST | `/api/practice/games/{id}/threat` | `{ uci }` (null: no direct threat) | `{ correct, expectedUci, expectedSan, game }`; 409 when no question is open |
 | POST | `/api/practice/games/{id}/resign` | | `PracticeGameDto`, lost by resignation |
@@ -608,13 +608,16 @@ createdAt }`. `reviewJson` follows the schema in `llm_reviews.md`.
   complete, planStreak, week[], weights[], closures[], reviewQueue }`. `reviewQueue` counts the
   games in `/api/review-queue` (ADR 0036).
   - `items[]` is `{ key, area, kind, title, reason, minutes, target, done, complete, link }`.
-    `area` is `reviews`, `game_review`, `tactics`, `endgame`, `openings` or `clock`; `kind` is
-    `reviews`, `game_review`, `tactics`, `theme`, `course`, `clock`, `playout` or `repertoire`. `done` counts the
+    `area` is `reviews`, `game_review`, `practice`, `tactics`, `endgame`, `openings` or `clock`; `kind` is
+    `reviews`, `game_review`, `practice_game`, `tactics`, `theme`, `course`, `clock`, `playout` or `repertoire`. `done` counts the
     day's distinct puzzles attempted that match the item (ADR 0035 §3), for `game_review` the
     self-reviews submitted that day (ADR 0036 §5), and for `playout` (the endgame item since
     `modelVersion` 3) the play-outs finished that day (ADR 0037 §6). Since `modelVersion` 4 the
     openings item is `repertoire` (Drill your repertoire, counting the day's drill answers) when
-    repertoire positions are due (ADR 0038 §5).
+    repertoire positions are due (ADR 0038 §5). Since `modelVersion` 5, days of 60 minutes get a
+    `practice_game` item (25 minutes, link `/play?tc=600%2B5`) unless a practice game was finished
+    the day before or that day; `done` counts the practice games finished that day, not abandoned
+    ones (ADR 0040 §3).
   - `week[]` is `{ day, minutes, items, completedItems, complete }` for the last 7 days with a plan.
   - `planStreak` counts consecutive complete days ending today or yesterday.
   - `weights[]` is `{ area, weight }`, the expected points per game behind each area's time.
