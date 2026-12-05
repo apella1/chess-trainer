@@ -157,9 +157,9 @@ export default function PracticeSetup({ overview, linked, linkedTimeControl, onS
         </label>
       </div>
       <p className="text-xs text-muted-foreground">
-        {overview.rating != null ? `Your rating is ${overview.rating}. ` : ""}Levels are approximate: below 1320 the opponent
-        samples the engine's candidate moves with a chance of mistakes; from 1320 Stockfish limits its own strength. With the
-        blunder check on, you are sometimes asked to name your opponent's threat before your move.
+        {overview.rating != null ? `Your rating is ${overview.rating}. ` : ""}A level is a chess.com rapid rating: up to 1300
+        the opponent's strength is matched to how rapid players of that rating play in your games; above 1300 it is an
+        estimate. With the blunder check on, you are sometimes asked to name your opponent's threat before your move.
       </p>
       <div role="group" aria-label="Start from" className="flex flex-wrap gap-1">
         {kinds.map((k) => (

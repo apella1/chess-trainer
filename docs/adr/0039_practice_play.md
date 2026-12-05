@@ -88,6 +88,9 @@ The engine picks its move in one of three ways:
   phase is covered. Levels below 1320 are not calibrated against human games; they are never
   stronger than 1320 and get weaker as the level falls.
 
+  *Superseded by [ADR 0040](0040_practice_play_follow_ups.md) §1:* levels are now mapped to
+  `UCI_Elo` and a mistake rate by a table measured against this database's rapid games.
+
   *Amended 2026-12-05 during the phase's verification.* The first design sampled uniformly among
   the near-equal candidates of a depth-12 search below 1320. In a measured match it beat
   Stockfish limited to 1400 by 9–1, so below 1320 it played stronger than the levels above it.

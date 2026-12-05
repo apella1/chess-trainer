@@ -44,16 +44,16 @@ class FakeEngine:
         return next(iter(board.legal_moves))
 
 
-def test_from_stockfishs_floor_up_the_engine_plays_with_its_strength_limit():
+def test_the_level_is_played_with_its_calibrated_strength_limit():
     engine = FakeEngine()
     r = practice.play(engine, START, ["e2e4"], None, 1500, False, 12, 600, 10, 300)
-    assert engine.limited == [(1500, 600)]
-    assert r["engineKind"] == practice.ENGINE_LIMITED and r["engineName"] == "Fake 1 at 1500"
+    assert engine.limited == [(1500 + practice.CALIBRATION_OFFSET_ABOVE, 600)]
+    assert r["engineKind"] == practice.ENGINE_LIMITED and r["engineName"] == "Fake 1 (level 1500)"
     assert r["playerMove"] is None and r["engineMove"]["uci"]
     assert engine.candidate_calls == 0
 
 
-def test_below_the_floor_stockfish_plays_at_the_floor_with_extra_mistakes():
+def test_at_the_lowest_level_stockfish_plays_at_its_floor_with_extra_mistakes():
     board = chess.Board()
     board.push_uci("e2e4")
     # d5 and e5 are near-equal; h5 and g5 are mistakes.
@@ -65,15 +65,26 @@ def test_below_the_floor_stockfish_plays_at_the_floor_with_extra_mistakes():
         kinds.append(r["engineKind"])
         if r["engineKind"] == practice.ENGINE_SAMPLED:
             mistakes.add(r["engineMove"]["san"])
-    # Never stronger than the floor: the non-mistake moves are Stockfish limited to 1320.
+    # The other moves are Stockfish at its floor.
     assert {elo for elo, _ in engine.limited} == {practice.STOCKFISH_MIN_ELO}
     share = kinds.count(practice.ENGINE_SAMPLED) / len(kinds)
-    assert abs(share - practice.ERROR_RATE_AT_MIN) < 0.07
+    assert abs(share - practice.CALIBRATION[0][2]) < 0.07
     assert mistakes <= {"h5", "g5"} and mistakes
-    # Mistakes get rarer towards the floor and stop at it.
-    assert practice.error_rate(practice.MIN_LEVEL) == pytest.approx(practice.ERROR_RATE_AT_MIN)
-    assert practice.error_rate(practice.STOCKFISH_MIN_ELO - 1) < 0.1
-    assert practice.error_rate(practice.STOCKFISH_MIN_ELO) == 0.0
+
+
+def test_the_calibration_rises_with_the_level_and_stays_within_stockfishs_range():
+    settings = [practice.setting(level) for level in range(practice.MIN_LEVEL, practice.MAX_LEVEL + 1, 100)]
+    elos = [elo for elo, _ in settings]
+    rates = [rate for _, rate in settings]
+    assert elos == sorted(elos) and rates == sorted(rates, reverse=True)
+    assert all(practice.STOCKFISH_MIN_ELO <= e <= practice.STOCKFISH_MAX_ELO for e in elos)
+    # The measured anchors are hit exactly; between them it is linear; above, the last offset.
+    for level, elo, rate in practice.CALIBRATION:
+        assert practice.setting(level) == (elo, pytest.approx(rate))
+    assert practice.setting(1000) == (1380, pytest.approx(0.10))
+    assert practice.setting(1200) == (1655, 0.0)
+    assert practice.setting(2400) == (2970, 0.0)
+    assert practice.error_rate(1100) == 0.0
 
 
 def test_a_mistake_is_never_a_near_equal_move_and_needs_a_worse_candidate():
