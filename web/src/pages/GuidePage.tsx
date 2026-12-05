@@ -16,7 +16,7 @@ function GuideIndex() {
     <div className="mx-auto max-w-3xl px-4 py-8">
       <h1 className="text-2xl font-bold">Guide</h1>
       <p className="mt-1 text-sm text-muted-foreground">How to use each part of the app, and how to get the most out of it.</p>
-      <label className="mt-6 flex items-center gap-2 rounded-md border bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
+      <label className="mt-6 flex items-center gap-2 rounded-md border border-input bg-background px-3 py-2 focus-within:ring-2 focus-within:ring-ring">
         <Search size={16} aria-hidden className="text-muted-foreground" />
         <span className="sr-only">Search the guide</span>
         <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search the guide"

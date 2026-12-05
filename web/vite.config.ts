@@ -17,6 +17,8 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    // The contrast test reads the theme tokens from index.css (ADR 0042 §6); other CSS stays empty.
+    css: { include: [/index\.css/] },
   },
   server: {
     host: "0.0.0.0",   // required for Docker port binding

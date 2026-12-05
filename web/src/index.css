@@ -60,7 +60,7 @@
   --accent-foreground: oklch(0.4 0.1 60);
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.9 0.025 285);
-  --input: oklch(0.88 0.03 285);
+  --input: oklch(0.62 0.04 285); /* form field borders: 3:1 on cards and the page (WCAG 1.4.11) */
   --ring: oklch(0.6 0.18 277);
   --chart-1: oklch(0.58 0.21 277);
   --chart-2: oklch(0.65 0.15 175);
@@ -114,7 +114,18 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  /* Form fields are outlined in --input, strong enough to find (WCAG 1.4.11, ADR 0042 §6). */
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+  select,
+  textarea {
+    border-color: var(--input);
+  }
+  /* A solid focus outline everywhere the keyboard lands (WCAG 2.4.7). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
   body {
     @apply bg-background text-foreground;
