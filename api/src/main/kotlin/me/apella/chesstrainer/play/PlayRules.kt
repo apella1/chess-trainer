@@ -15,6 +15,9 @@ const val DEFAULT_TIME_CONTROL = "900+10"
 /** The blunder check also asks after every this many engine moves without a threat (§4). */
 const val QUIET_CHECK_EVERY = 4
 
+/** ADR 0040 §2: how often the API ends games whose player clock ran out. */
+const val PRACTICE_FLAG_SWEEP_SECONDS = 30L
+
 const val GAME_PLAYING = "playing"
 const val GAME_FINISHED = "finished"
 const val GAME_ABANDONED = "abandoned"

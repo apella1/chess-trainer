@@ -13,6 +13,7 @@ import me.apella.chesstrainer.training.TrainingContent
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionTemplate
 import tools.jackson.module.kotlin.jacksonObjectMapper
 import tools.jackson.module.kotlin.readValue
 import java.sql.ResultSet
@@ -46,6 +47,7 @@ class PlayService(
     private val access: PlayerAccess,
     private val jobs: JobService,
     private val diagnosis: DiagnosisService,
+    private val tx: TransactionTemplate,
 ) {
     private val mapper = jacksonObjectMapper()
 
@@ -137,17 +139,28 @@ class PlayService(
         trainer: Trainer,
         id: UUID,
         forUpdate: Boolean = false,
-    ): Row =
+    ): Row = rowOrNull(trainer, id, if (forUpdate) "FOR UPDATE OF p" else "") ?: throw NotFoundException("Practice game $id not found")
+
+    private fun rowOrNull(
+        trainer: Trainer,
+        id: UUID,
+        lock: String,
+    ): Row? =
         jdbc
             .query(
                 """
                 SELECT $columns FROM practice_games p LEFT JOIN games g ON g.id = p.game_id
-                WHERE p.id = ? AND p.account_id = ? ${if (forUpdate) "FOR UPDATE OF p" else ""}
+                WHERE p.id = ? AND p.account_id = ? $lock
                 """,
                 { rs, _ -> rs.toRow() },
                 id,
                 trainer.accountId,
-            ).firstOrNull() ?: throw NotFoundException("Practice game $id not found")
+            ).firstOrNull()
+
+    /** When the player's flag falls (or fell) on the running turn. */
+    private fun Row.flagAt(): Instant = turnStartedAt.plusMillis(playerClockMs)
+
+    private fun Row.flagged(): Boolean = turn() == BY_PLAYER && !clock.instant().isBefore(flagAt())
 
     private fun Row.turn(): String? =
         when {
@@ -439,8 +452,8 @@ class PlayService(
         id: UUID,
     ): PracticeGameDto {
         val row = row(trainer, id, forUpdate = true)
-        if (row.turn() == BY_PLAYER && elapsedMs(row) >= row.playerClockMs) {
-            finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"))
+        if (row.flagged()) {
+            finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"), at = row.flagAt())
             return row(trainer, id).toDto()
         }
         return row.toDto()
@@ -461,7 +474,7 @@ class PlayService(
         if (row.pending != null) throw ConflictException("Answer the blunder check first: what does your opponent threaten?")
         val playerClock = PlayRules.clockAfterMove(row.playerClockMs, elapsedMs(row), row.increment)
         if (playerClock == null) {
-            finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"))
+            finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"), at = row.flagAt())
             return row(trainer, id).toDto()
         }
         val facts = engine.practiceMove(row.startFen, row.moves.map { it.uci }, uci, row.level, row.blunderCheck)
@@ -543,6 +556,11 @@ class PlayService(
     ): PracticeGameDto {
         val row = row(trainer, id, forUpdate = true)
         if (row.status != GAME_PLAYING) throw ConflictException("This game has ended")
+        if (row.flagged()) {
+            // The flag fell before the resignation: the game was already lost on time.
+            finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"), at = row.flagAt())
+            return row(trainer, id).toDto()
+        }
         val playerClock = if (row.turn() == BY_PLAYER) (row.playerClockMs - elapsedMs(row)).coerceAtLeast(0) else row.playerClockMs
         finish(trainer, row, row.moves, playerClock, row.engineClockMs, Outcome("loss", "resignation"))
         return row(trainer, id).toDto()
@@ -570,8 +588,10 @@ class PlayService(
         outcome: Outcome,
         fen: String? = null,
         engineName: String? = null,
+        at: Instant = clock.instant(),
     ) {
-        val now = clock.instant()
+        // A time loss is dated when the flag fell, however late it is noticed (ADR 0040 §2).
+        val now = at
         val opponent = engineName ?: row.engineName ?: "Stockfish ${row.level}"
         val practiceId = practicePlayer(trainer.accountId)
         val self = jdbc.queryForObject("SELECT chesscom_username FROM users WHERE id = ?", String::class.java, trainer.selfUserId)!!
@@ -638,5 +658,37 @@ class PlayService(
         // The full run first: enqueueAnalysis skips a game that already has an analyze_game job (as in sync).
         jobs.enqueueAnalysis(practiceId, gameId)
         jobs.enqueueFirstPass(practiceId, gameId)
+    }
+
+    // --- Flag sweep (ADR 0040 §2) ---
+
+    /** Ends every game whose player clock has run out, each in its own transaction; returns how many. */
+    fun sweepFlags(): Int {
+        val due =
+            jdbc.query(
+                """
+                SELECT p.id, p.account_id, ap.user_id
+                FROM practice_games p JOIN account_players ap ON ap.account_id = p.account_id AND ap.relation = 'self'
+                WHERE p.status = ? AND p.turn_started_at + p.player_clock_ms * INTERVAL '1 millisecond' <= ?
+                """,
+                { rs, _ ->
+                    Trainer(rs.getObject("account_id", UUID::class.java), rs.getObject("user_id", UUID::class.java)) to
+                        rs.getObject("id", UUID::class.java)
+                },
+                GAME_PLAYING,
+                Timestamp.from(clock.instant()),
+            )
+        return due.count { (trainer, id) ->
+            tx.execute {
+                // A request holding the game finishes it itself; the sweep skips it.
+                val row = rowOrNull(trainer, id, "FOR UPDATE OF p SKIP LOCKED")
+                if (row != null && row.flagged()) {
+                    finish(trainer, row, row.moves, 0, row.engineClockMs, Outcome("loss", "time"), at = row.flagAt())
+                    true
+                } else {
+                    false
+                }
+            } == true
+        }
     }
 }

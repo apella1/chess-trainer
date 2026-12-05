@@ -26,7 +26,8 @@ import org.testcontainers.containers.PostgreSQLContainer
  * Auto-configures MockMvc for HTTP testing.
  * Subclasses mock external services (e.g. ChesscomClient) as needed.
  */
-@SpringBootTest
+// The practice flag sweep runs on the real clock; tests call it themselves (ADR 0040 §2).
+@SpringBootTest(properties = ["chess-trainer.practice.flag-sweep=false"])
 @AutoConfigureMockMvc
 abstract class IntegrationTestBase {
     @Autowired

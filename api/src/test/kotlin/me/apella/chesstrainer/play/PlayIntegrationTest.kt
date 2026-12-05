@@ -242,6 +242,46 @@ class PlayIntegrationTest : IntegrationTestBase() {
     }
 
     @Test
+    fun `the sweep ends a game when the flag falls, dated at the flag, and a late resignation is a time loss`() {
+        val (_, name) = player()
+        val flagged = start(name, mapOf("timeControl" to "600+0"))
+        val (_, other) = player()
+        val running = start(other, mapOf("timeControl" to "1800+0"))
+        fun flagTime(id: String) =
+            jdbc.queryForObject(
+                "SELECT turn_started_at + player_clock_ms * INTERVAL '1 millisecond' FROM practice_games WHERE id = ?::uuid",
+                java.sql.Timestamp::class.java,
+                id,
+            )!!.toInstant()
+        val flagAt = flagTime(flagged)
+        // 15 minutes later, nobody has looked at the 10-minute game (ADR 0040 §2); the 30-minute one has time left.
+        play.clock = Clock.offset(Clock.systemUTC(), Duration.ofMinutes(15))
+        play.sweepFlags()
+        val stored =
+            jdbc.queryForMap(
+                "SELECT p.status, p.end_reason, p.finished_at, g.played_at FROM practice_games p JOIN games g ON g.id = p.game_id WHERE p.id = ?::uuid",
+                flagged,
+            )
+        assertEquals("finished", stored["status"])
+        assertEquals("time", stored["end_reason"])
+        assertEquals(flagAt, (stored["finished_at"] as java.sql.Timestamp).toInstant())
+        assertEquals(flagAt, (stored["played_at"] as java.sql.Timestamp).toInstant())
+        // A game with time left is untouched; a finished game is not ended twice.
+        assertEquals("playing", jdbc.queryForObject("SELECT status FROM practice_games WHERE id = ?::uuid", String::class.java, running))
+        play.sweepFlags()
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM games WHERE external_id = ?", Int::class.java, flagged))
+
+        // Resigning after the flag fell: the game was already lost on time.
+        val runningFlag = flagTime(running)
+        play.clock = Clock.offset(Clock.systemUTC(), Duration.ofHours(2))
+        send(other, "/api/practice/games/$running/resign").andExpect(jsonPath("$.endReason").value("time"))
+        assertEquals(
+            runningFlag,
+            jdbc.queryForObject("SELECT finished_at FROM practice_games WHERE id = ?::uuid", java.sql.Timestamp::class.java, running)!!.toInstant(),
+        )
+    }
+
+    @Test
     fun `the flag falls on a read after the time is up, resigning loses, and a new game abandons the old`() {
         val (_, name) = player()
         val id = start(name, mapOf("timeControl" to "600+0"))
