@@ -179,6 +179,19 @@ repositories. One commit may change the API, the worker, and the web app togethe
     - **The phase file** has a **User guide** section listing the topics added or changed, and
       the report (§6) says what changed in the guide.
 
+17. **Accessibility is part of done (WCAG 2.2 AA, ADR 0042).** Every UI change keeps the app
+    usable with a keyboard, a screen reader, 200% zoom and reduced motion.
+    - **Tests.** Every page test calls `expectAccessible(container)` (axe-core). New
+      components with interaction get their own call. A new route gets a title in
+      `lib/pageTitles.ts`.
+    - **Colours** come from the theme tokens, which the contrast test checks. A new token pair
+      used for text needs 4.5:1 and is added to the test.
+    - **Boards.** A new board you can move on uses `MoveBoard` or `PuzzleBoard`, so it gets
+      **Type your move** and **Position in words**. Do not add a raw `<Chessboard>` with
+      `onPieceDrop` and nothing else.
+    - **Follow the checklist** in §3.3 and report anything you could not verify (for example,
+      testing with a real screen reader).
+
 ---
 
 ## 3. Per-service conventions
@@ -217,6 +230,17 @@ repositories. One commit may change the API, the worker, and the web app togethe
   controls so keyboard and ARIA support come built in.
 - Brand strings live in `src/lib/brand.ts`.
 - Every page handles loading, error, and empty states (rule 12).
+- **Accessibility checklist (rule 17):**
+  - every control has a visible label or an `aria-label`, and icon-only buttons have both a
+    name and a `title`;
+  - focus is visible, and the order follows the page;
+  - dialogs trap focus and close on Escape (`useModal`);
+  - status changes use `role="status"` or `aria-live="polite"`, and errors use `role="alert"`;
+  - nothing depends on colour alone (add text or an icon);
+  - targets are at least 24×24 px;
+  - drag always has a click alternative;
+  - animations use Tailwind's `motion-safe:` or respect the global reduced-motion rule;
+  - charts and boards have a text alternative.
 - Lint: eslint, plus `tsc -b` type check.
 
 ---
