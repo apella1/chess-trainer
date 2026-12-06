@@ -27,3 +27,17 @@ def position_in_words(board: chess.Board) -> dict[str, str]:
         "black": side_pieces(board, chess.BLACK),
         "to_move": _COLOR[board.turn],
     }
+
+
+def line_by_side(fen: str, sans: list[str]) -> str:
+    """"black Nxd5, white Bxd8, black Bb4+": who plays each move of a line (SAN) from `fen`."""
+    board = chess.Board(fen)
+    parts = []
+    for san in sans:
+        try:
+            move = board.parse_san(san)
+        except ValueError:
+            break
+        parts.append(f"{_COLOR[board.turn]} {san}")
+        board.push(move)
+    return ", ".join(parts)

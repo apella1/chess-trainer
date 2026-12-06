@@ -130,6 +130,10 @@ there; change them and this list together. Tests: `worker/tests/test_llm_validat
      - after the move played;
      - after the best move.
    - **Why.** This catches the colour and square mix-ups small models make.
+   - **Side claims.** "<colour> plays/answers/takes/should have played <move>" is flagged when
+     only the other side plays that move: the key moment's move played and best move, or, for
+     the coach, the move played and the engine lines. A move not in the facts is left to the
+     move rule.
 
 On failure, try again, up to `MAX_REVIEW_ATTEMPTS` (3) model calls in total. Network errors and
 invalid output count toward the same limit, with no hidden inner retry. After the third failure,
@@ -164,8 +168,9 @@ same provider (`llm._chat`, with `LLM_COACH_MODEL`) with its own prompt and sche
   (SAN, from the current run's `pv_json`), and the mistake type. For a puzzle, the solution,
   themes, and the source move. For both, computed in the job: the opponent's threat (Stockfish at
   depth 12 with the move passed), hanging pieces, and material balance. Since `f3`, the positions
-  in words and their FENs: before and after the move, or the puzzle's position. The facts are
-  stored on the answer.
+  in words and their FENs: before and after the move, or the puzzle's position. Since `f4`, each
+  line also as `*_by_side` text ("black Nxd5, white Bxd8"), so the model knows who plays each
+  move. The facts are stored on the answer.
 - **Messages**: the system prompt with the facts as JSON, the last 6 messages of the conversation,
   then the question.
 - **Validation** (`llm.validate_coach_answer`): every move written in notation (piece moves and
@@ -173,10 +178,10 @@ same provider (`llm._chat`, with `LLM_COACH_MODEL`) with its own prompt and sche
   the facts' moves; bare squares are allowed. Evaluation numbers follow the review rule (no
   signed scores or centipawns; percentages within 0.5 of a fact). Piece claims follow review rule 6,
   against the positions before and after the move and along the engine lines (or the puzzle
-  position and its solution). At most 1,200 characters.
+  position and its solution), and so do side claims. At most 1,200 characters.
 - **Attempts**: up to `MAX_COACH_ATTEMPTS` (3). After three invalid outputs the last is stored
   `flagged` and shown with a notice; with no output at all nothing is stored and the job retries.
-- **Versioning**: `llm.COACH_PROMPT_VERSION` (`c2` since ADR 0043) is stored on every answer;
+- **Versioning**: `llm.COACH_PROMPT_VERSION` (`c3` since ADR 0043) is stored on every answer;
   bump it when the coach prompt or schema changes.
 
 ## Ollama Connectivity (the default provider)

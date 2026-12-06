@@ -90,4 +90,49 @@ def test_facts_builder_adds_the_position_before_each_mistake(monkeypatch):
 
 
 def test_the_prompt_versions_were_bumped():
-    assert (llm.REVIEW_PROMPT_VERSION, llm.COACH_PROMPT_VERSION, coach.COACH_FACTS_VERSION) == ("v4", "c2", "f3")
+    assert (llm.REVIEW_PROMPT_VERSION, llm.COACH_PROMPT_VERSION, coach.COACH_FACTS_VERSION) == ("v4", "c3", "f4")
+
+
+def test_lines_say_who_plays_each_move():
+    from worker.boardtext import line_by_side
+    assert line_by_side(chess.STARTING_FEN, ["e4", "e5", "Nf3"]) == "white e4, black e5, white Nf3"
+    assert FACTS["best_line_by_side"].startswith("white ")
+    assert FACTS["reply_line_by_side"].startswith("black ")
+
+
+# The eval's elephant trap (make llm-eval): after 6.Nxd5? Nxd5! 7.Bxd8 Bb4+, qwen3:8b wrote
+# "Black can play Bxd8", a move only White plays.
+ELEPHANT = {"fen_before": "r1bqkb1r/pppn1ppp/5n2/3p2B1/3P4/2N5/PP2PPPP/R2QKBNR w KQkq - 0 6",
+            "move_played": "Nxd5", "best_line": ["e3"],
+            "fen_after": "r1bqkb1r/pppn1ppp/5n2/3N2B1/3P4/8/PP2PPPP/R2QKBNR b KQkq - 0 6",
+            "reply_line": ["Nxd5", "Bxd8", "Bb4+", "Qd2", "Bxd2+"]}
+
+
+@pytest.mark.parametrize("answer", [
+    "After Nxd5, Black can play Bxd8.",
+    "White answers with Bb4+.",
+    "white takes Bxd2+ and wins.",
+])
+def test_a_move_given_to_the_wrong_side_is_flagged(answer):
+    errors = llm.side_claim_errors(answer, llm.coach_lines(ELEPHANT))
+    assert len(errors) == 1, errors
+
+
+@pytest.mark.parametrize("answer", [
+    "Black answers Nxd5, and if White plays Bxd8, Black plays Bb4+.",
+    "White should play e3.",
+    "White played Nxd5.",
+    "Black can play Nxd5.",  # both sides capture on d5 in these lines
+    "White plays Qe2.",      # a move not in the facts: the move rule's job, not this one
+])
+def test_moves_given_to_the_right_side_pass(answer):
+    assert llm.side_claim_errors(answer, llm.coach_lines(ELEPHANT)) == []
+
+
+def test_review_side_claims_are_checked():
+    fen = "r1bqkbnr/pppp1ppp/2n5/4p3/4P3/5N2/PPPP1PPP/RNBQKB1R w KQkq - 2 3"
+    f = {"top_mistakes": [{"ply": 5, "san": "h3", "best_san": "Bb5", "fen_before": fen, "win_pct_loss": 12.4}]}
+    review = {"summary": "Black should have played Bb5.", "result_explanation": "", "key_moments": [
+        {"ply": 5, "san": "h3", "what_happened": "", "better_move": "Bb5", "lesson": ""}],
+        "strengths": [], "habit_to_fix": "", "practice_suggestion": ""}
+    assert any("wrong side" in e for e in llm.validate_review(review, f))

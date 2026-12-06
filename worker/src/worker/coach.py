@@ -13,7 +13,7 @@ from typing import Any
 import chess
 
 from worker import db, providers, winprob
-from worker.boardtext import position_in_words
+from worker.boardtext import line_by_side, position_in_words
 from worker.engine import EngineWrapper
 from worker.llm import COACH_PROMPT_VERSION, generate_coach_answer
 
@@ -22,7 +22,8 @@ log = logging.getLogger(__name__)
 # Version of the facts built below; stored in every answer's facts_json. Bump it when they change.
 # "f2": players_move is null on a master game (no player of this account; ADR 0024).
 # "f3": the positions in words and their FENs (ADR 0043 §4).
-COACH_FACTS_VERSION = "f3"
+# "f4": each line says who plays each move (best_line_by_side, reply_line_by_side, solution_by_side).
+COACH_FACTS_VERSION = "f4"
 # Depth of the threat search (the position with the move passed to the other side): about a second.
 COACH_THREAT_DEPTH = 12
 # How many earlier messages of the conversation the model sees.
@@ -152,8 +153,11 @@ def game_move_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any
         "best_move": best_move,
         "best_move_was_played": bool(move.get("best_uci")) and move.get("uci") == move.get("best_uci"),
         "best_line": best_line,
+        # Who plays each move (ADR 0043 §4): a bare SAN list let the model give a move to the wrong side.
+        "best_line_by_side": line_by_side(move["fen_before"], best_line),
         "best_reply_to_move_played": reply_line[0] if reply_line else None,
         "reply_line": reply_line,
+        "reply_line_by_side": line_by_side(move["fen_after"], reply_line),
         "mistake_type": move.get("mistake_type"),
         "mistake_tags": list(move.get("mistake_tags") or []),
         "mover_in_check_before_move": before.is_check(),
@@ -192,6 +196,7 @@ def puzzle_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any]:
         "position": position_in_words(board),
         "fen": ctx["fen"],
         "solution": solution,
+        "solution_by_side": line_by_side(ctx["fen"], solution),
         "themes": [t for t in (ctx.get("themes") or []) if t != "other"],
         "source": source,
         "threat_by_opponent": opponent_threat(board, engine),

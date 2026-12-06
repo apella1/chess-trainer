@@ -183,6 +183,15 @@ def boards_along(fen: str | None, moves: list[Any] | None = None) -> list[chess.
     return boards
 
 
+def review_lines(facts: dict[str, Any]) -> list[tuple[str | None, list[Any] | None]]:
+    """Each key moment's move played and best move, from the position before."""
+    lines: list[tuple[str | None, list[Any] | None]] = []
+    for m in facts.get("top_mistakes", []):
+        lines += [(m.get("fen_before"), [m["san"]] if m.get("san") else []),
+                  (m.get("fen_before"), [m["best_san"]] if m.get("best_san") else [])]
+    return lines
+
+
 def review_positions(facts: dict[str, Any]) -> list[chess.Board]:
     """Each key moment's position before, after the move played, and after the best move."""
     boards: list[chess.Board] = []
@@ -200,6 +209,49 @@ def coach_positions(facts: dict[str, Any]) -> list[chess.Board]:
         + boards_along(facts.get("fen_after"), facts.get("reply_line"))
         + boards_along(facts.get("fen"), facts.get("solution"))
     )
+
+
+# Side claims (ADR 0043 §4): "Black can play Bxd8", "white answers with Nxe2".
+_SIDE_MOVE_TEXT = r"O-O(?:-O)?|[KQRBN][a-h]?[1-8]?x?[a-h][1-8](?:=[QRBN])?|[a-h]x[a-h][1-8](?:=[QRBN])?|[a-h][1-8](?:=[QRBN])?"
+_SIDE_MOVE = re.compile(
+    r"\b(white|black)\s+(?:can|could|would|will|then|should|must|may)?\s*(?:have\s+)?"
+    r"(?:plays?|played|answers?|answered|repl(?:y|ies|ied)|respond(?:s|ed)?|takes?|took|captures?|captured)"
+    r"\s+(?:with\s+)?(" + _SIDE_MOVE_TEXT + r")[+#]?(?![\w-])",
+    re.IGNORECASE,
+)
+
+
+def side_moves(lines: list[tuple[str | None, list[Any] | None]]) -> dict[bool, set[str]]:
+    """{chess.WHITE: moves, chess.BLACK: moves}: who plays each move of each (fen, SAN line)."""
+    sides: dict[bool, set[str]] = {chess.WHITE: set(), chess.BLACK: set()}
+    for fen, moves in lines:
+        boards = boards_along(fen, moves)
+        for board, san in zip(boards[:-1], moves or [], strict=False):
+            sides[board.turn].add(_normalize_san(str(san)))
+    return sides
+
+
+def coach_lines(facts: dict[str, Any]) -> list[tuple[str | None, list[Any] | None]]:
+    """The coach facts' lines with the position each starts from."""
+    played = [facts["move_played"]] if facts.get("move_played") else []
+    return [
+        (facts.get("fen_before"), facts.get("best_line")),
+        (facts.get("fen_before"), played),
+        (facts.get("fen_after"), facts.get("reply_line")),
+        (facts.get("fen"), facts.get("solution")),
+    ]
+
+
+def side_claim_errors(text: str, lines: list[tuple[str | None, list[Any] | None]]) -> list[str]:
+    """Claims that one side plays a move that only the other side plays in the facts."""
+    sides = side_moves(lines)
+    wrong = []
+    for m in _SIDE_MOVE.finditer(text):
+        color = m.group(1).lower() == "white"
+        move = _normalize_san(m.group(2))
+        if move in sides[not color] and move not in sides[color]:
+            wrong.append(f"'{m.group(0)}' ({'black' if color else 'white'} plays {m.group(2)})")
+    return wrong
 
 
 def piece_claim_errors(text: str, boards: list[chess.Board]) -> list[str]:
@@ -256,7 +308,7 @@ def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     if len(review.get("summary") or "") > MAX_SUMMARY_CHARS:
         errors.append(f"summary exceeds {MAX_SUMMARY_CHARS} chars")
 
-    boards = review_positions(facts)
+    boards, lines = review_positions(facts), review_lines(facts)
     for label, text in _review_texts(review):
         invented = _invented_evaluations(text, allowed_pcts)
         if invented:
@@ -264,6 +316,9 @@ def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
         claims = piece_claim_errors(text, boards)
         if claims:
             errors.append(f"{label} places pieces where the board does not: {', '.join(claims)}")
+        sides = side_claim_errors(text, lines)
+        if sides:
+            errors.append(f"{label} gives a move to the wrong side: {', '.join(sides)}")
 
     return errors
 
@@ -312,7 +367,8 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
 # Version of COACH_SYSTEM_PROMPT, build_coach_messages, and COACH_SCHEMA; stored on every answer.
 # c2: the positions in words, and piece claims checked against the board (ADR 0043 §4).
-COACH_PROMPT_VERSION = "c2"
+# c3: say which side plays a move as the *_by_side lines give it, and that claim is checked.
+COACH_PROMPT_VERSION = "c3"
 MAX_COACH_ATTEMPTS = 3
 MAX_COACH_ANSWER_CHARS = 1200
 
@@ -330,6 +386,8 @@ Rules:
   stands on in those positions or along the lines ("the black knight on e5"), with its colour as
   listed. Never write a piece and square together as notation ("Nf3") unless it is a move from
   the facts.
+- The *_by_side lines say which side plays each move. When you say who plays a move ("White
+  answers Bxd8"), give it to that side.
 - Never invent evaluations. Winning chances may only be quoted as the percentages in the facts.
   Never use centipawns or +/- scores.
 - Explain the idea in plain English: what the move does, what it allows, what it misses, and what
@@ -398,6 +456,9 @@ def validate_coach_answer(answer: Any, facts: dict[str, Any]) -> list[str]:
     claims = piece_claim_errors(answer, coach_positions(facts))
     if claims:
         errors.append(f"answer places pieces where the board does not: {', '.join(claims)}")
+    sides = side_claim_errors(answer, coach_lines(facts))
+    if sides:
+        errors.append(f"answer gives a move to the wrong side: {', '.join(sides)}")
     return errors
 
 
