@@ -36,6 +36,7 @@ few seconds; if Ollama is reachable, that is shown too.
 | `make test`   | Run all tests (API, worker, worker DB, web, prod web server, scripts) in containers; needs only Docker |
 | `make lint`   | Run all linters (ktlint, ruff, eslint + tsc) in containers          |
 | `make backup` | Dump the database to `backups/`                                     |
+| `make llm-eval` | Ask the configured AI model fixed questions and report how many answers pass the fact check ([ADR 0043](docs/adr/0043_pluggable_ai_models.md)); needs the model running |
 
 The `backup` service also dumps the database daily into `backups/scheduled/`, keeping the newest 7
 (`BACKUP_INTERVAL_HOURS`, `BACKUP_KEEP`); it never deletes the manual dumps in `backups/`.

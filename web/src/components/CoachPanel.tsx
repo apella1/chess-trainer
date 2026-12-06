@@ -61,7 +61,7 @@ function Bubble({ message, onAskAgain }: { message: CoachMessage; onAskAgain: (q
       </p>
       {flagged && (
         <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">
-          This answer did not pass the fact check: a move or number in it may not match the engine.
+          This answer did not pass the fact check: a move, a number or where it puts a piece may not match the board and the engine.
         </p>
       )}
     </li>

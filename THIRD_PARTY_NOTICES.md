@@ -103,6 +103,7 @@ These are not bundled in this repository's images; Docker or your system provide
 | PostgreSQL 16 (`postgres:16` image) | PostgreSQL License | https://www.postgresql.org/ |
 | Ollama (on the host) | MIT | https://github.com/ollama/ollama |
 | LLM weights you pull into Ollama (default `qwen3:8b`) | the model's own license (Qwen3: Apache-2.0) | https://ollama.com/library |
+| Optional: another OpenAI-compatible model server or hosted AI service (ADR 0043, off by default) | that server's or service's own license and terms; a hosted service receives game facts and coach questions | your choice, set in `.env` |
 | Optional Maia weights and lc0 (ADR 0012, off by default) | GPL-3.0 | https://github.com/CSSLab/maia-chess, https://github.com/LeelaChessZero/lc0 |
 
 ## Declared dependencies

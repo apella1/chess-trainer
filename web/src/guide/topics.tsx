@@ -263,6 +263,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           <li>Review before you read: use <To to="/guide/self-review">Review it yourself</To> first, then compare with the engine.</li>
           <li>Look at the move before the blunder, not only the blunder: what you missed there is usually the lesson.</li>
           <li>AI reviews can be wrong about details. The engine's numbers are the facts; the review is the explanation.</li>
+          <li>The AI is told where every piece stands, and each review and coach answer is checked against the board and the engine: moves, numbers, and which piece is on which square. One that fails the check is marked <UI>flagged</UI>; read it with care.</li>
         </Tips>
       </>
     ),
@@ -592,7 +593,8 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         <List>
           <li><UI>No new games:</UI> sync from <To to="/players">Players</To>. Games appear once chess.com has published them.</li>
           <li><UI>Analysis takes long:</UI> every move is analyzed by the engine; a large first sync takes a while. The activity pill shows progress.</li>
-          <li><UI>No AI review:</UI> AI reviews need the AI model to be running. Without it, everything else still works.</li>
+          <li><UI>No AI review:</UI> AI reviews and coach answers need the AI model to be running. Without it, everything else still works.</li>
+          <li><UI>The AI model row</UI> names the model and says whether it runs <UI>On this computer</UI> or is hosted elsewhere. A hosted model only gets your games' facts and questions if it has been allowed; until then the row says <UI>blocked</UI> and nothing is sent.</li>
           <li><UI>Practice moves or play-outs fail:</UI> the page says the engine is not running. It needs to be started with the rest of the app.</li>
           <li><UI>Something failed:</UI> press retry on Status. If it fails again, the error shown there says why.</li>
         </List>

@@ -62,6 +62,7 @@ Open http://localhost:5176. The Status page should show all services green withi
 | `make test-local`   | All tests with host toolchains (needs JDK 25, uv, pnpm)               |
 | `make lint-local`   | All linters with host toolchains                                      |
 | `make backup`       | `pg_dump` the running database to `backups/`                          |
+| `make llm-eval`     | `python -m worker.llm_eval` in a one-off worker container: fixed questions on `fixtures/llm_eval/cases.json` to the configured AI model, with the fact-check results (ADR 0043). `ARGS="--out /tmp/eval.json"` keeps every answer. Needs the model; not part of `make test` |
 | `make clean`        | **Destroys all data.** Refuses unless `CONFIRM=delete-all-data`; backs up first |
 
 Migrations need no target: Flyway applies pending migrations when the API starts.

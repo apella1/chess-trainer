@@ -2,7 +2,8 @@
 
 ## Purpose
 
-After a game is analyzed, the worker generates a written review using a local LLM via Ollama.
+After a game is analyzed, the worker generates a written review with an AI model: by default a
+local one through Ollama, or any OpenAI-compatible server (ADR 0043, "Models and providers").
 The review turns dry engine numbers into plain-English coaching feedback tailored to a ~1100
 rated player.
 
@@ -18,13 +19,31 @@ rated player.
   rather than crashing the pipeline. If the model is unreachable, the job is retried (F26).
   Analysis and puzzles are not blocked by review generation.
 
-## Model
+## Models and providers (ADR 0043)
 
-Default: `qwen3:8b`  
-Fallback: `llama3.1:8b`  
-Configurable via `OLLAMA_MODEL` environment variable. No code change needed to switch models.
+Default: Ollama with `qwen3:8b` (fallback `llama3.1:8b`). Any model can be used without a code
+change: set the `LLM_*` variables in `.env` (`docs/worker.md` lists them) and run
+`docker compose up -d worker`.
 
-For qwen3, thinking mode is disabled (set `thinking: false` in the request). Verify the
+- **`LLM_PROVIDER=ollama`** (default): `{LLM_BASE_URL or OLLAMA_URL}/api/chat`, as below.
+- **`LLM_PROVIDER=openai`**: any OpenAI-compatible server at `{LLM_BASE_URL}/chat/completions`.
+  - The schema goes as `response_format: {type: "json_schema", json_schema: {name, schema,
+    strict: false}}`.
+  - A 400 reply repeats the call once without it, and the reply is parsed even inside a code
+    fence (`providers.py`).
+  - On this machine: LM Studio (`http://host.docker.internal:1234/v1`), llama.cpp's
+    `llama-server`, vLLM. Hosted: OpenAI, OpenRouter (most vendors' models), and others.
+- **`LLM_COACH_MODEL`** gives the coach its own model (empty: the review model).
+- **Remote servers.** A server that is not this machine, a private address or a Compose service
+  gets nothing unless `LLM_ALLOW_REMOTE=true`. The Status page shows **blocked** until then and
+  names the host once allowed. A remote server is health-checked every 5 minutes.
+- **The stored model.** The `model` stored on reviews and answers is the model name used.
+- **Comparing models.** `make llm-eval` asks the configured models fixed questions about
+  `fixtures/llm_eval/cases.json` and reports how many answers pass validation, on the first try
+  and in the end, and how long they take. Run it before and after a switch; `ARGS="--out
+  /tmp/x.json"` keeps every answer. It needs the model running and is not part of `make test`.
+
+For qwen3 on Ollama, thinking mode is disabled (`think: false` in the request). Verify the
 current Ollama request field name against official docs if this changes.
 
 ## The LLM Never Computes Chess Facts
@@ -34,7 +53,8 @@ The LLM receives only:
 - Game result, player colors, ratings, opening name, time control
 - Per-phase mistake counts
 - The user's top mistakes (up to 5, all of them sent to the model), each with: ply, SAN played,
-  best SAN (computed from the engine's best UCI move with python-chess), FEN before, mistake
+  best SAN (computed from the engine's best UCI move with python-chess), FEN before, the
+  position before in words (each side's pieces by square, `boardtext.py`, ADR 0043 §4), mistake
   type, win-percentage loss, and clock remaining
 
 The LLM writes prose. It does not compute evaluations, find best moves, or invent chess
@@ -101,8 +121,17 @@ there; change them and this list together. Tests: `worker/tests/test_llm_validat
    Plain numbers such as ratings and move numbers are allowed.
 5. `key_moments` must have between 1 and 5 entries (`MAX_KEY_MOMENTS`). Exception: a game with
    no user mistakes has nothing to discuss, so 0 key moments is valid there.
+6. Piece claims (ADR 0043 §4).
+   - **What is checked.** Every "<colour> <piece> on/at/from <square>" in the prose ("the black
+     knight on e5", "White's bishop at c4", "your rook on a1").
+   - **The rule.** That piece must stand on that square, in that colour if one is named, in one
+     of these positions:
+     - a key moment's position before the move;
+     - after the move played;
+     - after the best move.
+   - **Why.** This catches the colour and square mix-ups small models make.
 
-On failure, try again, up to `MAX_REVIEW_ATTEMPTS` (3) Ollama calls in total. Network errors and
+On failure, try again, up to `MAX_REVIEW_ATTEMPTS` (3) model calls in total. Network errors and
 invalid output count toward the same limit, with no hidden inner retry. After the third failure,
 store the last output received with `validation_status = flagged`. The pipeline is never blocked.
 
@@ -127,27 +156,30 @@ constant whenever the prompt, the schema, or the facts sent change. This means:
 ## Coach Answers (ADR 0022)
 
 The AI coach answers a player's question about one move in a game or one puzzle. It uses the
-same Ollama call (`llm._chat`: JSON `format` schema, temperature 0.3, `think` off for qwen3) with
-its own prompt and schema, `{"answer": "..."}`.
+same provider (`llm._chat`, with `LLM_COACH_MODEL`) with its own prompt and schema,
+`{"answer": "..."}`.
 
 - **Facts** (`coach.py`, `COACH_FACTS_VERSION`): for a move, the move played, its classification
   and win percentages, the engine's best move and line and the best reply to the move played
   (SAN, from the current run's `pv_json`), and the mistake type. For a puzzle, the solution,
   themes, and the source move. For both, computed in the job: the opponent's threat (Stockfish at
-  depth 12 with the move passed), hanging pieces, and material balance. The facts are stored on
-  the answer.
+  depth 12 with the move passed), hanging pieces, and material balance. Since `f3`, the positions
+  in words and their FENs: before and after the move, or the puzzle's position. The facts are
+  stored on the answer.
 - **Messages**: the system prompt with the facts as JSON, the last 6 messages of the conversation,
   then the question.
 - **Validation** (`llm.validate_coach_answer`): every move written in notation (piece moves and
   captures, pawn captures, castling, promotions, numbered moves such as `12.e4`) must be one of
   the facts' moves; bare squares are allowed. Evaluation numbers follow the review rule (no
-  signed scores or centipawns; percentages within 0.5 of a fact). At most 1,200 characters.
+  signed scores or centipawns; percentages within 0.5 of a fact). Piece claims follow review rule 6,
+  against the positions before and after the move and along the engine lines (or the puzzle
+  position and its solution). At most 1,200 characters.
 - **Attempts**: up to `MAX_COACH_ATTEMPTS` (3). After three invalid outputs the last is stored
   `flagged` and shown with a notice; with no output at all nothing is stored and the job retries.
-- **Versioning**: `llm.COACH_PROMPT_VERSION` (`c1`) is stored on every answer; bump it when the
-  coach prompt or schema changes.
+- **Versioning**: `llm.COACH_PROMPT_VERSION` (`c2` since ADR 0043) is stored on every answer;
+  bump it when the coach prompt or schema changes.
 
-## Ollama Connectivity
+## Ollama Connectivity (the default provider)
 
 Ollama runs on the host machine, not in Docker. Containers reach it at:
 `http://host.docker.internal:11434`
@@ -155,5 +187,6 @@ Ollama runs on the host machine, not in Docker. Containers reach it at:
 This is because Docker on macOS cannot use the Apple GPU. Running Ollama natively gives it
 full access to Apple Silicon's GPU/Neural Engine.
 
-The worker checks Ollama reachability on startup and reports it in the heartbeat `details`
-field, which appears on the Status page.
+The worker checks the AI model server on every heartbeat (a remote one every 5 minutes) and
+reports provider, models, host, and readiness in the heartbeat `details` (`llm*` fields). The API
+turns them into `ai` in `/api/status`, the Status page's **AI model** row.
