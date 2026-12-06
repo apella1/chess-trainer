@@ -5,8 +5,7 @@ Review pipeline: builds facts, calls LLM, validates, stores.
 import logging
 from typing import Any
 
-from worker import db
-from worker.config import settings
+from worker import db, providers
 from worker.facts import build_facts
 from worker.llm import REVIEW_PROMPT_VERSION, generate_review
 
@@ -15,7 +14,7 @@ log = logging.getLogger(__name__)
 
 def review_game(job: dict[str, Any]) -> None:
     """
-    Generate a game review using the local LLM.
+    Generate a game review with the configured model (ADR 0043).
 
     Called by the main loop when a review_game job is claimed.
     The job payload contains:
@@ -31,14 +30,15 @@ def review_game(job: dict[str, Any]) -> None:
 
     # Skip if review already exists for this model/prompt version (unless regenerate is requested)
     payload = job.get("payload") or {}
+    model = providers.resolve().model
     force_regenerate = payload.get("regenerate") is True
-    if not force_regenerate and db.review_exists(game_id, settings.ollama_model, REVIEW_PROMPT_VERSION):
+    if not force_regenerate and db.review_exists(game_id, model, REVIEW_PROMPT_VERSION):
         log.info("Review already exists for game %s, skipping", game_id)
         return
 
     log.info(
         "Generating review for game %s with model=%s prompt_version=%s",
-        game_id, settings.ollama_model, REVIEW_PROMPT_VERSION,
+        game_id, model, REVIEW_PROMPT_VERSION,
     )
 
     # Build the facts package from engine analysis
@@ -59,7 +59,7 @@ def review_game(job: dict[str, Any]) -> None:
     db.insert_review(
         game_id=game_id,
         run_id=run_id,
-        model=settings.ollama_model,
+        model=model,
         prompt_version=REVIEW_PROMPT_VERSION,
         facts_json=facts,
         review_json=review_json,

@@ -1,13 +1,14 @@
 """
-Ollama LLM client for game reviews and coach answers (ADR 0022).
+AI model client for game reviews and coach answers (ADR 0022, ADR 0043).
 
 Design principles:
 - Low temperature (0.3) for consistent, factual output
-- Structured JSON output enforced via Ollama's format field
+- Structured JSON output: the schema goes to the provider (providers.py: Ollama's format field,
+  or response_format on an OpenAI-compatible server)
 - Validation (llm_reviews.md "Validation Rules"): each key moment's ply, SAN, and better move
   must match the facts for that ply, there are 1-5 key moments, text fits the length limits, and
   no evaluation numbers appear that are not in the facts
-- At most MAX_REVIEW_ATTEMPTS Ollama calls per review (network errors and invalid output count
+- At most MAX_REVIEW_ATTEMPTS model calls per review (network errors and invalid output count
   alike), then the last output is stored as 'flagged'
 - The LLM never computes chess facts — it only phrases them
 """
@@ -17,9 +18,7 @@ import logging
 import re
 from typing import Any
 
-import httpx
-
-from worker.config import settings
+from worker import providers
 
 log = logging.getLogger(__name__)
 
@@ -29,7 +28,7 @@ log = logging.getLogger(__name__)
 # v2 prompt, F8); v3 = best move as SAN, every top mistake sent (F7).
 REVIEW_PROMPT_VERSION = "v3"
 
-MAX_REVIEW_ATTEMPTS = 3  # total Ollama calls per review (llm_reviews.md)
+MAX_REVIEW_ATTEMPTS = 3  # total model calls per review (llm_reviews.md)
 MAX_KEY_MOMENTS = 5
 MAX_SUMMARY_CHARS = 600
 MAX_KEY_MOMENT_TEXT_CHARS = 400  # what_happened and lesson, each
@@ -107,38 +106,21 @@ Key moments (worst mistakes):
     return prompt
 
 
-def call_ollama(prompt: str) -> dict[str, Any]:
-    """Call Ollama once and return parsed JSON. Retrying is generate_review's job (F7)."""
-    return _chat(
+def call_model(prompt: str) -> dict[str, Any]:
+    """Call the review model once and return parsed JSON. Retrying is generate_review's job (F7)."""
+    config = providers.resolve()
+    return providers.chat(
+        config,
+        config.model,
         [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": prompt}],
         REVIEW_SCHEMA,
     )
 
 
 def _chat(messages: list[dict[str, str]], schema: dict[str, Any]) -> dict[str, Any]:
-    """One non-streaming Ollama chat call with a JSON schema; returns the parsed JSON."""
-    payload: dict[str, Any] = {
-        "model": settings.ollama_model,
-        "messages": messages,
-        "stream": False,
-        "format": schema,
-        "options": {"temperature": 0.3},
-        "keep_alive": "10m",
-    }
-
-    # Disable thinking for qwen3 models
-    if "qwen3" in settings.ollama_model.lower():
-        payload["think"] = False
-
-    response = httpx.post(
-        f"{settings.ollama_url}/api/chat",
-        json=payload,
-        timeout=120.0,
-    )
-    response.raise_for_status()
-    data = response.json()
-    content = data["message"]["content"]
-    return json.loads(content)
+    """One coach call (the coach model, ADR 0043 §2) with a JSON schema; returns the parsed JSON."""
+    config = providers.resolve()
+    return providers.chat(config, config.coach_model, messages, schema)
 
 
 def _normalize_san(san: Any) -> str:
@@ -210,7 +192,7 @@ def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
 
 
 class ReviewUnavailableError(RuntimeError):
-    """No Ollama output in any attempt (an outage, not a review). The job is retried (F26)."""
+    """No model output in any attempt (an outage, not a review). The job is retried (F26)."""
 
 
 def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
@@ -228,9 +210,9 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
     for attempt in range(1, MAX_REVIEW_ATTEMPTS + 1):
         try:
-            review = call_ollama(prompt)
+            review = call_model(prompt)
         except Exception as exc:
-            log.error("Ollama call failed (attempt %d/%d): %s", attempt, MAX_REVIEW_ATTEMPTS, exc)
+            log.error("Model call failed (attempt %d/%d): %s", attempt, MAX_REVIEW_ATTEMPTS, exc)
             last_errors = [str(exc)]
             continue
         errors = validate_review(review, facts)
@@ -241,7 +223,7 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
 
     if last_review is None:
         raise ReviewUnavailableError(
-            f"no Ollama output after {MAX_REVIEW_ATTEMPTS} attempts: {'; '.join(last_errors)}"
+            f"no model output after {MAX_REVIEW_ATTEMPTS} attempts: {'; '.join(last_errors)}"
         )
     log.error("Review stored as flagged after %d attempts: %s", MAX_REVIEW_ATTEMPTS, "; ".join(last_errors))
     return last_review, "flagged"
@@ -349,7 +331,7 @@ def build_coach_messages(
 
 
 class CoachUnavailableError(RuntimeError):
-    """No Ollama output in any attempt: nothing is stored and the job is retried (F26)."""
+    """No model output in any attempt: nothing is stored and the job is retried (F26)."""
 
 
 def generate_coach_answer(
@@ -367,7 +349,7 @@ def generate_coach_answer(
         try:
             answer = _chat(messages, COACH_SCHEMA).get("answer")
         except Exception as exc:
-            log.error("Ollama call failed (coach, attempt %d/%d): %s", attempt, MAX_COACH_ATTEMPTS, exc)
+            log.error("Model call failed (coach, attempt %d/%d): %s", attempt, MAX_COACH_ATTEMPTS, exc)
             last_errors = [str(exc)]
             continue
         errors = validate_coach_answer(answer, facts)
@@ -378,6 +360,6 @@ def generate_coach_answer(
         last_errors = errors
         log.warning("Coach answer failed validation (attempt %d/%d): %s", attempt, MAX_COACH_ATTEMPTS, "; ".join(errors))
     if last is None:
-        raise CoachUnavailableError(f"no usable Ollama output after {MAX_COACH_ATTEMPTS} attempts: {'; '.join(last_errors)}")
+        raise CoachUnavailableError(f"no usable model output after {MAX_COACH_ATTEMPTS} attempts: {'; '.join(last_errors)}")
     log.error("Coach answer stored as flagged: %s", "; ".join(last_errors))
     return last, "flagged"

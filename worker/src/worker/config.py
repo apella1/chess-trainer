@@ -21,9 +21,18 @@ class Settings(BaseSettings):
     # Depth of a new player's first-pass analysis of their most recent games (ADR 0021).
     first_pass_depth: int = 10
 
-    # Ollama
+    # Ollama: the default AI model server, and the fallback for the LLM_* settings below.
     ollama_url: str = "http://host.docker.internal:11434"
     ollama_model: str = "qwen3:8b"
+
+    # AI models (ADR 0043). Empty means: use the Ollama settings above.
+    llm_provider: str = "ollama"  # "ollama" or "openai" (any OpenAI-compatible server)
+    llm_base_url: str = ""  # e.g. http://host.docker.internal:1234/v1 for LM Studio
+    llm_model: str = ""  # the model for reviews
+    llm_coach_model: str = ""  # the model for coach answers; empty means llm_model
+    llm_api_key: str = ""  # sent as a Bearer token when set
+    # A server that is not on this machine gets nothing unless this is true (ADR 0043 §3).
+    llm_allow_remote: bool = False
 
     # Worker behaviour
     worker_poll_seconds: int = 5

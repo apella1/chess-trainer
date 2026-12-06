@@ -96,6 +96,12 @@ add it to `config.py`, `docker-compose.yml`, and `.env.example` with the **same 
 | FIRST_PASS_DEPTH      | `10`                                | Depth of first-pass jobs (`{"first_pass": true}`): a new player's most recent games, analyzed quickly before the full-depth job (ADR 0021) |
 | OLLAMA_URL            | `http://host.docker.internal:11434` | |
 | OLLAMA_MODEL          | `qwen3:8b`                          | |
+| LLM_PROVIDER          | `ollama`                            | `ollama`, or `openai` for any OpenAI-compatible server (ADR 0043) |
+| LLM_BASE_URL          | empty                               | The server, for example `http://host.docker.internal:1234/v1`; empty means `OLLAMA_URL` (Ollama only) |
+| LLM_MODEL             | empty                               | The review model; empty means `OLLAMA_MODEL` |
+| LLM_COACH_MODEL       | empty                               | The coach model; empty means `LLM_MODEL` |
+| LLM_API_KEY           | empty                               | Sent as `Authorization: Bearer …` when set. A secret: `.env` only |
+| LLM_ALLOW_REMOTE      | `false`                             | A server off this machine (not localhost, `host.docker.internal`, a private address or a Compose service) gets nothing unless `true` |
 | WORKER_POLL_SECONDS   | `5`                                 | Also the heartbeat interval |
 | WORKER_INSTANCE_ID    | hostname                            | |
 | JOB_RETENTION_DAYS    | `30`                                | Delete `done` jobs older than this, hourly (ADR 0016). `0` turns retention off. Never touches `pending`, `running`, or `failed` |

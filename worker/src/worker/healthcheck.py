@@ -2,7 +2,7 @@
 Container healthcheck for the worker (`python -m worker.healthcheck`, docker-compose.yml).
 
 The heartbeat thread writes this instance's `service_heartbeats` row every WORKER_POLL_SECONDS,
-plus up to 8 s of Ollama checks. The worker is healthy while that row is fresh: the process runs
+plus up to 8 s of AI model server checks. The worker is healthy while that row is fresh: the process runs
 and can reach the database. A long analysis or review does not block the heartbeat thread.
 """
 

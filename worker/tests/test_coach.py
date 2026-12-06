@@ -146,7 +146,7 @@ def test_the_model_sees_the_facts_the_conversation_and_the_question():
 
 def test_an_invalid_answer_is_retried_then_flagged(monkeypatch):
     calls = []
-    monkeypatch.setattr(llm, "_chat", lambda m, s: calls.append(1) or {"answer": "Play Nf3."})
+    monkeypatch.setattr(llm, "_chat", lambda m, s, **kw: calls.append(1) or {"answer": "Play Nf3."})
     answer, status = llm.generate_coach_answer(FACTS, [], "Why?")
     assert (answer, status) == ("Play Nf3.", "flagged")
     assert len(calls) == llm.MAX_COACH_ATTEMPTS
@@ -154,7 +154,7 @@ def test_an_invalid_answer_is_retried_then_flagged(monkeypatch):
 
 def test_a_valid_answer_on_a_later_attempt_is_ok(monkeypatch):
     outputs = iter([{"answer": "Play Nf3."}, {"answer": "Nxe2 keeps the bishop."}])
-    monkeypatch.setattr(llm, "_chat", lambda m, s: next(outputs))
+    monkeypatch.setattr(llm, "_chat", lambda m, s, **kw: next(outputs))
     assert llm.generate_coach_answer(FACTS, [], "Why?") == ("Nxe2 keeps the bishop.", "ok")
 
 

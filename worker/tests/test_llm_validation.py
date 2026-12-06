@@ -130,7 +130,7 @@ class TestGenerateReview:
             calls.append(prompt)
             return _review(summary="You dropped from +1.5 to -2.3.")
 
-        monkeypatch.setattr(llm, "call_ollama", fake_call)
+        monkeypatch.setattr(llm, "call_model", fake_call)
         review, status = llm.generate_review(_facts())
         assert status == "flagged"
         assert len(calls) == llm.MAX_REVIEW_ATTEMPTS == 3
@@ -144,7 +144,7 @@ class TestGenerateReview:
             calls.append(prompt)
             raise ConnectionError("ollama down")
 
-        monkeypatch.setattr(llm, "call_ollama", boom)
+        monkeypatch.setattr(llm, "call_model", boom)
         with pytest.raises(llm.ReviewUnavailableError, match="ollama down"):
             llm.generate_review(_facts())
         assert len(calls) == 3
@@ -159,16 +159,16 @@ class TestGenerateReview:
                 raise item
             return item
 
-        monkeypatch.setattr(llm, "call_ollama", flaky)
+        monkeypatch.setattr(llm, "call_model", flaky)
         review, status = llm.generate_review(_facts())
         assert status == "flagged"
         assert review["summary"] == "+1.5 to -2.3"
 
-    def test_call_ollama_has_no_inner_retry(self):
-        assert not hasattr(llm.call_ollama, "retry")
+    def test_call_model_has_no_inner_retry(self):
+        assert not hasattr(llm.call_model, "retry")
 
     def test_valid_output_is_ok_on_first_call(self, monkeypatch):
-        monkeypatch.setattr(llm, "call_ollama", lambda prompt: _review())
+        monkeypatch.setattr(llm, "call_model", lambda prompt: _review())
         assert llm.generate_review(_facts())[1] == "ok"
 
 

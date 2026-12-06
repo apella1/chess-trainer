@@ -7,7 +7,7 @@ Responsibilities:
 3. Run the main claim loop indefinitely.
 
 Job handlers are dispatched by job kind. In Phase 0, no job kinds are handled yet —
-the worker loops, writes heartbeats, checks Ollama, and sleeps.
+the worker loops, writes heartbeats, checks the AI model server, and sleeps.
 """
 
 import logging
@@ -16,8 +16,7 @@ import threading
 import time
 from typing import Any
 
-import httpx
-
+from worker import providers
 from worker.config import settings
 from worker.db import (
     claim_job,
@@ -42,64 +41,28 @@ def get_instance_id() -> str:
     return socket.gethostname()
 
 
-def check_ollama_reachable(url: str) -> bool:
-    """Check whether Ollama is reachable by hitting its version endpoint."""
-    try:
-        response = httpx.get(f"{url}/api/version", timeout=3.0)
-        return response.status_code == 200
-    except Exception:
-        return False
-
-
-def check_ollama_model_ready(url: str, model: str) -> bool:
-    """
-    Check whether the configured model is fully downloaded and available.
-
-    Hits GET /api/tags and looks for the model name in the response.
-    A model that is still downloading will not appear in this list.
-    Returns False if Ollama is unreachable.
-    """
-    try:
-        response = httpx.get(f"{url}/api/tags", timeout=5.0)
-        if response.status_code != 200:
-            return False
-        data = response.json()
-        available = [m.get("name", "") for m in data.get("models", [])]
-        # Ollama model names may or may not include a tag (e.g. "qwen3:8b" or "qwen3")
-        # Match if the configured name is a prefix of any available name
-        return any(name == model or name.startswith(model.split(":")[0] + ":") and model in name
-                   for name in available)
-    except Exception:
-        return False
-
-
 def heartbeat_loop(instance_id: str, stop_event: threading.Event) -> None:
     """
     Background thread: write a heartbeat row every WORKER_POLL_SECONDS.
 
-    Reports three Ollama-related facts in the details payload:
-    - ollamaReachable: Ollama server is up (/api/version returns 200)
-    - ollamaModelReady: the configured model is fully downloaded (/api/tags)
-    - ollamaModel: the model name being checked (for display)
+    Reports the AI model's state in the details payload (providers.heartbeat_details, ADR 0043):
+    provider, models, host, whether it is remote or blocked, reachable, and models ready. A
+    remote server is checked at most every few minutes; a blocked one is never contacted.
 
     Handles UndefinedTable gracefully: if the service_heartbeats table does not
     exist yet (Flyway has not finished migrating), the error is logged at debug
     level and the thread retries on the next cycle. This covers the startup race
     where the worker starts before the API has run migrations.
     """
+    health_cache = providers.HealthCache()
     while not stop_event.is_set():
-        ollama_reachable = check_ollama_reachable(settings.ollama_url)
-        ollama_model_ready = (
-            check_ollama_model_ready(settings.ollama_url, settings.ollama_model)
-            if ollama_reachable
-            else False
-        )
-
-        details: dict[str, Any] = {
-            "ollamaReachable": ollama_reachable,
-            "ollamaModelReady": ollama_model_ready,
-            "ollamaModel": settings.ollama_model,
-        }
+        try:
+            config = providers.resolve()
+            health = health_cache.get(config)
+            details: dict[str, Any] = providers.heartbeat_details(config, health)
+        except providers.ProviderConfigError as exc:
+            config, health = None, None
+            details = {"llmError": str(exc)}
 
         try:
             upsert_heartbeat(instance_id, details)
@@ -113,8 +76,8 @@ def heartbeat_loop(instance_id: str, stop_event: threading.Event) -> None:
             else:
                 log.error("Failed to write heartbeat: %s", exc)
 
-        if ollama_reachable and not ollama_model_ready:
-            log.info("Ollama is up but model '%s' is not ready yet (still downloading?)", settings.ollama_model)
+        if config and health and health.reachable and not (health.model_ready and health.coach_model_ready):
+            log.info("The AI server is up but model '%s' or '%s' is not ready (still downloading?)", config.model, config.coach_model)
 
         stop_event.wait(timeout=settings.worker_poll_seconds)
 

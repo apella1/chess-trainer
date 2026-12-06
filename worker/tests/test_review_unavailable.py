@@ -20,7 +20,7 @@ def test_outage_stores_nothing_and_raises(monkeypatch):
     def down(prompt):
         raise ConnectionError("Network is unreachable")
 
-    monkeypatch.setattr(llm, "call_ollama", down)
+    monkeypatch.setattr(llm, "call_model", down)
 
     with pytest.raises(llm.ReviewUnavailableError):
         review.review_game({"game_id": "g-1"})

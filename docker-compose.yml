@@ -70,6 +70,14 @@ services:
       FIRST_PASS_DEPTH: ${FIRST_PASS_DEPTH:-10}
       OLLAMA_URL: ${OLLAMA_URL:-http://host.docker.internal:11434}
       OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3:8b}
+      # AI models (ADR 0043): empty means the Ollama settings above. A remote server gets
+      # nothing unless LLM_ALLOW_REMOTE is true.
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_COACH_MODEL: ${LLM_COACH_MODEL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_ALLOW_REMOTE: ${LLM_ALLOW_REMOTE:-false}
       WORKER_POLL_SECONDS: ${WORKER_POLL_SECONDS:-5}
       # Done jobs older than this are deleted hourly (ADR 0016). 0 = keep forever.
       JOB_RETENTION_DAYS: ${JOB_RETENTION_DAYS:-30}

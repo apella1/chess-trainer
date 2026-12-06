@@ -1,6 +1,6 @@
 """
 AI coach answers (ADR 0022): build the facts for one question's context from the engine pipeline,
-ask the local model, validate, and store the answer.
+ask the configured model (ADR 0043), validate, and store the answer.
 
 The LLM never computes chess facts (AGENTS rule 5). Everything it may say about moves, lines,
 threats, hanging pieces, material, and winning chances is in the facts built here: the game's
@@ -12,8 +12,7 @@ from typing import Any
 
 import chess
 
-from worker import db, winprob
-from worker.config import settings
+from worker import db, providers, winprob
 from worker.engine import EngineWrapper
 from worker.llm import COACH_PROMPT_VERSION, generate_coach_answer
 
@@ -232,7 +231,7 @@ def answer_question(job: dict[str, Any], engine: EngineWrapper) -> None:
         thread_id=str(question["thread_id"]),
         body=answer,
         facts_json=facts,
-        model=settings.ollama_model,
+        model=providers.resolve().coach_model,
         prompt_version=COACH_PROMPT_VERSION,
         validation_status=status,
         job_id=job_id,
