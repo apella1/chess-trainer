@@ -45,7 +45,7 @@ function MoveBadge({ classification }: { classification: string | null }) {
   const style = CLASSIFICATION_STYLES[classification];
   if (!style || !style.label) return null;
   return (
-    <span className={`ml-1 inline-flex h-4 w-4 items-center justify-center rounded text-[10px] font-bold text-white ${style.bg}`}>
+    <span className={`ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded px-0.5 text-xs font-bold text-white ${style.bg}`}>
       {style.label}
     </span>
   );

@@ -39,8 +39,8 @@ export default function EvalChart({ moves, highlightPlies = [] }: { moves: MoveW
         rows={data.map((d) => [moveLabel(d.ply, d.san), `${d.winPct}%`])}>
       <ResponsiveContainer width="100%" height={180}>
         <LineChart data={data} margin={{ top: 5, right: 10, bottom: 5, left: -20 }}>
-          <XAxis dataKey="ply" tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-          <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} ticks={[0, 50, 100]} />
+          <XAxis dataKey="ply" tick={{ fontSize: 12 }} interval="preserveStartEnd" />
+          <YAxis domain={[0, 100]} tick={{ fontSize: 12 }} ticks={[0, 50, 100]} />
           <Tooltip
             content={({ active, payload }) => {
               if (!active || !payload?.length) return null;

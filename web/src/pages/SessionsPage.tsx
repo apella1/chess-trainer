@@ -340,8 +340,8 @@ export default function SessionsPage() {
                 rows={trendData.map((row) => [row.period, ...chartTypes.map((t) => (row as Record<string, unknown>)[t] as number ?? "–")])}>
               <ResponsiveContainer width="100%" height={220}>
                 <LineChart data={trendData} margin={{ top: 5, right: 10, bottom: 5, left: -15 }}>
-                  <XAxis dataKey="period" tick={{ fontSize: 10 }} />
-                  <YAxis tick={{ fontSize: 10 }} />
+                  <XAxis dataKey="period" tick={{ fontSize: 12 }} />
+                  <YAxis tick={{ fontSize: 12 }} />
                   <Tooltip
                     content={({ active, payload, label: period }) => {
                       if (!active || !payload?.length) return null;
@@ -357,7 +357,7 @@ export default function SessionsPage() {
                       );
                     }}
                   />
-                  <Legend formatter={(value) => label(value)} wrapperStyle={{ fontSize: 10 }} />
+                  <Legend formatter={(value) => label(value)} wrapperStyle={{ fontSize: 12 }} />
                   <ReferenceLine y={0} stroke="#e2e8f0" />
                   {chartTypes.map((type) => (
                     <Line

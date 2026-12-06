@@ -55,8 +55,8 @@ function PlayerRow({ player, viewing, syncing, syncLabel, onSync, onScout, onUnf
       <div className="min-w-0 flex-1">
         <p className="font-medium">
           {player.displayName}
-          {self && <span className="ml-2 rounded bg-muted px-1.5 text-[11px] text-muted-foreground">you</span>}
-          {viewing && <span className="ml-2 rounded bg-primary/10 px-1.5 text-[11px] text-primary">viewing</span>}
+          {self && <span className="ml-2 rounded bg-muted px-1.5 text-xs text-muted-foreground">you</span>}
+          {viewing && <span className="ml-2 rounded bg-primary/10 px-1.5 text-xs text-primary">viewing</span>}
         </p>
         <p className="text-xs text-muted-foreground">
           chess.com/{player.username}

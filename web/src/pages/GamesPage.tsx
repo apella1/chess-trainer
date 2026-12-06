@@ -295,7 +295,7 @@ export default function GamesPage() {
                   <td className="px-4 py-2.5 font-medium">
                     {game.oppUsername ?? "—"}
                     {game.source === "lichess" && (
-                      <span title="Lichess game" className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-secondary-foreground">
+                      <span title="Lichess game" className="ml-2 rounded bg-secondary px-1.5 py-0.5 text-xs font-semibold uppercase tracking-wide text-secondary-foreground">
                         Lichess
                       </span>
                     )}

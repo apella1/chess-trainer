@@ -28,12 +28,13 @@ import PlayersPage from "@/pages/PlayersPage";
 import { LoginPage, RegisterPage } from "@/pages/AuthPages";
 import RequireAuth from "@/components/RequireAuth";
 import RedirectIfSignedIn from "@/components/RedirectIfSignedIn";
-import { DarkModeSync } from "@/lib/preferences";
+import { DarkModeSync, TextSizeSync } from "@/lib/preferences";
 
 export default function App() {
   return (
     <BrowserRouter>
       <DarkModeSync />
+      <TextSizeSync />
       <Routes>
         <Route path="/" element={<RedirectIfSignedIn><PublicLayout><LandingPage /></PublicLayout></RedirectIfSignedIn>} />
         <Route path="/licenses" element={<PublicLayout><LicensesPage /></PublicLayout>} />

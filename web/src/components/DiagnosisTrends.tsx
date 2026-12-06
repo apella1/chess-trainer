@@ -66,8 +66,8 @@ function Charts({ trends }: { trends: Trends }) {
             rows={ratings.map((r) => [shortDate(r.playedAt), r.rating])}>
           <ResponsiveContainer width="100%" height={160}>
             <LineChart data={ratings} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
-              <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-              <YAxis domain={["dataMin - 25", "dataMax + 25"]} tick={{ fontSize: 10 }} allowDecimals={false} />
+              <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 12 }} interval="preserveStartEnd" />
+              <YAxis domain={["dataMin - 25", "dataMax + 25"]} tick={{ fontSize: 12 }} allowDecimals={false} />
               <Tooltip labelFormatter={(v) => shortDate(String(v))} />
               <Line type="monotone" dataKey="rating" stroke="#3b82f6" strokeWidth={2} dot={false} />
             </LineChart>
@@ -88,8 +88,8 @@ function Charts({ trends }: { trends: Trends }) {
               rows={accuracy.map((a) => [shortDate(a.playedAt), a.avgLoss.toFixed(1)])}>
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={accuracy} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
-                <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                <YAxis tick={{ fontSize: 10 }} />
+                <XAxis dataKey="playedAt" tickFormatter={shortDate} tick={{ fontSize: 12 }} interval="preserveStartEnd" />
+                <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip labelFormatter={(v) => shortDate(String(v))} />
                 <Line type="monotone" dataKey="avgLoss" name="% lost per move" stroke="#f97316" strokeWidth={2} dot={false} />
               </LineChart>

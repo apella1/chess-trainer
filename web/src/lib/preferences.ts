@@ -8,9 +8,15 @@ export interface Preferences {
   coordinates: boolean;
   /** Play short tones for moves and results (lib/sound.ts). */
   sound: boolean;
+  /** Settings → Text size: scales all text and layout (ADR 0042 §10). */
+  textSize: TextSize;
 }
 
-export const DEFAULT_PREFERENCES: Preferences = { coordinates: true, sound: false };
+export const TEXT_SIZES = ["default", "large", "larger"] as const;
+export type TextSize = (typeof TEXT_SIZES)[number];
+export const TEXT_SIZE_LABEL: Record<TextSize, string> = { default: "Default", large: "Large", larger: "Larger" };
+
+export const DEFAULT_PREFERENCES: Preferences = { coordinates: true, sound: false, textSize: "default" };
 
 export function parsePreferences(raw: string | null): Preferences {
   if (!raw) return DEFAULT_PREFERENCES;
@@ -19,6 +25,7 @@ export function parsePreferences(raw: string | null): Preferences {
     return {
       coordinates: typeof p.coordinates === "boolean" ? p.coordinates : DEFAULT_PREFERENCES.coordinates,
       sound: typeof p.sound === "boolean" ? p.sound : DEFAULT_PREFERENCES.sound,
+      textSize: TEXT_SIZES.includes(p.textSize as TextSize) ? (p.textSize as TextSize) : DEFAULT_PREFERENCES.textSize,
     };
   } catch {
     return DEFAULT_PREFERENCES;
@@ -53,5 +60,15 @@ export function DarkModeSync() {
   useEffect(() => {
     document.documentElement.classList.toggle("dark", dark);
   }, [dark]);
+  return null;
+}
+
+/** Keeps `data-text-size` on <html> in step with Settings → Text size. Mount once. */
+export function TextSizeSync() {
+  const { textSize } = usePreferences();
+  useEffect(() => {
+    if (textSize === "default") delete document.documentElement.dataset.textSize;
+    else document.documentElement.dataset.textSize = textSize;
+  }, [textSize]);
   return null;
 }

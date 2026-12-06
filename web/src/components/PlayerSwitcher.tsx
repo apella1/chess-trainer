@@ -51,7 +51,7 @@ export default function PlayerSwitcher() {
       >
         <span className="truncate font-medium">{current.displayName}</span>
         {current.relation === "following" && (
-          <span className="hidden rounded bg-primary/10 px-1.5 text-[11px] text-primary sm:inline">following</span>
+          <span className="hidden rounded bg-primary/10 px-1.5 text-xs text-primary sm:inline">following</span>
         )}
         <ChevronDown size={14} aria-hidden className="shrink-0 text-muted-foreground" />
       </button>
@@ -60,7 +60,7 @@ export default function PlayerSwitcher() {
           <ul aria-label="Players">
             {me.players.map((p, i) => (
               <li key={p.username}>
-                {i === 1 && <p className="px-2.5 pb-1 pt-2 text-[11px] uppercase tracking-wide text-muted-foreground">Following</p>}
+                {i === 1 && <p className="px-2.5 pb-1 pt-2 text-xs uppercase tracking-wide text-muted-foreground">Following</p>}
                 <button
                   onClick={() => choose(p.username)}
                   aria-current={p.username === current.username ? "true" : undefined}

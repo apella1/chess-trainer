@@ -43,6 +43,7 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           <li>Sync after each playing session, so your plan reflects your latest games.</li>
           <li>The more games are analyzed, the better the app can tell a habit from a one-off slip.</li>
           <li>Start with the <To to="/guide/coaching-loop">coaching loop</To>: it explains how the parts fit together.</li>
+          <li>This guide is always at the bottom of the sidebar (<UI>Guide</UI>), and <UI>How this page works</UI> at the top of every page opens the part about that page.</li>
         </Tips>
       </>
     ),
@@ -117,13 +118,14 @@ export const GUIDE_TOPICS: GuideTopic[] = [
         </Section>
         <Section title="Seeing and motion">
           <List>
-            <li>The app works zoomed in to 200% and more; the menu moves behind the <UI>Open menu</UI> button.</li>
+            <li>If text is hard to read, choose <UI>Large</UI> or <UI>Larger</UI> under <UI>Text size</UI> in <To to="/settings">Settings</To>. It makes everything bigger and stays set.</li>
+            <li>The app also works zoomed in to 200% and more; the menu moves behind the <UI>Open menu</UI> button.</li>
             <li>If your system is set to reduce motion, pieces jump instead of sliding and nothing animates.</li>
             <li>The board colours and piece style can be changed in <To to="/settings">Settings</To>.</li>
           </List>
         </Section>
         <Tips>
-          <li>Every page has a <UI>How this page works</UI> link at the top that opens its guide topic.</li>
+          <li>Every page has a <UI>How this page works</UI> link at the top (<UI>Help</UI> on a narrow screen) that opens its guide topic.</li>
           <li>Typing moves is good practice even with a mouse: it trains you to name squares, which helps you read games and calculate.</li>
         </Tips>
       </>
@@ -551,8 +553,9 @@ export const GUIDE_TOPICS: GuideTopic[] = [
     id: "settings",
     group: "Account and help",
     title: "Settings and your data",
-    summary: "Your account, password, Lichess link and a download of all your data.",
-    keywords: ["settings", "account", "password", "export", "download", "data", "privacy", "lichess", "sign out"],
+    summary: "Your account, how the board and text look, sound, and a download of all your data.",
+    keywords: ["settings", "account", "password", "export", "download", "data", "privacy", "lichess", "sign out",
+      "text size", "font", "bigger", "board theme", "pieces", "coordinates", "sound", "dark mode"],
     routes: ["/settings"],
     open: { to: "/settings", label: "Open Settings" },
     body: () => (
@@ -561,7 +564,13 @@ export const GUIDE_TOPICS: GuideTopic[] = [
           <li>Change your password or sign out.</li>
           <li>Link your Lichess account, so your Lichess games are synced and analyzed with your chess.com games.</li>
           <li><UI>Your data</UI> downloads everything the app stores about you in one file.</li>
+          <li><UI>Board</UI>: the board theme, the piece style, and whether <UI>Coordinates</UI> are shown.</li>
+          <li><UI>Sound effects</UI> play short tones for moves and results.</li>
+          <li><UI>Appearance</UI>: <UI>Dark mode</UI>, and <UI>Text size</UI> (<UI>Default</UI>, <UI>Large</UI> or <UI>Larger</UI>), which makes all text bigger on every page.</li>
         </List>
+        <Tips>
+          <li>These settings are kept in this browser. On another device, set them again.</li>
+        </Tips>
         <P>The <To to="/licenses">licenses and privacy</To> page explains what the app keeps and the software it uses.</P>
       </>
     ),

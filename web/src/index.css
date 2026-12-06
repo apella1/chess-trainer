@@ -3,6 +3,17 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * Text sizes (ADR 0042 §10): the two small steps are a size up from Tailwind's defaults, so
+ * secondary text is 13px and body text 15px at the default text size.
+ */
+@theme {
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: calc(1.125 / 0.8125);
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: calc(1.375 / 0.9375);
+}
+
 @theme inline {
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -135,6 +146,13 @@
   html {
     /* Keep a focused or scrolled-to element clear of the sticky header (WCAG 2.4.11). */
     scroll-padding-top: 4rem;
+  }
+  /* Settings → Text size: everything sized in rem grows with it (lib/preferences TextSizeSync). */
+  html[data-text-size="large"] {
+    font-size: 112.5%;
+  }
+  html[data-text-size="larger"] {
+    font-size: 125%;
   }
 
   /* Reduced motion (WCAG 2.3.3, ADR 0042 §5): animations and transitions become near-instant. */

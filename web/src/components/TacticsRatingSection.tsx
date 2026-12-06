@@ -69,8 +69,8 @@ function Ratings({ data }: { data: TacticsRating }) {
               rows={points.map((p) => [shortDate(p.at), p.rating])}>
             <ResponsiveContainer width="100%" height={160}>
               <LineChart data={points} margin={{ top: 5, right: 10, bottom: 5, left: -10 }}>
-                <XAxis dataKey="at" tickFormatter={shortDate} tick={{ fontSize: 10 }} interval="preserveStartEnd" />
-                <YAxis domain={["dataMin - 25", "dataMax + 25"]} tick={{ fontSize: 10 }} allowDecimals={false} />
+                <XAxis dataKey="at" tickFormatter={shortDate} tick={{ fontSize: 12 }} interval="preserveStartEnd" />
+                <YAxis domain={["dataMin - 25", "dataMax + 25"]} tick={{ fontSize: 12 }} allowDecimals={false} />
                 <Tooltip labelFormatter={(v) => shortDate(String(v))} />
                 <Line type="monotone" dataKey="rating" stroke="#8b5cf6" strokeWidth={2} dot={false} />
               </LineChart>

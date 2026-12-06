@@ -11,7 +11,7 @@ import { useMe } from "@/hooks/usePlayer";
 import { useSignOut } from "@/hooks/useSignOut";
 import { useTheme } from "@/hooks/useTheme";
 import { APP, ATTRIBUTION } from "@/lib/brand";
-import { saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/lib/preferences";
+import { TEXT_SIZES, TEXT_SIZE_LABEL, saveDarkMode, savePreferences, useDarkMode, usePreferences } from "@/lib/preferences";
 import { playSound } from "@/lib/sound";
 import { BOARD_THEMES, PIECE_STYLES } from "@/lib/theme";
 import { PASSWORD_MAX_BYTES, PASSWORD_MIN_CHARS } from "@/types/auth";
@@ -185,6 +185,19 @@ export default function SettingsPage() {
           checked={dark}
           onChange={saveDarkMode}
         />
+        <fieldset className="mt-4">
+          <legend className="text-sm font-medium">Text size</legend>
+          <p className="text-xs text-muted-foreground">Makes all text in the app bigger, on every page.</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {TEXT_SIZES.map((size) => (
+              <label key={size} className="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 has-checked:border-primary has-checked:bg-primary/5">
+                <input type="radio" name="text-size" value={size} checked={prefs.textSize === size}
+                  onChange={() => savePreferences({ ...prefs, textSize: size })} className="accent-primary" />
+                <span className={size === "default" ? "text-sm" : size === "large" ? "text-base" : "text-lg"}>{TEXT_SIZE_LABEL[size]}</span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
       </Section>
 
       <p className="text-sm text-muted-foreground">
