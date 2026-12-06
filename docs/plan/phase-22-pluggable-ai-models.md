@@ -3,7 +3,7 @@
 **Goal:** reviews and coach answers can use any model, local or (opt-in) hosted, with the board
 given to the model and wrong board claims caught.
 **Depends on:** Phase 4 (reviews), Phase 10b (coach, ADR 0022), Phase 21.
-**Status:** in progress (ADR 0043).
+**Status:** Done, 2026-12-06 (ADR 0043).
 
 ## Deliverables
 - **Worker:**
@@ -46,7 +46,9 @@ given to the model and wrong board claims caught.
 ## User guide
 - **Troubleshooting:** the "AI model" row, and what **blocked** means.
 - **Games:** the AI review checks its claims against the board.
-- **The coach:** answers are checked the same way.
+- **The coach:** answers are checked the same way; the flagged notice now names piece positions.
+- Added: "The AI model row" and the coach in "No AI review" (Troubleshooting); the fact-check
+  tip (Games).
 
 ## Demo
 1. Default: Status shows "AI model: ok, ollama · qwen3:8b, on this computer".
@@ -57,8 +59,24 @@ given to the model and wrong board claims caught.
 4. `make llm-eval` before and after a switch compares the two models.
 
 ## Acceptance checks
-- [ ] Reviews and coach answers work through both providers; an old `.env` behaves as before.
-- [ ] Nothing reaches a remote server unless `LLM_ALLOW_REMOTE=true`, and Status shows it.
-- [ ] Wrong piece claims are flagged; the facts carry the board; versions bumped.
-- [ ] `make llm-eval` runs against the live model.
-- [ ] `make test`, `make lint`, cold start, deployed; docs and guide updated.
+- [x] Reviews and coach answers work through both providers; an old `.env` behaves as before.
+  - Verify stack, `LLM_PROVIDER=openai` against Ollama's OpenAI-compatible `/v1`: Status
+    **ok**, and a one-case `llm-eval` gave 4 of 4 answers valid on the first try.
+  - The live stack runs with no `LLM_*` set (the old `.env`): `ai.status` **ok**,
+    `ollama · qwen3:8b`.
+- [x] Nothing reaches a remote server unless `LLM_ALLOW_REMOTE=true`, and Status shows it.
+  - Verify stack with `LLM_BASE_URL=https://api.openai.com/v1`: `ai.status` **blocked**, with the
+    host named and nothing sent.
+  - `test_providers.py` checks that a blocked config never calls httpx.
+- [x] Wrong piece claims are flagged; the facts carry the board; versions bumped.
+  - `test_board_grounding.py` covers piece claims and side claims ("Black can play Bxd8").
+  - Versions: review `v4`, coach `c3`, facts `f4`.
+- [x] `make llm-eval` runs against the live model.
+  - qwen3:8b: 20 of 20 answers valid on the first try, 3.9 s per answer on average, after the
+    side rule (95% before it).
+  - Reading the answers still shows chess errors no check catches ("e3 develops a knight").
+- [x] `make test`, `make lint`, cold start, deployed; docs and guide updated.
+  - `make test`: 348 worker, 300 web, API, scripts, at `9b3c2ca`.
+  - After the side rule: `make test-worker` 358 passed, ruff clean, `make test-scripts` passed.
+  - Cold start: clean clone at `9b3c2ca` on the isolated network, all six services healthy.
+  - Deployed with `make prod-up`; the worker was rebuilt at `fd925aa`.

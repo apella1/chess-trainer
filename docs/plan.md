@@ -261,7 +261,7 @@ ordered into Phases 13–19, in [`coaching_roadmap.md`](coaching_roadmap.md).
 | 19a | [Practice play follow-ups](plan/phase-19a-practice-follow-ups.md) | Done (2026-12-05, ADR 0040) |
 | 20 | [In-app user guide](plan/phase-20-user-guide.md) | Done (2026-12-05, ADR 0041) |
 | 21 | [Accessibility (WCAG 2.2 AA)](plan/phase-21-accessibility.md) | Done (2026-12-05, ADR 0042) |
-| 22 | [Pluggable AI models, local by default, hosted opt-in](plan/phase-22-pluggable-ai-models.md) | In progress (ADR 0043) |
+| 22 | [Pluggable AI models, local by default, hosted opt-in](plan/phase-22-pluggable-ai-models.md) | Done (ADR 0043) |
 
 ## 9. Testing strategy (summary)
 

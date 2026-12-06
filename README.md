@@ -299,6 +299,18 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 3. **How this is made** explains the band, the window, and the gates. With few games in the range
    the page says so and links to syncing and following players.
 
+### Phase 22
+1. **Status**: the **AI model** row reads "ok", with the model and "On this computer".
+2. Compare models: `make llm-eval` asks the model 15 coach questions and writes 5 reviews on
+   well-known opening traps, then reports how many answers passed the fact check. Run it again
+   after switching models.
+3. Use another model: set `LLM_PROVIDER=openai`, `LLM_BASE_URL` (LM Studio:
+   `http://host.docker.internal:1234/v1`) and `LLM_MODEL` in `.env`, then run
+   `docker compose up -d worker`. A hosted URL shows **blocked** until `LLM_ALLOW_REMOTE=true`
+   ([ADR 0043](docs/adr/0043_pluggable_ai_models.md)).
+4. Ask the coach about a move: the AI is told where every piece stands. An answer that puts a
+   piece on the wrong square, or gives a move to the wrong side, is marked flagged.
+
 ### Phase 21
 1. Press Tab on any page: **Skip to main content** appears first; Enter moves focus to the page.
    The browser tab names the page ("Games · Chess Trainer").
