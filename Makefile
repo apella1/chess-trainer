@@ -1,6 +1,6 @@
 .PHONY: help up prod-up down logs ps \
         test test-api test-worker test-worker-db test-web test-web-prod test-scripts lint lint-api lint-worker lint-web \
-        test-local lint-local backup clean
+        test-local lint-local backup clean llm-eval
 
 # Compose reads .env itself. Make reads only DB_USER and DB_NAME (for backup), with quotes stripped,
 # and exports nothing from .env: Make keeps quotes that Compose strips, and an exported variable
@@ -38,6 +38,10 @@ help: ## Show this help
 
 up: ## Build and start all services
 	docker compose up --build -d
+
+llm-eval: ## Compare AI models: ask the configured model fixed questions and validate the answers (ADR 0043)
+	docker compose run --rm --no-deps -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures \
+		worker python -m worker.llm_eval $(ARGS)
 
 prod-up: ## Build and start in production mode: nginx serves the built web app (ADR 0031)
 	docker compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
