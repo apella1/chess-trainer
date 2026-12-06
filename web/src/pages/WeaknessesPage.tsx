@@ -46,11 +46,11 @@ function WeaknessCard({
         <div className="flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="font-semibold capitalize">{label}</span>
-            <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
+            <span className="rounded-full bg-red-50 dark:bg-red-950/40 px-2 py-0.5 text-xs font-medium text-red-700 dark:text-red-400">
               {entry.ratePerHundred} / 100 moves
             </span>
             {entry.frequencyPct > 0 && (
-              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-400">
+              <span className="rounded-full bg-slate-100 dark:bg-slate-950/40 px-2 py-0.5 text-xs font-medium text-slate-700 dark:text-slate-400">
                 {entry.frequencyPct}% of mistakes
               </span>
             )}

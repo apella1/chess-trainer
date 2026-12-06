@@ -15,6 +15,7 @@ const DARK_MAX: Record<string, number> = {
 const HUES = Object.keys(LIGHT_MIN).join("|");
 const LIGHT = new RegExp(`(?<![\\w:/-])text-(${HUES})-(\\d{2,3})\\b`, "g");
 const DARK = new RegExp(`dark:text-(${HUES})-(\\d{2,3})\\b`, "g");
+const LIGHT_TINT = new RegExp(`(?<![\\w:/-])bg-(${HUES}|lime|teal|violet|purple|rose)-(50|100|200)\\b`, "g");
 const STRING = /"[^"\n]*"|`[^`\n]*`|'[^'\n]*'/g;
 
 const sources = import.meta.glob(["/src/**/*.{ts,tsx}", "!/src/**/*.test.{ts,tsx}"], { query: "?raw", import: "default", eager: true }) as Record<string, string>;
@@ -31,6 +32,10 @@ describe("coloured text contrast", () => {
         for (const [, hue, n] of s.matchAll(LIGHT)) {
           if (Number(n) < LIGHT_MIN[hue]) problems.push(`${file}: text-${hue}-${n} is too light; use ${LIGHT_MIN[hue]}`);
           if (!s.includes("dark:text-")) problems.push(`${file}: text-${hue}-${n} has no dark:text- variant`);
+        }
+        // A light tint (bg-green-100) stays light in dark mode unless it has a dark: background.
+        for (const [m] of s.matchAll(LIGHT_TINT)) {
+          if (!s.includes("dark:bg-")) problems.push(`${file}: ${m} has no dark:bg- variant`);
         }
         for (const [, hue, n] of s.matchAll(DARK)) {
           if (Number(n) > DARK_MAX[hue]) problems.push(`${file}: dark:text-${hue}-${n} is too dark; use ${DARK_MAX[hue]} or lighter`);

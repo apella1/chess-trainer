@@ -19,9 +19,9 @@ import { buttonVariants } from "@/components/ui/buttonVariants";
 function ResultBadge({ result }: { result: string | null }) {
   if (!result) return <span className="text-muted-foreground">—</span>;
   const styles: Record<string, string> = {
-    win: "bg-green-100 text-green-700 dark:text-green-400 border-green-200",
-    loss: "bg-red-100 text-red-700 dark:text-red-400 border-red-200",
-    draw: "bg-amber-100 text-amber-700 dark:text-amber-400 border-amber-200",
+    win: "bg-green-100 dark:bg-green-950/40 text-green-700 dark:text-green-400 border-green-200 dark:border-green-900",
+    loss: "bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 border-red-200 dark:border-red-900",
+    draw: "bg-amber-100 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border-amber-200 dark:border-amber-900",
   };
   const labels: Record<string, string> = { win: "Win", loss: "Loss", draw: "Draw" };
   return (

@@ -473,7 +473,7 @@ export default function PuzzleBoard({
         )}
 
         {status === "solved" && (
-          <div className="mb-4 rounded-lg border border-green-200 bg-green-50 p-4">
+          <div className="mb-4 rounded-lg border border-green-200 dark:border-green-900 bg-green-50 dark:bg-green-950/40 p-4">
             <p className="font-semibold text-green-700 dark:text-green-400">✓ Correct!</p>
             {lineResult && <p className="text-xs text-green-700 dark:text-green-400">{LINE_RESULT_TEXT[lineResult.result]}</p>}
             {practice && <p className="text-xs text-green-700 dark:text-green-400">Practice: not recorded.</p>}
@@ -482,7 +482,7 @@ export default function PuzzleBoard({
         )}
 
         {status === "failed" && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 p-4">
+          <div className="mb-4 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4">
             <p className="font-semibold text-red-700 dark:text-red-400">{timedOut ? "⏱ Time's up" : "✗ Not quite"}</p>
             {lineResult && <p className="text-xs text-red-700 dark:text-red-400">{LINE_RESULT_TEXT[lineResult.result]}</p>}
             {practice && <p className="text-xs text-red-700 dark:text-red-400">Practice: not recorded.</p>}

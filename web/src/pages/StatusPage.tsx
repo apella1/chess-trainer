@@ -13,11 +13,11 @@ interface BadgeProps {
 
 function StatusBadge({ status }: BadgeProps) {
   const styles: Record<ServiceLevel, string> = {
-    ok: "bg-green-100 text-green-800 dark:text-green-400 border-green-300",
-    stale: "bg-yellow-100 text-yellow-800 dark:text-yellow-400 border-yellow-300",
-    down: "bg-red-100 text-red-800 dark:text-red-400 border-red-300",
-    model_not_ready: "bg-amber-100 text-amber-800 dark:text-amber-400 border-amber-300",
-    unknown: "bg-gray-100 text-gray-600 dark:text-gray-400 border-gray-300",
+    ok: "bg-green-100 dark:bg-green-950/40 text-green-800 dark:text-green-400 border-green-300 dark:border-green-900",
+    stale: "bg-yellow-100 dark:bg-yellow-950/40 text-yellow-800 dark:text-yellow-400 border-yellow-300 dark:border-yellow-900",
+    down: "bg-red-100 dark:bg-red-950/40 text-red-800 dark:text-red-400 border-red-300 dark:border-red-900",
+    model_not_ready: "bg-amber-100 dark:bg-amber-950/40 text-amber-800 dark:text-amber-400 border-amber-300 dark:border-amber-900",
+    unknown: "bg-gray-100 dark:bg-gray-950/40 text-gray-600 dark:text-gray-400 border-gray-300 dark:border-gray-900",
   };
   const labels: Record<ServiceLevel, string> = {
     ok: "ok",
@@ -92,7 +92,7 @@ export default function StatusPage() {
       )}
 
       {isError && (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:text-red-400">
+        <div className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 px-4 py-3 text-sm text-red-800 dark:text-red-400">
           Could not reach the API. Is the server running?
         </div>
       )}

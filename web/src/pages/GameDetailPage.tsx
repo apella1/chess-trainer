@@ -317,7 +317,7 @@ export default function GameDetailPage() {
         <span className="rounded-full bg-muted px-2 py-0.5 text-xs capitalize">{game.timeClass ?? "—"}</span>
         </>)}
         {hasAnalysis && (
-          <span className="rounded-full bg-green-100 px-2 py-0.5 text-xs text-green-700 dark:text-green-400">Analyzed</span>
+          <span className="rounded-full bg-green-100 dark:bg-green-950/40 px-2 py-0.5 text-xs text-green-700 dark:text-green-400">Analyzed</span>
         )}
         {hasAnalysis && !showGuide && !hideEngine && (
           <button

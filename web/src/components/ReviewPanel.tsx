@@ -142,7 +142,7 @@ export default function ReviewPanel({ gameId, analysisStatus, onShowMove }: Prop
             {review.model} · {review.promptVersion}
           </span>
           {review.validationStatus === "flagged" && (
-            <span className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-400">
+            <span className="rounded bg-amber-100 dark:bg-amber-950/40 px-1.5 py-0.5 text-xs text-amber-700 dark:text-amber-400">
               ⚠ flagged
             </span>
           )}
