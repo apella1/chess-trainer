@@ -112,7 +112,7 @@ FACTS = coach.game_move_facts(CTX, _NoThreatEngine())
     [
         "Recapture with the knight: Nxe2 keeps the bishop on f4 protected. After Bxe2, Bxf4 wins it.",
         "Your winning chances fell from 51.4% to 13.9%, a loss of 37.5%.",
-        "The knight on c3 could take on e2. The pawn on e4 does not matter here.",
+        "The knight on c3 could take on e2. The pawn on d3 does not matter here.",
     ],
 )
 def test_grounded_answers_pass(answer):

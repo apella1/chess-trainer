@@ -13,6 +13,7 @@ from typing import Any
 import chess
 
 from worker import db, providers, winprob
+from worker.boardtext import position_in_words
 from worker.engine import EngineWrapper
 from worker.llm import COACH_PROMPT_VERSION, generate_coach_answer
 
@@ -20,7 +21,8 @@ log = logging.getLogger(__name__)
 
 # Version of the facts built below; stored in every answer's facts_json. Bump it when they change.
 # "f2": players_move is null on a master game (no player of this account; ADR 0024).
-COACH_FACTS_VERSION = "f2"
+# "f3": the positions in words and their FENs (ADR 0043 §4).
+COACH_FACTS_VERSION = "f3"
 # Depth of the threat search (the position with the move passed to the other side): about a second.
 COACH_THREAT_DEPTH = 12
 # How many earlier messages of the conversation the model sees.
@@ -133,6 +135,11 @@ def game_move_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any
     return {
         "context": "game_move",
         "ply": move["ply"],
+        # The board in words (ADR 0043 §4); the FENs let the validator check piece claims.
+        "position_before_move": position_in_words(before),
+        "position_after_move": position_in_words(after),
+        "fen_before": move["fen_before"],
+        "fen_after": move["fen_after"],
         "move_number": (move["ply"] + 1) // 2,
         "mover": COLOR_NAMES[mover],
         # True or False on the player's own games; None on a master game, which has no player.
@@ -182,6 +189,8 @@ def puzzle_facts(ctx: dict[str, Any], engine: EngineWrapper) -> dict[str, Any]:
     return {
         "context": "puzzle",
         "side_to_move": COLOR_NAMES[side],
+        "position": position_in_words(board),
+        "fen": ctx["fen"],
         "solution": solution,
         "themes": [t for t in (ctx.get("themes") or []) if t != "other"],
         "source": source,

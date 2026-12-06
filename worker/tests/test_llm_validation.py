@@ -179,7 +179,7 @@ class TestPrompt:
         assert "f1b5" not in prompt
 
     def test_prompt_version_bumped_for_this_prompt(self):
-        assert llm.REVIEW_PROMPT_VERSION == "v3"
+        assert llm.REVIEW_PROMPT_VERSION == "v4"
 
 
 def test_facts_include_best_san_from_engine_best_uci(monkeypatch):

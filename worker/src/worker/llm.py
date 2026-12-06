@@ -18,6 +18,8 @@ import logging
 import re
 from typing import Any
 
+import chess
+
 from worker import providers
 
 log = logging.getLogger(__name__)
@@ -25,8 +27,9 @@ log = logging.getLogger(__name__)
 # Version of the prompt and facts formatting below, stored on every game_reviews row (F8).
 # Bump it whenever SYSTEM_PROMPT, build_prompt, REVIEW_SCHEMA, or the facts sent change, and note
 # it in the commit body. History: v1/v2 = earlier prompts (rows labelled v1 were produced by the
-# v2 prompt, F8); v3 = best move as SAN, every top mistake sent (F7).
-REVIEW_PROMPT_VERSION = "v3"
+# v2 prompt, F8); v3 = best move as SAN, every top mistake sent (F7); v4 = each key moment's
+# position in words, and piece claims checked against the board (ADR 0043 §4).
+REVIEW_PROMPT_VERSION = "v4"
 
 MAX_REVIEW_ATTEMPTS = 3  # total model calls per review (llm_reviews.md)
 MAX_KEY_MOMENTS = 5
@@ -71,7 +74,9 @@ REVIEW_SCHEMA = {
 SYSTEM_PROMPT = """You are a chess coach writing a post-game review for a ~1100 rated player.
 You will receive structured facts about the game. Write honest, encouraging feedback.
 Focus on the 1-3 move tactical patterns that cost the most winning chances.
-Do NOT invent evaluations or moves not in the facts. Use plain English, no chess jargon."""
+Do NOT invent evaluations or moves not in the facts. Use plain English, no chess jargon.
+Each key moment lists where every piece stands before the move. Mention a piece only with a square
+it stands on there (for example "your knight on f3"), with the colour as listed."""
 
 
 def build_prompt(facts: dict[str, Any]) -> str:
@@ -98,6 +103,9 @@ Key moments (worst mistakes):
         tags_str = f", tags: {', '.join(t.replace('_', ' ') for t in tags_list)}" if tags_list else ""
         best = m.get("best_san") or m.get("best_uci")
         prompt += f"{i}. Ply {m['ply']}: played {m['san']}, best was {best} (pattern: {m_type}{tags_str}, {m['win_pct_loss']}% win chance lost, {m['phase']})\n"
+        pos = m.get("position_before")
+        if pos:
+            prompt += f"   Before the move, {pos['to_move']} to move. White: {pos['white']}. Black: {pos['black']}.\n"
 
     if mistakes:
         prompt += "\nUse only these plies for key_moments, with the san and best move exactly as given."
@@ -149,6 +157,71 @@ def _invented_evaluations(text: str, allowed_pcts: list[float]) -> list[str]:
     return found
 
 
+# Piece claims (ADR 0043 §4): "the black knight on e5", "White's bishop at c4", "the rook from a1".
+_PIECE_CLAIM = re.compile(
+    r"\b(?:(white|black)(?:'s)?\s+)?(king|queen|rook|bishop|knight|pawn)\s+(?:on|at|from)\s+([a-h][1-8])\b",
+    re.IGNORECASE,
+)
+_PIECE_TYPES = {chess.piece_name(t): t for t in chess.PIECE_TYPES}
+
+
+def boards_along(fen: str | None, moves: list[Any] | None = None) -> list[chess.Board]:
+    """The position at `fen` and after each move of `moves` (SAN) in turn; stops at a bad move."""
+    if not fen:
+        return []
+    try:
+        board = chess.Board(fen)
+    except ValueError:
+        return []
+    boards = [board.copy()]
+    for san in moves or []:
+        try:
+            board.push_san(str(san))
+        except ValueError:
+            break
+        boards.append(board.copy())
+    return boards
+
+
+def review_positions(facts: dict[str, Any]) -> list[chess.Board]:
+    """Each key moment's position before, after the move played, and after the best move."""
+    boards: list[chess.Board] = []
+    for m in facts.get("top_mistakes", []):
+        boards += boards_along(m.get("fen_before"), [m.get("san")])
+        if m.get("best_san"):
+            boards += boards_along(m.get("fen_before"), [m["best_san"]])[1:]
+    return boards
+
+
+def coach_positions(facts: dict[str, Any]) -> list[chess.Board]:
+    """The coach facts' positions and those along their engine lines."""
+    return (
+        boards_along(facts.get("fen_before"), facts.get("best_line"))
+        + boards_along(facts.get("fen_after"), facts.get("reply_line"))
+        + boards_along(facts.get("fen"), facts.get("solution"))
+    )
+
+
+def piece_claim_errors(text: str, boards: list[chess.Board]) -> list[str]:
+    """Claims of a piece on a square that no position of the facts has (in that colour, if named)."""
+    if not boards:
+        return []
+    wrong = []
+    for m in _PIECE_CLAIM.finditer(text):
+        color_word, piece_word, square_name = m.group(1), m.group(2).lower(), m.group(3).lower()
+        piece_type, square = _PIECE_TYPES[piece_word], chess.parse_square(square_name)
+        color = None if color_word is None else color_word.lower() == "white"
+        if any(
+            (p := b.piece_at(square)) is not None and p.piece_type == piece_type and (color is None or p.color == color)
+            for b in boards
+        ):
+            continue
+        actual = boards[0].piece_at(square)
+        there = f"{'white' if actual.color else 'black'} {chess.piece_name(actual.piece_type)}" if actual else "nothing"
+        wrong.append(f"'{m.group(0)}' ({there} there)")
+    return wrong
+
+
 def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     """
     Validate the LLM output against the facts package (llm_reviews.md "Validation Rules").
@@ -183,10 +256,14 @@ def validate_review(review: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     if len(review.get("summary") or "") > MAX_SUMMARY_CHARS:
         errors.append(f"summary exceeds {MAX_SUMMARY_CHARS} chars")
 
+    boards = review_positions(facts)
     for label, text in _review_texts(review):
         invented = _invented_evaluations(text, allowed_pcts)
         if invented:
             errors.append(f"{label} has evaluation numbers not in the facts: {', '.join(invented)}")
+        claims = piece_claim_errors(text, boards)
+        if claims:
+            errors.append(f"{label} places pieces where the board does not: {', '.join(claims)}")
 
     return errors
 
@@ -234,7 +311,8 @@ def generate_review(facts: dict[str, Any]) -> tuple[dict[str, Any], str]:
 # ---------------------------------------------------------------------------
 
 # Version of COACH_SYSTEM_PROMPT, build_coach_messages, and COACH_SCHEMA; stored on every answer.
-COACH_PROMPT_VERSION = "c1"
+# c2: the positions in words, and piece claims checked against the board (ADR 0043 §4).
+COACH_PROMPT_VERSION = "c2"
 MAX_COACH_ATTEMPTS = 3
 MAX_COACH_ANSWER_CHARS = 1200
 
@@ -248,8 +326,10 @@ COACH_SYSTEM_PROMPT = """You are a friendly chess coach for a ~1100 rated player
 Answer the player's question using ONLY the facts below. They come from the Stockfish engine.
 Rules:
 - Mention a move only if it appears in the facts, written exactly as given there (for example Nxe2).
-- Name pieces by piece and square ("the knight on f3"). Never write a piece and square together
-  as notation ("Nf3") unless it is a move from the facts.
+- The positions list where every piece stands and whose it is. Name a piece only with a square it
+  stands on in those positions or along the lines ("the black knight on e5"), with its colour as
+  listed. Never write a piece and square together as notation ("Nf3") unless it is a move from
+  the facts.
 - Never invent evaluations. Winning chances may only be quoted as the percentages in the facts.
   Never use centipawns or +/- scores.
 - Explain the idea in plain English: what the move does, what it allows, what it misses, and what
@@ -315,6 +395,9 @@ def validate_coach_answer(answer: Any, facts: dict[str, Any]) -> list[str]:
     invented = _invented_evaluations(answer, coach_fact_percents(facts))
     if invented:
         errors.append(f"answer has evaluation numbers not in the facts: {', '.join(invented)}")
+    claims = piece_claim_errors(answer, coach_positions(facts))
+    if claims:
+        errors.append(f"answer places pieces where the board does not: {', '.join(claims)}")
     return errors
 
 

@@ -34,6 +34,7 @@ from typing import Any
 import chess
 
 from worker import db
+from worker.boardtext import position_in_words
 from worker.classify import users_own_mistakes
 
 log = logging.getLogger(__name__)
@@ -93,6 +94,8 @@ def build_facts(game_id: str) -> dict[str, Any] | None:
             "best_san": best_san(m.get("fen_before"), m.get("best_uci")),
             "best_uci": m.get("best_uci"),
             "fen_before": m.get("fen_before"),
+            # The board before the move in words (ADR 0043 §4).
+            "position_before": position_in_words(chess.Board(m["fen_before"])) if m.get("fen_before") else None,
             "type": m.get("type") or "other",
             "tags": m.get("tags") or [],
             "phase": m.get("phase") or "middlegame",
