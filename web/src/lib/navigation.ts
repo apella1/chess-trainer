@@ -6,6 +6,8 @@ export interface NavItem {
   label: string;
   key: string;
   icon: LucideIcon;
+  /** Pinned to the bottom of the sidebar, always in view: help and settings. */
+  pinned?: boolean;
 }
 
 export const NAV_ITEMS: NavItem[] = [
@@ -21,9 +23,9 @@ export const NAV_ITEMS: NavItem[] = [
   { to: "/play", label: "Play", key: "y", icon: Swords },
   { to: "/explorer", label: "Openings", key: "o", icon: BookOpen },
   { to: "/players", label: "Players", key: "p", icon: Users },
-  { to: "/guide", label: "Guide", key: "u", icon: LifeBuoy },
-  { to: "/status", label: "Status", key: "h", icon: Activity },
-  { to: "/settings", label: "Settings", key: ",", icon: Settings },
+  { to: "/guide", label: "Guide", key: "u", icon: LifeBuoy, pinned: true },
+  { to: "/status", label: "Status", key: "h", icon: Activity, pinned: true },
+  { to: "/settings", label: "Settings", key: ",", icon: Settings, pinned: true },
 ];
 
 /** How long after "g" the second key still counts. */
@@ -42,3 +44,8 @@ export function isTypingOrModified(e: KeyboardEvent): boolean {
   const tag = el.tagName;
   return tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || el.isContentEditable;
 }
+
+/** The sections listed at the top of the sidebar, which scrolls when it is short of room. */
+export const MAIN_NAV_ITEMS = NAV_ITEMS.filter((i) => !i.pinned);
+/** Guide, Status and Settings: pinned at the bottom so they are never scrolled out of view. */
+export const PINNED_NAV_ITEMS = NAV_ITEMS.filter((i) => i.pinned);

@@ -16,7 +16,7 @@ import { APP, STORAGE_KEYS } from "@/lib/brand";
 import { topicForPath } from "@/guide/match";
 import { GUIDE_TOPICS } from "@/guide/topics";
 import { useStored, writeStored } from "@/lib/clientStore";
-import { NAV_ITEMS, SHORTCUT_TIMEOUT_MS, isTypingOrModified, shortcutTarget } from "@/lib/navigation";
+import { MAIN_NAV_ITEMS, NAV_ITEMS, PINNED_NAV_ITEMS, SHORTCUT_TIMEOUT_MS, isTypingOrModified, shortcutTarget, type NavItem } from "@/lib/navigation";
 import { POLLING } from "@/lib/polling";
 import { saveDarkMode, useDarkMode } from "@/lib/preferences";
 
@@ -34,14 +34,15 @@ function useDueReviews(): number | null {
   return data ? data.dueReviews : null;
 }
 
-function NavList({ collapsed = false, due, onNavigate }: {
+function NavList({ items, collapsed = false, due, onNavigate }: {
+  items: NavItem[];
   collapsed?: boolean;
   due: number | null;
   onNavigate?: () => void;
 }) {
   return (
     <ul className="flex flex-col gap-1">
-      {NAV_ITEMS.map(({ to, label, key, icon: Icon }) => {
+      {items.map(({ to, label, key, icon: Icon }) => {
         const showBadge = to === "/sessions" && due !== null && due > 0;
         const dueLabel = due !== null && due >= QUEUE_SIZE ? `${QUEUE_SIZE}+` : String(due);
         return (
@@ -67,7 +68,7 @@ function NavList({ collapsed = false, due, onNavigate }: {
                   {showBadge && (
                     <span
                       aria-hidden
-                      className={`rounded-full bg-sidebar-primary px-1.5 text-[11px] font-semibold leading-5 text-sidebar-primary-foreground ${
+                      className={`rounded-full bg-sidebar-primary px-1.5 text-xs font-semibold leading-5 text-sidebar-primary-foreground ${
                         collapsed ? "absolute -right-1 -top-1" : ""
                       }`}
                     >
@@ -170,10 +171,12 @@ function PageHelpLink({ pathname }: { pathname: string }) {
     <Link
       to={`/guide/${topic.id}`}
       title={`Guide: ${topic.title}`}
+      aria-label="Help: how this page works"
       className="flex items-center gap-1.5 rounded-md px-2 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
     >
       <CircleHelp size={16} aria-hidden />
-      <span className="sr-only sm:not-sr-only">How this page works</span>
+      <span className="sm:hidden">Help</span>
+      <span className="hidden sm:inline">How this page works</span>
     </Link>
   );
 }
@@ -217,8 +220,11 @@ export default function AppShell() {
         <div className={`mb-6 mt-1 ${collapsed ? "flex justify-center" : "px-3"}`}>
           <Brand collapsed={collapsed} />
         </div>
-        <nav aria-label="Sections" className="flex-1">
-          <NavList collapsed={collapsed} due={due} />
+        <nav aria-label="Sections" className="-mx-1 min-h-0 flex-1 overflow-y-auto px-1">
+          <NavList items={MAIN_NAV_ITEMS} collapsed={collapsed} due={due} />
+        </nav>
+        <nav aria-label="Help and settings" className="mb-2 mt-2 border-t border-sidebar-border pt-2">
+          <NavList items={PINNED_NAV_ITEMS} collapsed={collapsed} due={due} />
         </nav>
         <div className={`flex gap-1 ${collapsed ? "flex-col items-center" : ""}`}>
           <button
@@ -286,7 +292,7 @@ export default function AppShell() {
       <dialog
         ref={drawerRef}
         aria-label="Menu"
-        className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-72 max-w-[85vw] border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground backdrop:bg-black/40"
+        className="fixed inset-y-0 left-0 m-0 h-full max-h-none w-72 max-w-[85vw] overflow-y-auto border-r border-sidebar-border bg-sidebar p-3 text-sidebar-foreground backdrop:bg-black/40"
         onClick={(e) => e.target === e.currentTarget && closeDrawer()}
       >
         <div className="mb-6 mt-1 flex items-center justify-between px-3">
@@ -296,7 +302,10 @@ export default function AppShell() {
           </button>
         </div>
         <nav aria-label="Sections">
-          <NavList due={due} onNavigate={closeDrawer} />
+          <NavList items={MAIN_NAV_ITEMS} due={due} onNavigate={closeDrawer} />
+        </nav>
+        <nav aria-label="Help and settings" className="mt-2 border-t border-sidebar-border pt-2">
+          <NavList items={PINNED_NAV_ITEMS} due={due} onNavigate={closeDrawer} />
         </nav>
         <button
           onClick={() => signOut.mutate()}

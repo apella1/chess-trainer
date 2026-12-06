@@ -71,7 +71,7 @@ describe("AppShell", () => {
 
   it("links each page to its guide topic, but not the guide itself", () => {
     renderShell("/train");
-    expect(screen.getByRole("link", { name: "How this page works" })).toHaveAttribute("href", "/guide/train");
+    expect(screen.getByRole("link", { name: "Help: how this page works" })).toHaveAttribute("href", "/guide/train");
   });
 
   it("shows the number of due reviews on Sessions", async () => {
@@ -166,4 +166,19 @@ describe("AppShell", () => {
     expect(document.activeElement).toBe(screen.getByRole("main"));
     expect(document.title).toBe("Games · Chess Trainer");
   });
+
+  it("keeps Guide, Status and Settings pinned below the sections, which scroll", () => {
+    renderShell("/games");
+    const pinned = within(within(sidebar()).getByRole("navigation", { name: "Help and settings" }));
+    expect(pinned.getAllByRole("link").map((l) => l.textContent)).toEqual(["Guide", "Status", "Settings"]);
+    expect(within(sidebar()).getByRole("navigation", { name: "Sections" })).toHaveClass("overflow-y-auto");
+  });
+
+  it("labels the page's guide link with words at every width", () => {
+    renderShell("/games");
+    const link = screen.getByRole("link", { name: "Help: how this page works" });
+    expect(link).toHaveTextContent("Help");
+    expect(link).toHaveTextContent("How this page works");
+  });
 });
+
