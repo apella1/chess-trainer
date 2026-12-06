@@ -200,7 +200,7 @@ The puzzle board is the `PuzzleBoard` component, shared by `/train` and practice
 | `ReviewPanel`  | LLM review, model/prompt tag, regenerate (asks first in a `ConfirmDialog`; the earlier review is kept). Nothing is requested on load: **Get an AI review** asks, then the panel shows the request's queue position and estimate, writing, failed (Try again), or the review, and marks a finished request seen (ADR 0020; tested in `ReviewPanel.test.tsx`). On the game page it sits full width below the board: the summary, then key moments in a grid of cards (each with **Show on board**, which moves the board to that ply and scrolls it into view), then strengths beside the habit to fix |
 | `ReviewBell`   | Header notifications ("Notifications"): badge of finished, unseen review requests and unseen weekly reports (ADR 0033, polled every 5 minutes, `POLLING.WEEKLY_REPORTS`); the menu links each report to `/reports?id=` and each request to its game (marking it seen), shows running ones, and can dismiss (tested in `ReviewBell.test.tsx`) |
 | `JobProgress`  | Polls `/api/jobs/summary` while jobs are pending or running (Games page) |
-| `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`) |
+| `AppShell`     | Sidebar, mobile drawer, shortcuts, header (tested in `AppShell.test.tsx`). The sections scroll; Guide, Status and Settings (`pinned` in `lib/navigation.ts`) stay at the bottom. The header's help link reads **Help** on narrow screens |
 | `ActivityPill` | Header indicator for the player's own work: a sync and their review requests. No engine counts or failed badge (ADR 0020; tested in `ActivityPill.test.tsx`) |
 | `FailedJobs`   | Status page list of failed jobs with `last_error` and Retry (tested in `FailedJobs.test.tsx`) |
 | `Breadcrumbs`  | Trail for nested views (tested in `Breadcrumbs.test.tsx`) |
@@ -273,4 +273,7 @@ The target comes from `VITE_API_PROXY_TARGET` (`http://api:8084` in Compose) and
   (`useSubjectTitle` adds a game or topic); boards go through `Board`; charts through
   `ChartData`; status uses `aria-live="polite"`; reduced motion is a global rule in `index.css`,
   and the theme's contrast is tested from its tokens (`lib/contrast.test.ts`).
+- Text: `text-xs` is 13px and `text-sm` 15px (`@theme` in `index.css`); nothing under 12px
+  (`lib/textSizes.test.ts`). Settings → **Text size** sets `data-text-size` on `<html>`
+  (`TextSizeSync`), scaling the root font size to 112.5% or 125%.
 - Hints mark only the square of the piece to move, never the destination (S7).

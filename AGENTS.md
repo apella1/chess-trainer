@@ -240,6 +240,8 @@ repositories. One commit may change the API, the worker, and the web app togethe
   - status changes use `role="status"` or `aria-live="polite"`, and errors use `role="alert"`;
   - nothing depends on colour alone (add text or an icon);
   - targets are at least 24×24 px;
+  - no text under 12px: `text-xs` (13px) is the smallest step, and sizes are in rem so
+    **Text size** in Settings scales them;
   - drag always has a click alternative;
   - animations use Tailwind's `motion-safe:` or respect the global reduced-motion rule;
   - charts and boards have a text alternative.

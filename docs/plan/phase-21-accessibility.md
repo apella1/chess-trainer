@@ -19,6 +19,10 @@ reduced motion, and it stays that way.
   - unit tests for `boardText`, `MoveInput` and the titles.
 - **Process:** AGENTS.md rule 17 and a UI checklist in §3.3.
 
+- **Follow-up from the owner (2026-12-06):** larger default text, Settings → **Text size**, no
+  text under 12px; Guide, Status and Settings pinned in the sidebar, which scrolls; the header
+  link reads **Help** on narrow screens (ADR 0042 §10).
+
 ## Out of scope
 - A screen-reader-first board mode with focusable squares.
 - WCAG AAA.
@@ -42,6 +46,9 @@ reduced motion, and it stays that way.
   the position in words, move and low-time announcements, chart tables, the skip link, zoom and
   reduced motion.
 - **Sessions**: the move can be dragged, clicked or typed.
+- **Settings and your data**: lists the board, sound and appearance settings, including
+  **Text size** (they were missing).
+- **Keyboard and accessibility**: **Text size**. **Getting started**: where the guide lives.
 
 ## Demo
 1. Press Tab on any page: **Skip to main content** appears first; Enter moves focus to the page.
@@ -73,6 +80,11 @@ Verified 2026-12-05 (`a112d5e`).
   - `make test` (exit 0: web 292, worker 304 + 51 engine, API) and `make lint` (exit 0).
   - Cold start from a fresh clone on the isolated network: all six services healthy.
   - Deployed with `make prod-up`; the live bundle has the new UI, and the data is intact.
+- [x] Follow-up (ADR 0042 §10), verified 2026-12-06:
+  - `textSizes.test.ts`: nothing under 12px. `SettingsPage.test.tsx`: Text size sets and
+    clears `data-text-size`. `preferences.test.ts`: the stored value.
+  - `AppShell.test.tsx`: Guide, Status and Settings pinned; the sections scroll; the
+    help link reads Help.
 - **Not verified:** a real screen reader (VoiceOver, NVDA), real 200% zoom and keyboard-only
   use in a browser, and rendered contrast of hard-coded board and chart colours. jsdom does not
   lay out or paint.

@@ -82,6 +82,23 @@ What is already sound:
 - **"Keyboard and accessibility"** in the user guide explains typed moves, the position in words,
   the skip link, reduced motion and the shortcuts.
 
+### 10. Text size and finding help (added 2026-12-06, at the owner's request)
+- **The owner found text too small in places and could not find the guide.** At the time:
+  - most text was 14px, 260 places used 12px, a few 10–11px, and chart labels 10px;
+  - the sidebar did not scroll, so on a short window or when zoomed its last items (Guide,
+    Status, Settings) were cut off (also a reflow failure, 1.4.10).
+- **Bigger defaults.** `text-xs` is 13px and `text-sm` 15px (`@theme` in `index.css`).
+  Nothing is smaller than 12px: no `text-[Npx]` under 12 and chart labels at 12, checked by
+  `lib/textSizes.test.ts`.
+- **Settings → Text size** (Default, Large, Larger) sets the root font size to 100, 112.5 or
+  125%, so all text and rem-based layout grow together. It is a browser preference with the
+  others (`lib/preferences.ts`), not stored on the server.
+- **Help stays in view.**
+  - Guide, Status and Settings are pinned at the bottom of the sidebar and the drawer; the
+    sections above them scroll.
+  - The header link reads **Help** on narrow screens instead of being an icon only. Its name,
+    "Help: how this page works", contains both visible labels (2.5.3).
+
 ## Rationale
 - **Text alternatives over a keyboard-driven board.** A typed move (SAN or UCI) is how blind
   players already play online. It works with every screen reader and is simpler and more robust

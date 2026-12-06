@@ -304,7 +304,9 @@ inaccuracy at 500. Bands and thresholds: `docs/chess_analysis.md`, "Rating bands
 2. In **Sessions** or **Train**, type the move (`Nf3`, `exd5`, `O-O` or `g1f3`) in **Type your
    move** and press Enter; an illegal move is explained. **Position in words** lists the pieces.
 3. Under a chart, **Show as a table**. With the system set to reduce motion, pieces jump.
-4. **Guide → Keyboard and accessibility** explains all of it.
+4. **Settings → Appearance → Text size → Larger**: all text grows, on every page. **Guide**,
+   **Status** and **Settings** stay at the bottom of the sidebar, however short the window.
+5. **Guide → Keyboard and accessibility** explains all of it.
 
 ### Phase 20
 1. Open **Guide** (sidebar, or `g` then `u`): topics in groups; search "blunder check".
