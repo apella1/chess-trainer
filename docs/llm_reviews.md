@@ -41,7 +41,7 @@ change: set the `LLM_*` variables in `.env` (`docs/worker.md` lists them) and ru
 - **Comparing models.** `make llm-eval` asks the configured models fixed questions about
   `fixtures/llm_eval/cases.json` and reports how many answers pass validation, on the first try
   and in the end, and how long they take. Run it before and after a switch; `ARGS="--out
-  /tmp/x.json"` keeps every answer. It needs the model running and is not part of `make test`.
+  /out/qwen3.json"` keeps every answer in `llm-eval-results/qwen3.json` (git-ignored). It needs the model running and is not part of `make test`.
 
 For qwen3 on Ollama, thinking mode is disabled (`think: false` in the request). Verify the
 current Ollama request field name against official docs if this changes.

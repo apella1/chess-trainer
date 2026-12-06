@@ -40,7 +40,9 @@ up: ## Build and start all services
 	docker compose up --build -d
 
 llm-eval: ## Compare AI models: ask the configured model fixed questions and validate the answers (ADR 0043)
+	mkdir -p llm-eval-results
 	docker compose run --rm --no-deps -v "$(CURDIR)/fixtures:/fixtures:ro" -e FIXTURES_DIR=/fixtures \
+		-v "$(CURDIR)/llm-eval-results:/out" \
 		worker python -m worker.llm_eval $(ARGS)
 
 prod-up: ## Build and start in production mode: nginx serves the built web app (ADR 0031)

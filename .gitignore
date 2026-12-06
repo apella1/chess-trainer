@@ -34,3 +34,6 @@ Thumbs.db
 .codex/
 # Database backups (make backup)
 backups/
+
+# make llm-eval answers (ADR 0043)
+llm-eval-results/
