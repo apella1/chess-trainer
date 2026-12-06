@@ -102,7 +102,7 @@ export const ATTRIBUTION = {
 export const PRIVACY = [
   "Your data stays on the computer that runs Chess Trainer: games, analysis, puzzles, and progress are stored in its local PostgreSQL database.",
   "Games are imported from chess.com's public API for the usernames you enter, and from Lichess's public API for a Lichess account you link. Nothing is sent to either site except those requests.",
-  "AI reviews are written by Ollama on the same computer. No game data goes to a cloud AI service.",
+  "AI reviews and coach answers are written by a model on the same computer (Ollama by default). The owner can choose a hosted AI service instead; only then are a game's facts and your coach questions sent to that service, which may charge for it. The Status page shows which model is in use and where it runs.",
   "Passwords are stored only as BCrypt hashes. There are no analytics, ads, or third-party trackers.",
 ] as const;
 

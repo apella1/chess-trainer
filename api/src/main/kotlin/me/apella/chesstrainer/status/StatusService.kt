@@ -12,16 +12,17 @@ data class WorkerStatus(
 )
 
 /**
- * Ollama has two independent health dimensions:
- * - reachable: the Ollama server process is running and responding
- * - modelReady: the configured model is fully downloaded and available
- *
- * A model still downloading will show reachable=true, modelReady=false.
- * This prevents confusing "Ollama is fine" when reviews would actually fail.
+ * The AI model that writes reviews and coach answers (ADR 0043), from the worker's heartbeat.
+ * `status`: "ok" | "down" | "model_not_ready" | "blocked" (a remote server that
+ * LLM_ALLOW_REMOTE does not allow, so nothing is sent) | "unknown".
  */
-data class OllamaStatus(
-    val status: String, // "ok" | "down" | "model_not_ready" | "unknown"
+data class AiStatus(
+    val status: String,
+    val provider: String?,
     val model: String?,
+    val coachModel: String?,
+    val host: String?,
+    val remote: Boolean,
     val detail: String?,
 )
 
@@ -29,7 +30,7 @@ data class StatusResponse(
     val api: String,
     val database: String,
     val worker: WorkerStatus,
-    val ollama: OllamaStatus,
+    val ai: AiStatus,
 )
 
 @Service
@@ -40,13 +41,13 @@ class StatusService(
     fun getStatus(): StatusResponse {
         val dbStatus = checkDatabase()
         val workerStatus = checkWorker()
-        val ollamaStatus = deriveOllamaStatus(workerStatus)
+        val aiStatus = deriveAiStatus(workerStatus)
 
         return StatusResponse(
             api = "ok",
             database = dbStatus,
             worker = workerStatus,
-            ollama = ollamaStatus,
+            ai = aiStatus,
         )
     }
 
@@ -79,47 +80,41 @@ class StatusService(
             details = heartbeat.details,
         )
     }
+}
 
-    /**
-     * Derives Ollama status from the worker's heartbeat details.
-     *
-     * Three possible states the worker reports:
-     * - ollamaReachable=false                      → Ollama server is down
-     * - ollamaReachable=true, modelReady=false      → Server up, model still downloading
-     * - ollamaReachable=true, modelReady=true       → Fully ready
-     *
-     * If the worker is down we cannot determine Ollama status at all.
-     */
-    private fun deriveOllamaStatus(worker: WorkerStatus): OllamaStatus {
-        if (worker.status == "down") {
-            return OllamaStatus(status = "unknown", model = null, detail = "Worker is down; cannot determine Ollama status")
-        }
-
-        val reachable =
-            worker.details["ollamaReachable"] as? Boolean
-                ?: return OllamaStatus(status = "unknown", model = null, detail = "No Ollama data in heartbeat")
-
-        val model = worker.details["ollamaModel"] as? String
-
-        if (!reachable) {
-            return OllamaStatus(
-                status = "down",
-                model = model,
-                detail = "Ollama server is not reachable at the configured URL",
+/**
+ * The AI row of the Status page from the worker's heartbeat (`llm*` fields, ADR 0043). The worker
+ * never contacts a blocked server, so blocked wins over reachability.
+ */
+fun deriveAiStatus(worker: WorkerStatus): AiStatus {
+    val d = worker.details
+    val unknown = AiStatus("unknown", null, null, null, null, false, null)
+    if (worker.status == "down") return unknown.copy(detail = "The worker is down, so the AI model cannot be checked")
+    (d["llmError"] as? String)?.let { return unknown.copy(status = "down", detail = "The AI settings are wrong: $it") }
+    val provider = d["llmProvider"] as? String ?: return unknown.copy(detail = "No AI model data in the heartbeat yet")
+    val base =
+        AiStatus(
+            status = "ok",
+            provider = provider,
+            model = d["llmModel"] as? String,
+            coachModel = d["llmCoachModel"] as? String,
+            host = d["llmHost"] as? String,
+            remote = d["llmRemote"] as? Boolean ?: false,
+            detail = null,
+        )
+    val sendsTo = if (base.remote) "Reviews and coach answers are sent to ${base.host}" else null
+    return when {
+        d["llmBlocked"] == true ->
+            base.copy(
+                status = "blocked",
+                detail = "${base.host} is not on this computer, so nothing is sent. Set LLM_ALLOW_REMOTE=true to use it.",
             )
-        }
-
-        val modelReady = worker.details["ollamaModelReady"] as? Boolean ?: false
-        return if (modelReady) {
-            OllamaStatus(status = "ok", model = model, detail = null)
-        } else {
-            OllamaStatus(
+        d["llmReachable"] != true -> base.copy(status = "down", detail = "The AI model server is not reachable at ${base.host}")
+        d["llmModelReady"] != true ->
+            base.copy(
                 status = "model_not_ready",
-                model = model,
-                detail =
-                    "Ollama is running but the model is not yet downloaded. " +
-                        "LLM reviews will be unavailable until the download completes.",
+                detail = "The server is running but the model is not available yet (still downloading, or not loaded).",
             )
-        }
+        else -> base.copy(detail = sendsTo)
     }
 }

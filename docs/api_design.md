@@ -78,16 +78,25 @@ Every error produced by `GlobalExceptionHandler` has this shape:
 {
   "api": "ok",
   "database": "ok",
-  "worker": { "status": "ok", "lastSeenSeconds": 3, "details": { "ollamaReachable": true, "ollamaModelReady": true, "ollamaModel": "qwen3:8b" } },
-  "ollama": { "status": "ok", "model": "qwen3:8b", "detail": null }
+  "worker": { "status": "ok", "lastSeenSeconds": 3, "details": { "llmProvider": "ollama", "llmModel": "qwen3:8b", "llmReachable": true, "llmModelReady": true } },
+  "ai": { "status": "ok", "provider": "ollama", "model": "qwen3:8b", "coachModel": "qwen3:8b",
+          "host": "host.docker.internal", "remote": false, "detail": null }
 }
 ```
 
 - `database`: `ok` or `down`.
 - `worker.status`: `ok` (latest heartbeat ≤ 30 s old), `stale` (≤ 300 s), or `down` (older,
   or no heartbeat at all).
-- `ollama.status` is derived from the worker heartbeat: `ok`, `down`, `model_not_ready`, or
-  `unknown` (the worker is down or sent no Ollama data).
+- `ai` (ADR 0043; was `ollama` before Phase 22) is derived from the worker heartbeat's `llm*`
+  fields.
+  - `status` is one of:
+    - `ok`;
+    - `down` (unreachable, or the AI settings are wrong);
+    - `model_not_ready`;
+    - `blocked`: a remote server that `LLM_ALLOW_REMOTE` does not allow, so nothing is sent;
+    - `unknown`: the worker is down or sent no AI data.
+  - `remote` is true when the server is not on this computer; `detail` then names the host.
+  - `coachModel` is the coach's model, which can differ from `model`.
 
 ### Auth
 
